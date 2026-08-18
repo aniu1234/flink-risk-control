@@ -8,7 +8,7 @@
 |---|---|---|
 | [产品 PRD](product-prd/README.md) | 产品范围、用户、场景、功能、验收和路线 | 产品评审、需求分析、验收准备 |
 | [技术方案](technical-design/README.md) | 目标 SaaS 架构、领域模型、安全、部署、测试和 ADR | 架构设计、研发实施、技术评审 |
-| [开发计划](DEVELOPMENT_PLAN.md) | 12 周里程碑、工作流、迁移顺序和上线门禁 | 迭代排期、任务拆分、版本发布 |
+| [开发计划](DEVELOPMENT_PLAN_IMPLEMENTATION.md) | 分阶段实施任务、目录重构、验收门禁和提交边界 | 迭代排期、任务拆分、版本发布 |
 | [当前架构说明](ARCHITECTURE.md) | 当前 Flink Demo 的模块、运行链路和本地启动 | 现状理解、Demo 排障、兼容维护 |
 | [部署说明](DEPLOY.md) | 当前 Flink Job 的打包、依赖和提交方式 | 本地/测试环境部署 |
 
@@ -17,7 +17,8 @@
 ```text
 docs/
 ├── product-prd/          产品目标与需求主文档
-├── technical-design/     目标技术架构与 ADR
+├── technical-design/     目标技术架构、项目目录与 ADR
+├── AGENTS.md             Agent 和协作者统一工程约束
 ├── DEVELOPMENT_PLAN.md   研发执行计划
 ├── ARCHITECTURE.md       当前 Demo 架构说明
 ├── DEPLOY.md             当前 Job 部署说明

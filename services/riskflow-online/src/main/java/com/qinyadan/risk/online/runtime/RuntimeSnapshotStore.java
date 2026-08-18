@@ -1,0 +1,73 @@
+package com.qinyadan.risk.online.runtime;
+
+import com.qinyadan.risk.contracts.decision.RiskLevel;
+import com.qinyadan.risk.kernel.compiler.AviatorRuleCompiler;
+import com.qinyadan.risk.kernel.compiler.CompiledRule;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+/** Tenant-scoped two-phase runtime snapshot registry. */
+@Component
+public class RuntimeSnapshotStore {
+    private final ConcurrentMap<ScopeKey, RuntimeSlot> slots = new ConcurrentHashMap<>();
+    private final AviatorRuleCompiler compiler = new AviatorRuleCompiler();
+
+    public void prepare(String tenantId, String workspaceId, String appId, String environment,
+                        String runtimeProfileVersion, List<RuntimeRuleSpec> specs) {
+        if (specs == null || specs.isEmpty()) throw new IllegalArgumentException("runtime snapshot has no rules");
+        ScopeKey scope = new ScopeKey(tenantId, workspaceId, appId, environment);
+        RuntimeSlot slot = slots.computeIfAbsent(scope, ignored -> new RuntimeSlot());
+        synchronized (slot) {
+            long incomingVersion = versionOf(runtimeProfileVersion);
+            if (slot.active != null && versionOf(slot.active.getRuntimeProfileVersion()) >= incomingVersion) return;
+            if (slot.prepared != null && versionOf(slot.prepared.getRuntimeProfileVersion()) >= incomingVersion) return;
+            List<RuntimeRule> rules = specs.stream().map(spec -> {
+                CompiledRule compiled = compiler.compile(spec.ruleId(), spec.expression());
+                return new RuntimeRule(spec.ruleId(), RiskLevel.valueOf(spec.riskLevel()),
+                        spec.action(), spec.weight(), compiled);
+            }).toList();
+            slot.prepared = new RuntimeSnapshot(tenantId, workspaceId, appId, environment,
+                    runtimeProfileVersion, List.copyOf(rules));
+        }
+    }
+
+    public void activate(String tenantId, String workspaceId, String appId, String environment,
+                         String runtimeProfileVersion) {
+        RuntimeSlot slot = slots.get(new ScopeKey(tenantId, workspaceId, appId, environment));
+        if (slot == null) throw new IllegalStateException("runtime snapshot was not prepared");
+        synchronized (slot) {
+            if (slot.active != null && slot.active.getRuntimeProfileVersion().equals(runtimeProfileVersion)) return;
+            if (slot.prepared == null || !slot.prepared.getRuntimeProfileVersion().equals(runtimeProfileVersion)) {
+                throw new IllegalStateException("prepared runtime snapshot version does not match activate command");
+            }
+            slot.active = slot.prepared;
+            slot.prepared = null;
+        }
+    }
+
+    public RuntimeSnapshot require(String tenantId, String workspaceId, String appId,
+                                   String environment, String runtimeProfileVersion) {
+        RuntimeSlot slot = slots.get(new ScopeKey(tenantId, workspaceId, appId, environment));
+        RuntimeSnapshot snapshot = slot == null ? null : slot.active;
+        if (snapshot == null || !snapshot.getRuntimeProfileVersion().equals(runtimeProfileVersion)) {
+            throw new IllegalStateException("requested runtime snapshot is not active");
+        }
+        return snapshot;
+    }
+
+    private static long versionOf(String value) {
+        try { return Long.parseLong(value); }
+        catch (NumberFormatException ignored) { return 0L; }
+    }
+
+    private record ScopeKey(String tenantId, String workspaceId, String appId, String environment) { }
+    private static final class RuntimeSlot {
+        private volatile RuntimeSnapshot prepared;
+        private volatile RuntimeSnapshot active;
+    }
+    public record RuntimeRuleSpec(String ruleId, String expression, String riskLevel,
+                                  String action, int weight) { }
+}

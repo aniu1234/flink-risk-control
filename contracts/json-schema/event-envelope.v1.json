@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riskflow.example.com/schema/event-envelope.v1.json",
+  "title": "RiskFlow EventEnvelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "tenantId",
+    "workspaceId",
+    "appId",
+    "environment",
+    "subjectId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "payload"
+  ],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "workspaceId": { "type": "string", "minLength": 1 },
+    "appId": { "type": "string", "minLength": 1 },
+    "environment": { "type": "string", "minLength": 1 },
+    "subjectId": { "type": "string", "minLength": 1 },
+    "eventType": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^v[0-9]+$" },
+    "occurredAt": { "type": "integer", "minimum": 1 },
+    "payload": { "type": "object", "additionalProperties": true },
+    "headers": { "type": "object", "additionalProperties": { "type": "string" } }
+  }
+}

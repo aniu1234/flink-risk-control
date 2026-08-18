@@ -1,9 +1,95 @@
 # RiskFlow V1.0 开发计划
 
-> 状态：执行草案  
+> 状态：执行中  
 > 计划基线：PRD v1.4、技术方案 v0.1、MySQL 8 完整 Schema   
 > 计划周期：12 周，按两周一个迭代，允许相邻阶段并行  
 > 目标：完成一个新租户可自助开通、接入、发布规则、获取决策、处理风险并查看用量的可试运行 SaaS 版本
+
+## 0. 当前执行基线
+
+> 盘点日期：2026-08-18  
+> 当前阶段：先执行 `B0 基线收口`，随后按 `M1 -> M7` 顺序推进  
+> 状态口径：仅代表代码和文档存在情况；尚未执行的构建、测试、迁移和联调不得标记为完成
+
+### 0.1 已实现能力矩阵
+
+| 模块或领域 | 状态 | 当前已实现 | 主要缺口 |
+|---|---|---|---|
+| 工程约束与目录 | `DONE` | Agent 约束、Maven 多模块、contracts/libs/services/streaming/frontend/infra/db 分层 | CI 目录边界检查和依赖规则自动化 |
+| 契约 | `PARTIAL` | DecisionFact JSON Schema、EventEnvelope、AsyncAPI、部分 OpenAPI | 当前新增 API 尚未全部回写 OpenAPI；兼容性检查未接入 CI |
+| 数据库 | `PARTIAL` | 完整 Schema、顺序初始化、增量迁移、runtime compatibility、回滚说明 | 未接入 Flyway/Liquibase；未完成空库与存量库迁移演练 |
+| 本地基础设施 | `PARTIAL` | MySQL、Redis、Kafka KRaft、ClickHouse、Kafka UI、Adminer Compose | 应用服务未纳入 Compose；OTel、Prometheus、staging 配置未实现 |
+| 平台内核 | `PARTIAL` | ID、TenantContext、Redisson Adapter、有限重试边界 | 统一时钟、Topic/Redis Key 构造器、观测上下文仍需补齐 |
+| 决策内核 | `PARTIAL` | Aviator 编译、无状态规则执行、解释模型 | 执行资源上限、超时、CEL PoC、规则兼容矩阵未完成 |
+| SaaS 控制面 | `PARTIAL` | 租户/工作空间/应用/环境、成员邀请、JWT、RBAC、策略、发布、Outbox | 真实登录前端、凭证、审计、租户切换刷新、平台运营端未收口 |
+| 配置分发 | `PARTIAL` | Kafka 命令消费、手动提交、PREPARE/ACTIVATE ACK | 消费幂等表、乱序测试、数据库租约、多实例协调未完成 |
+| 在线决策 | `PARTIAL` | Decision API、租户作用域快照、两阶段激活、版本 fencing | 请求幂等、Redis 热状态、事实事件发布、超时降级和真实鉴权未完成 |
+| Flink 数据面 | `PARTIAL` | Flink 2.2.1 模块、Kafka/CEP/规则运行基础代码 | 与新快照协议联调、TenantSubjectKey 隔离证明、Savepoint/乱序/迟到验收未完成 |
+| 异步 Worker | `PARTIAL` | DecisionFact 消费、Inbox 去重、事实与用量事务落库、有界重试和 DLQ | 通知/Webhook、DLQ 人工重放、Temporal、完整消费者测试未完成 |
+| Analytics | `PARTIAL` | ClickHouse 投影、租户范围汇总 API、逻辑去重 | 前端看板接入、冷热分层、Paimon/S3、对账和查询限额未完成 |
+| 租户工作台前端 | `PARTIAL` | Scope Provider、概览、策略、规则版本、表达式诊断、发布与 ACK 页面 | 登录、权限菜单、真实租户选择、风险运营、用量、错误边界和 OpenAPI Client |
+| 测试与交付 | `BLOCKED` | 已存在少量有限重试、幂等和 Scope 单测代码 | 尚未执行全模块构建；契约、集成、隔离、消息乱序/DLQ、端到端测试缺口较大 |
+
+### 0.2 当前关键判断
+
+1. `M2/M3` 已有较多代码骨架，但不能视为阶段完成，因为 `M0` 构建门禁和 `M1` 身份/租户闭环尚未通过。
+2. 发布主链已经具备 `DRAFT -> APPROVED -> DEPLOYING -> READY -> ACTIVATE -> ACTIVE`，但缺少超时、失败重试和回滚，因此暂不能用于生产。
+3. Worker 与 Analytics 已具备 Phase 1 能力，但上游 DecisionFact 发布尚未完全接通，暂不能称为端到端完成。
+4. 前端当前是租户工作台骨架，Scope 仍由本地配置输入，尚未由真实登录会话和权限服务驱动。
+5. 旧 Demo 页面和兼容代码仍存在；只有新主链稳定后才能按迁移计划删除。
+
+### 0.3 后续执行顺序
+
+| 执行阶段 | 对应里程碑 | 目标 | 前置条件 |
+|---|---|---|---|
+| `B0` 基线收口 | M0 | 所有当前模块可构建，数据库可初始化，契约与实现对齐 | 无，下一步立即执行 |
+| `B1` 身份与租户闭环 | M1 | 用户登录后获得可信 Scope、权限菜单、应用环境上下文 | B0 通过 |
+| `B2` 在线决策闭环 | M2 | 请求幂等、决策执行、DecisionFact 发布、Worker 落库可追溯 | B1 TenantContext 稳定 |
+| `B3` 规则与发布闭环 | M3 | 规则测试、审批、发布、Flink/Online ACK、超时和回滚 | B2 事实链可观测 |
+| `B4` 风险运营与输出 | M4 | 风险详情、告警、案件、处置、Webhook 和补偿 | B2/B3 完成 |
+| `B5` 计量与平台运营 | M5 | 权益、配额、用量对账、基础账单、工单和支持会话 | B4 事实口径稳定 |
+| `B6` 稳定性与试点 | M6/M7 | 安全、性能、恢复、灰度和试点上线 | B1-B5 验收通过 |
+
+### 0.4 下一迭代：B0 基线收口
+
+该迭代是当前唯一允许进入 `IN_PROGRESS` 的阶段。未通过退出条件前，不继续新增产品域。
+
+| ID | 优先级 | 状态 | 任务 | 交付物 | 验收标准 |
+|---|---|---|---|---|---|
+| `B0-01` | P0 | `DONE` | 全 Maven 聚合构建与测试基线 | 2026-08-18：修复契约包名、跨模块类型引用、成员默认值及测试密钥；11 个模块构建成功，13 个测试通过 | `mvn test` 通过；所有聚合模块可编译 |
+| `B0-02` | P0 | `PLANNED` | 前端 TypeScript 构建基线 | 类型修复、构建报告 | `npm run build` 通过，无手写重复契约新增 |
+| `B0-03` | P0 | `PLANNED` | 空库初始化演练 | MySQL 初始化记录、表结构核对清单 | `db/init` 在空 MySQL 8.4 一次成功；控制面启动不缺列 |
+| `B0-04` | P0 | `PLANNED` | 存量迁移与回滚演练 | migration 执行记录、回滚步骤 | 迁移可重入；存量 Outbox/Release 数据不丢失 |
+| `B0-05` | P0 | `PLANNED` | OpenAPI/AsyncAPI 契约同步 | 控制面 OpenAPI、DecisionFact 消费操作、错误模型 | 当前前端调用的 API 均进入 OpenAPI；Schema 引用有效 |
+| `B0-06` | P1 | `PLANNED` | 本地依赖 smoke | Compose 启动说明、Kafka Topic 初始化脚本 | MySQL/Redis/Kafka/ClickHouse 健康检查通过 |
+| `B0-07` | P1 | `PLANNED` | 清理过期实现文档 | implemented/in progress/planned 状态更新 | 文档不再把已实现 Outbox、分发和 ACK 标记为下一阶段 |
+
+#### B0 退出条件
+
+- 后端聚合构建、单元测试和前端构建全部通过。
+- 空库初始化、存量迁移和最小回滚各完成一次记录。
+- 控制面、Online、Worker、Analytics 均能使用独立配置启动。
+- OpenAPI、AsyncAPI、JSON Schema 与当前接口和 Topic 一致。
+- 未解决问题有负责人、优先级、影响范围和计划阶段，不以隐式 TODO 存在。
+
+### 0.5 B1-B6 交付切片
+
+| 阶段 | P0 开发切片 | 阶段验收主链 |
+|---|---|---|
+| B1 | 登录/刷新/退出、租户选择、应用环境列表、服务端权限菜单、凭证、审计、前端缓存隔离 | 登录 -> 选择租户 -> 选择应用环境 -> 权限菜单与接口一致 |
+| B2 | Decision 请求幂等、Redis Adapter、超时降级、DecisionFact Kafka Publisher、Worker Inbox、事件接入记录 | 同一请求重复提交返回同一 decisionId；事实可从 Kafka 追到 MySQL |
+| B3 | 规则测试用例持久化、审批、发布超时、失败重试、回滚命令、Flink 快照消费、运行版本对账 | 创建规则 -> 测试 -> 发布 -> Online/Flink 激活 -> 回滚 |
+| B4 | decision_rule_hit、风险详情、告警/案件、处置回传、Webhook/通知、DLQ 重放 | 决策 -> 风险解释 -> 人工处置 -> 输出补偿 |
+| B5 | entitlement、quota、usage summary、对账、基础账单、租户开通任务和支持会话 | 用量事实 -> 汇总 -> 权益校验 -> 账单预览 |
+| B6 | 跨租户矩阵、压测、故障演练、备份恢复、Savepoint、灰度和 Runbook | staging 全链路通过后选择低风险租户试点 |
+
+### 0.6 计划维护规则
+
+1. 每个任务只允许 `PLANNED -> IN_PROGRESS -> DONE`；验收未通过不得标记 `DONE`。
+2. 同一时间只推进一个主阶段；允许并行的任务必须共享同一阶段退出条件。
+3. 每次实现完成同步更新本节矩阵、任务状态、契约、迁移和测试缺口。
+4. 新需求先映射到 B1-B6；不能证明阻塞当前主链的需求进入后置清单。
+5. 后续对话中使用任务 ID，例如“实施 `B0-01`”，避免“继续下一步”产生范围漂移。
 
 ## 1. 交付范围
 

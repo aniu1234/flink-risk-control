@@ -1,0 +1,37 @@
+asyncapi: 3.0.0
+info:
+  title: RiskFlow Event Contracts
+  version: 1.0.0
+  description: Versioned event contracts for ingestion and decision facts.
+channels:
+  riskEventIngest:
+    address: risk.event.ingest.v1
+    messages:
+      eventEnvelope:
+        $ref: '#/components/messages/EventEnvelope'
+  riskDecisionFact:
+    address: risk.decision.fact.v1
+    messages:
+      decisionFact:
+        $ref: '#/components/messages/DecisionFact'
+operations:
+  consumeRiskEvent:
+    action: receive
+    channel:
+      $ref: '#/channels/riskEventIngest'
+  publishDecisionFact:
+    action: send
+    channel:
+      $ref: '#/channels/riskDecisionFact'
+components:
+  messages:
+    EventEnvelope:
+      name: EventEnvelope
+      title: Event envelope v1
+      payload:
+        $ref: './json-schema/event-envelope.v1.json'
+    DecisionFact:
+      name: DecisionFact
+      title: Decision fact v1
+      payload:
+        $ref: './json-schema/decision-fact.v1.json'

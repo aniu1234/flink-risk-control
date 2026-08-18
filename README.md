@@ -93,9 +93,11 @@ Kafka Topics                    Flink 流处理引擎                     输出
 
 | 模块 | 说明 | Java | 打包 |
 |------|------|------|------|
-| `flink-risk-common` | 公共模块：事件模型、Aviator 规则引擎、Redis 客户端、Kafka 反序列化 | 8 | jar |
-| `flink-risk-job` | Flink 作业：Kafka Source → CEP → 规则评估 → 多 Sink 输出 | 8 | jar (shade) |
-| `flink-risk-web` | Spring Boot 管理后端：规则 CRUD、风险记录查询、统计接口 | 17 | jar |
+| `contracts` | 跨模块事件、风险结果和版本化数据契约 | 17 | jar |
+| `libs/riskflow-decision-kernel` | 无状态规则编译、执行和风险动作解析 | 17 | jar |
+| `libs/riskflow-platform-kernel` | Redis 等平台基础适配 | 17 | jar |
+| `streaming/riskflow-flink-job` | Flink 作业：Kafka Source → CEP → 规则评估 → 风险事实 | 17 | jar (shade) |
+| `services/riskflow-control` | 控制面模块化单体：规则、发布、风险和管理 API | 17 | jar |
 | `frontend` | React 管理界面：规则管理、风险记录、数据看板 | - | static |
 
 ---
@@ -164,7 +166,7 @@ Docker 组件：
 ### 2. 启动 Web 管理后端
 
 ```bash
-cd flink-risk-web
+cd services/riskflow-control
 mvn spring-boot:run
 # 访问 http://localhost:8080
 ```
@@ -182,7 +184,7 @@ npm run dev
 
 ```bash
 # 编译打包
-cd flink-risk-job
+cd streaming/riskflow-flink-job
 mvn package -DskipTests
 
 # 本地运行（IDEA 调试或命令行）
@@ -386,7 +388,7 @@ java -cp target/classes:$(mvn dependency:build-classpath -Dmdep.outputFile=/dev/
 
 ## 日志配置
 
-Job 使用 Log4j2，配置文件 `flink-risk-job/src/main/resources/log4j2.properties`：
+Job 使用 Log4j2，配置文件 `streaming/riskflow-flink-job/src/main/resources/log4j2.properties`：
 
 - 控制台 + 文件双输出
 - 文件路径：`logs/flink-risk-job.log`

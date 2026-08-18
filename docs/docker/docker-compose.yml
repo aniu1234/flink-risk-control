@@ -116,7 +116,7 @@ services:
       - "FLINK_PROPERTIES=jobmanager.rpc.address: flink-jobmanager\nrest.address: flink-jobmanager\nrest.bind-port: 8081"
     volumes:
       - flink_jobmanager_data:/opt/flink/log
-      - ./flink-risk-job/target:/opt/flink/usrlib
+      - ../../streaming/riskflow-flink-job/target:/opt/flink/usrlib
     command: jobmanager
     networks:
       - flink-risk-net
@@ -135,7 +135,7 @@ services:
       - "FLINK_PROPERTIES=jobmanager.rpc.address: flink-jobmanager\ntaskmanager.numberOfTaskSlots: 4\ntaskmanager.memory.process.size: 2048m"
     volumes:
       - flink_taskmanager_data:/opt/flink/log
-      - ./flink-risk-job/target:/opt/flink/usrlib
+      - ../../streaming/riskflow-flink-job/target:/opt/flink/usrlib
     command: taskmanager
     networks:
       - flink-risk-net
@@ -163,7 +163,7 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=redis123
     volumes:
-      - ./flink-risk-web:/app
+      - ../../services/riskflow-control:/app
       - maven_cache:/root/.m2
     working_dir: /app
     command: mvn spring-boot:run -Dspring-boot.run.jvmArguments="-Xmx512m"

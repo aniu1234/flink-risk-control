@@ -1,0 +1,57 @@
+openapi: 3.1.0
+info:
+  title: RiskFlow Control API
+  version: 1.0.0
+  description: Control-plane and synchronous decision contract baseline.
+servers:
+  - url: /api
+paths:
+  /v1/decisions:
+    post:
+      operationId: evaluateDecision
+      summary: Evaluate one decision request
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      responses:
+        '200':
+          description: Decision response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionResponse'
+        '400':
+          description: Invalid request or tenant scope
+        '503':
+          description: Decision fact path unavailable
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    DecisionRequest:
+      type: object
+      required: [requestId, decisionId, subjectId, eventType, occurredAt]
+      properties:
+        requestId: { type: string }
+        decisionId: { type: string }
+        subjectId: { type: string }
+        eventType: { type: string }
+        occurredAt: { type: integer, format: int64 }
+        attributes: { type: object, additionalProperties: true }
+    DecisionResponse:
+      type: object
+      required: [decisionId, action, riskLevel, riskScore, runtimeProfileVersion]
+      properties:
+        decisionId: { type: string }
+        action: { type: string }
+        riskLevel: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        riskScore: { type: integer, minimum: 0, maximum: 100 }
+        runtimeProfileVersion: { type: string }
+        degraded: { type: boolean }

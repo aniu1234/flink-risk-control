@@ -23,9 +23,9 @@
 | 模块 | 当前职责 | 已具备能力 | SaaS 关键缺口 |
 |---|---|---|---|
 | frontend | Ant Design Pro 管理端与产品官网 | 概览、规则、风险、看板、官网 | 无登录、租户上下文、权限菜单和完整工作台 |
-| flink-risk-web | Spring Boot 管理 API | 规则 CRUD、风险查询、基础统计 | Controller 直连 CRUD，无领域层、认证、审计和租户过滤 |
-| flink-risk-common | 事件、规则和结果公共模型 | 三类事件、Aviator、RiskResult | 模型无 tenant/app/env/version/decisionId |
-| flink-risk-job | Flink CEP 作业 | 三类 Kafka Source、六类 CEP、规则广播、三路 Sink | 只按 userId 分区、全局规则快照、MySQL 轮询、无幂等 |
+| services/riskflow-control | Spring Boot 控制面 | 规则 CRUD、风险查询、基础统计 | 第一阶段已迁移，后续按领域补齐认证、审计和租户过滤 |
+| contracts + libs | 事件、规则和结果公共模型 | 三类事件、Aviator、RiskResult | 第一阶段已按契约、规则内核和平台适配拆分 |
+| streaming/riskflow-flink-job | Flink CEP 作业 | 三类 Kafka Source、六类 CEP、规则广播、三路 Sink | 第一阶段已迁移，后续补 tenant key、版本快照、幂等和 DLQ |
 | MySQL | 规则与风险结果 | rule_config、risk_result | 无控制面实体、版本、审计、租户索引 |
 | Redis | 风险结果缓存 | 一小时 TTL | Key 无租户作用域，无在线特征与配额模型 |
 | Kafka | 事件输入和风险输出 | 三类输入 Topic、risk-results | 无受信任事件信封、ACL、坏数据和计量 Topic |

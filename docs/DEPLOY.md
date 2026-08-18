@@ -80,7 +80,7 @@ docker cp kafka-clients-4.2.0.jar flink-risk-taskmanager:/opt/flink/lib/
 
 ## 三、Job fat-jar 内置的依赖（自动打包）
 
-以下 JAR 通过 `maven-shade-plugin` 打包进 `flink-risk-job-2.0.1-SNAPSHOT.jar`，提交 Job 时自动加载，**无需手动放入 lib/**：
+以下 JAR 通过 `maven-shade-plugin` 打包进 `riskflow-flink-job-2.0.1-SNAPSHOT.jar`，提交 Job 时自动加载，**无需手动放入 lib/**：
 
 | JAR 文件 | 版本 | 用途 |
 |----------|------|------|
@@ -119,7 +119,7 @@ cd flink-risk-control
 # 编译所有模块
 mvn clean package -DskipTests
 
-# 产物：flink-risk-job/target/flink-risk-job-2.0.1-SNAPSHOT.jar
+# 产物：streaming/riskflow-flink-job/target/riskflow-flink-job-2.0.1-SNAPSHOT.jar
 ```
 
 ### 4.2 准备 Flink 集群 lib/ 目录
@@ -148,13 +148,13 @@ docker restart flink-risk-jobmanager flink-risk-taskmanager
 
 ```bash
 # 方式一：通过 Flink Web UI (http://localhost:8081)
-# 上传 flink-risk-job/target/flink-risk-job-2.0.1-SNAPSHOT.jar 并提交
+# 上传 streaming/riskflow-flink-job/target/riskflow-flink-job-2.0.1-SNAPSHOT.jar 并提交
 
 # 方式二：通过命令行
 docker exec flink-risk-jobmanager flink run \
     -d \
     -c com.qinyadan.risk.RiskControlApplication \
-    /opt/flink/usrlib/flink-risk-job-2.0.1-SNAPSHOT.jar
+    /opt/flink/usrlib/riskflow-flink-job-2.0.1-SNAPSHOT.jar
 ```
 
 ### 4.4 Docker Compose 持久化方案（推荐）

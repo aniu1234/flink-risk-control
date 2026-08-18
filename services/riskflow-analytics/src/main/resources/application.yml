@@ -1,0 +1,21 @@
+server:
+  port: ${ANALYTICS_PORT:8093}
+spring:
+  application:
+    name: riskflow-analytics
+  datasource:
+    url: ${CLICKHOUSE_JDBC_URL:jdbc:clickhouse:http://localhost:8123/riskflow}
+    username: ${CLICKHOUSE_USER:default}
+    password: ${CLICKHOUSE_PASSWORD:}
+    driver-class-name: com.clickhouse.jdbc.ClickHouseDriver
+riskflow:
+  analytics:
+    kafka:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    projection:
+      enabled: ${ANALYTICS_PROJECTION_ENABLED:false}
+      topic: risk.decision.fact.v1
+      dlq-topic: risk.analytics.projection.dlq.v1
+      group-id: riskflow-analytics-v1
+      max-attempts: 3
+      poll-delay-ms: 500

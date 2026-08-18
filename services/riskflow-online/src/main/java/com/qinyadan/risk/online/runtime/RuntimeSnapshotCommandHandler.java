@@ -1,0 +1,92 @@
+package com.qinyadan.risk.online.runtime;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.qinyadan.risk.config.distributor.RuntimeCommandHandler;
+import com.qinyadan.risk.contracts.release.RuntimeAck;
+import com.qinyadan.risk.contracts.release.RuntimeCommand;
+import com.qinyadan.risk.online.runtime.RuntimeSnapshotStore.RuntimeRuleSpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+
+@Component
+public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
+    private final ObjectMapper objectMapper;
+    private final RuntimeSnapshotStore snapshotStore;
+    private final String runtimeType;
+    private final String instanceId;
+
+    public RuntimeSnapshotCommandHandler(ObjectMapper objectMapper, RuntimeSnapshotStore snapshotStore,
+                                         @Value("${riskflow.runtime-consumer.runtime-type:ONLINE}") String runtimeType,
+                                         @Value("${riskflow.runtime-consumer.instance-id:online-local}") String instanceId) {
+        this.objectMapper = objectMapper;
+        this.snapshotStore = snapshotStore;
+        this.runtimeType = runtimeType;
+        this.instanceId = instanceId;
+    }
+
+    @Override
+    public RuntimeAck handle(RuntimeCommand command) throws Exception {
+        JsonNode envelope = objectMapper.readTree(command.payloadJson());
+        String releaseId = required(envelope, "releaseId");
+        JsonNode scope = envelope.path("scope");
+        String tenantId = required(scope, "tenantId");
+        String workspaceId = required(scope, "workspaceId");
+        String appId = required(scope, "appId");
+        String environmentId = required(scope, "environmentId");
+        String version = required(envelope, "snapshotVersion");
+        boolean activate = "CONFIG_ACTIVATE_REQUESTED".equals(command.eventType());
+        String stage = activate ? "ACTIVE" : "READY";
+        try {
+            String contentJson = required(envelope, "contentJson");
+            if (!required(envelope, "contentSha256").equals(sha256(contentJson))) {
+                throw new IllegalArgumentException("runtime snapshot checksum mismatch");
+            }
+            List<RuntimeRuleSpec> specs = readRules(objectMapper.readTree(contentJson).path("rules"));
+            snapshotStore.prepare(tenantId, workspaceId, appId, environmentId, version, specs);
+            if (activate) snapshotStore.activate(tenantId, workspaceId, appId, environmentId, version);
+            return new RuntimeAck(releaseId, tenantId, workspaceId, appId, environmentId,
+                    runtimeType, instanceId, stage, stage, version,
+                    activate ? "runtime snapshot activated" : "runtime snapshot prepared");
+        } catch (Exception failure) {
+            return new RuntimeAck(releaseId, tenantId, workspaceId, appId, environmentId,
+                    runtimeType, instanceId, stage, "FAILED", version, failure.getMessage());
+        }
+    }
+
+    private static List<RuntimeRuleSpec> readRules(JsonNode rulesNode) {
+        if (!rulesNode.isArray() || rulesNode.isEmpty()) throw new IllegalArgumentException("runtime snapshot has no rules");
+        List<RuntimeRuleSpec> result = new ArrayList<>();
+        for (JsonNode rule : rulesNode) {
+            result.add(new RuntimeRuleSpec(required(rule, "ruleId"), required(rule, "dslText"),
+                    text(rule, "riskLevel", "LOW"), text(rule, "actionRecommendation", "REVIEW"),
+                    rule.path("riskScoreWeight").asInt(1)));
+        }
+        return result;
+    }
+
+    private static String required(JsonNode node, String field) {
+        String value = node.path(field).asText();
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
+        return value;
+    }
+    private static String text(JsonNode node, String field, String fallback) {
+        String value = node.path(field).asText();
+        return value == null || value.isBlank() ? fallback : value;
+    }
+    private static String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder();
+            for (byte item : digest) result.append(String.format("%02x", item));
+            return result.toString();
+        } catch (Exception failure) {
+            throw new IllegalStateException("SHA-256 is unavailable", failure);
+        }
+    }
+}

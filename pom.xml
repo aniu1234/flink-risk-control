@@ -10,18 +10,29 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>flink-risk-common</module>
-        <module>flink-risk-job</module>
-        <module>flink-risk-web</module>
+        <module>contracts</module>
+        <module>libs/riskflow-platform-kernel</module>
+        <module>libs/riskflow-decision-kernel</module>
+        <module>streaming/riskflow-streaming-common</module>
+        <module>streaming/riskflow-flink-job</module>
+        <module>services/riskflow-control</module>
+        <module>services/riskflow-config-distributor</module>
+        <module>services/riskflow-online</module>
+        <module>services/riskflow-worker</module>
+        <module>services/riskflow-analytics</module>
     </modules>
 
     <properties>
-        <maven.compiler.source>8</maven.compiler.source>
-        <maven.compiler.target>8</maven.compiler.target>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
         <flink.version>2.2.1</flink.version>
         <scala.binary.version>2.12</scala.binary.version>
         <aviator.version>5.4.3</aviator.version>
-        <jedis.version>5.2.0</jedis.version>
+        <redisson.version>4.4.0</redisson.version>
+        <kafka-clients.version>3.7.1</kafka-clients.version>
+        <lombok.version>1.18.46</lombok.version>
+        <clickhouse.jdbc.version>0.9.8</clickhouse.jdbc.version>
+        <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
         <fastjson.version>2.0.43</fastjson.version>
         <gson.version>2.10.1</gson.version>
         <snakeyaml.version>2.2</snakeyaml.version>
@@ -70,9 +81,30 @@
 
             <!-- Redis -->
             <dependency>
-                <groupId>redis.clients</groupId>
-                <artifactId>jedis</artifactId>
-                <version>${jedis.version}</version>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson</artifactId>
+                <version>${redisson.version}</version>
+            </dependency>
+
+            <!-- Kafka official Java SDK -->
+            <dependency>
+                <groupId>org.apache.kafka</groupId>
+                <artifactId>kafka-clients</artifactId>
+                <version>${kafka-clients.version}</version>
+            </dependency>
+
+            <!-- Boilerplate reduction for Java domain/infrastructure models -->
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>${lombok.version}</version>
+            </dependency>
+
+            <!-- JWT/JWS -->
+            <dependency>
+                <groupId>com.nimbusds</groupId>
+                <artifactId>nimbus-jose-jwt</artifactId>
+                <version>${nimbus-jose-jwt.version}</version>
             </dependency>
 
             <!-- JSON -->
@@ -125,9 +157,14 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.11.0</version>
                     <configuration>
-                        <source>8</source>
-                        <target>8</target>
+                        <source>17</source>
+                        <target>17</target>
                     </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.2.5</version>
                 </plugin>
             </plugins>
         </pluginManagement>

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riskflow.example.com/schema/decision-fact.v1.json",
+  "title": "RiskFlow DecisionFact v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decisionId",
+    "eventId",
+    "tenantId",
+    "workspaceId",
+    "appId",
+    "environment",
+    "subjectId",
+    "runtimeProfileVersion",
+    "riskLevel",
+    "riskScore",
+    "action",
+    "occurredAt",
+    "decidedAt"
+  ],
+  "properties": {
+    "decisionId": { "type": "string", "minLength": 1 },
+    "eventId": { "type": "string", "minLength": 1 },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "workspaceId": { "type": "string", "minLength": 1 },
+    "appId": { "type": "string", "minLength": 1 },
+    "environment": { "type": "string", "minLength": 1 },
+    "subjectId": { "type": "string", "minLength": 1 },
+    "releaseId": { "type": ["string", "null"] },
+    "runtimeProfileVersion": { "type": "string", "minLength": 1 },
+    "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+    "riskScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "action": { "type": "string", "minLength": 1 },
+    "occurredAt": { "type": "integer", "minimum": 1 },
+    "decidedAt": { "type": "integer", "minimum": 1 },
+    "matchedRuleIds": { "type": "array", "items": { "type": "string" } },
+    "explanation": { "type": "object", "additionalProperties": true }
+  }
+}

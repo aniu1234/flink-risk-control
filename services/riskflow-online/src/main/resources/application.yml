@@ -1,0 +1,15 @@
+server:
+  port: ${RISKFLOW_ONLINE_PORT:8090}
+
+spring:
+  application:
+    name: riskflow-online
+
+riskflow:
+  control-base-url: ${RISKFLOW_CONTROL_BASE_URL:http://localhost:8080}
+  runtime-consumer:
+    enabled: ${RISKFLOW_RUNTIME_CONSUMER_ENABLED:false}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    topic: ${RISKFLOW_CONFIG_COMMAND_TOPIC:riskflow.config.commands}
+    group-id: ${RISKFLOW_ONLINE_CONSUMER_GROUP:riskflow-online}
+    instance-id: ${RISKFLOW_ONLINE_INSTANCE_ID:online-local}

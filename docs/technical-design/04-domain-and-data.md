@@ -53,7 +53,7 @@
 
 ## 4. 完整 DDL 实现清单（MySQL8，无 FK）
 
-> 完整建库脚本见：`docs/sql/riskflow_saas_mysql8_full_schema.sql`。
+> 完整建库脚本见：`db/schema/riskflow_saas_mysql8_full_schema.sql`；新库按 `db/init/` 文件名顺序初始化。
 >
 > 下面按业务域给出字段级设计，便于评审与场景验收。
 

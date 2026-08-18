@@ -1,0 +1,54 @@
+# ============================================================
+# Flink 规则引擎 - Web 管理后端配置
+# 本地开发：无需设置环境变量，默认连接 localhost
+# Docker 部署：通过环境变量覆盖（MYSQL_HOST / REDIS_HOST）
+# ============================================================
+
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: riskflow-control
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:default}
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/flink_risk?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root123123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: ${REDIS_DATABASE:0}
+    timeout: 2000ms
+
+riskflow:
+  security:
+    # Required outside local development. Never commit a production secret.
+    jwt-secret: ${RISKFLOW_JWT_SECRET:}
+  outbox:
+    dispatcher:
+      enabled: ${RISKFLOW_OUTBOX_DISPATCHER_ENABLED:false}
+      fixed-delay-ms: ${RISKFLOW_OUTBOX_DISPATCHER_DELAY_MS:1000}
+      batch-size: ${RISKFLOW_OUTBOX_DISPATCHER_BATCH_SIZE:100}
+    kafka:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      command-topic: ${RISKFLOW_CONFIG_COMMAND_TOPIC:riskflow.config.commands}
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+logging:
+  level:
+    com.qinyadan.risk: DEBUG

@@ -394,7 +394,7 @@ docker exec -it flink-risk-kafka kafka-topics --create --topic activity-events -
 mysql -h 127.0.0.1 -u root -proot123 < docs/sql/init.sql
 
 # 4. 启动 Web 后端（终端 2）
-cd flink-risk-web && mvn spring-boot:run
+cd services/riskflow-control && mvn spring-boot:run
 # 访问 http://localhost:8080/api/rules
 
 # 5. 启动前端（终端 3）
@@ -402,7 +402,7 @@ cd frontend && npm install && npm run dev
 # 访问 http://localhost:3000
 
 # 6. 提交 Flink Job（终端 4）
-cd flink-risk-job && mvn package
+cd streaming/riskflow-flink-job && mvn package
 flink run target/flink-risk-job-2.0.1.jar \
   --kafka.bootstrap.servers localhost:9092 \
   --mysql.url "jdbc:mysql://localhost:3306/risk_control?useSSL=false&serverTimezone=UTC" \

@@ -1,0 +1,21 @@
+server:
+  port: ${WORKER_PORT:8092}
+spring:
+  application:
+    name: riskflow-worker
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/riskflow?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC}
+    username: ${MYSQL_USER:riskflow}
+    password: ${MYSQL_PASSWORD:riskflow}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+riskflow:
+  worker:
+    kafka:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    decision-fact:
+      enabled: ${DECISION_FACT_WORKER_ENABLED:false}
+      topic: risk.decision.fact.v1
+      dlq-topic: risk.decision.fact.dlq.v1
+      group-id: riskflow-fact-writer-v1
+      max-attempts: 3
+      poll-delay-ms: 500

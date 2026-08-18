@@ -1,57 +1,516 @@
 openapi: 3.1.0
 info:
-  title: RiskFlow Control API
-  version: 1.0.0
-  description: Control-plane and synchronous decision contract baseline.
+  title: RiskFlow HTTP APIs
+  version: 1.1.0
+  description: Implemented synchronous decision, strategy and release APIs.
 servers:
   - url: /api
+tags:
+  - {name: Decision, description: Online synchronous decision}
+  - {name: Strategy, description: Rule set, rule and version management}
+  - {name: Release, description: Runtime snapshot release lifecycle}
+security:
+  - bearerAuth: []
 paths:
   /v1/decisions:
     post:
+      tags: [Decision]
       operationId: evaluateDecision
       summary: Evaluate one decision request
-      security:
-        - bearerAuth: []
+      security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DecisionRequest'
+            schema: {$ref: '#/components/schemas/DecisionRequest'}
       responses:
         '200':
           description: Decision response
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/DecisionResponse'
-        '400':
-          description: Invalid request or tenant scope
-        '503':
-          description: Decision fact path unavailable
+              schema: {$ref: '#/components/schemas/DecisionResponse'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets:
+    parameters: &scopeParameters
+      - {$ref: '#/components/parameters/TenantId'}
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/AppId'}
+      - {$ref: '#/components/parameters/EnvironmentId'}
+    get:
+      tags: [Strategy]
+      operationId: listRuleSets
+      responses:
+        '200':
+          description: Tenant-scoped rule sets
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RuleSetView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Strategy]
+      operationId: createRuleSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateRuleSetRequest'}
+      responses:
+        '201':
+          description: Rule set created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RuleSetView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/diagnostics:
+    parameters: *scopeParameters
+    post:
+      tags: [Strategy]
+      operationId: diagnoseRuleExpression
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RuleDiagnosticRequest'}
+      responses:
+        '200':
+          description: Expression compilation and optional sample execution result
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RuleDiagnosticView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/{ruleSetId}/rules:
+    parameters: &ruleSetParameters
+      - {$ref: '#/components/parameters/TenantId'}
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/AppId'}
+      - {$ref: '#/components/parameters/EnvironmentId'}
+      - {$ref: '#/components/parameters/RuleSetId'}
+    get:
+      tags: [Strategy]
+      operationId: listRules
+      responses:
+        '200':
+          description: Rules in the selected rule set
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RuleView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Strategy]
+      operationId: createRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateRuleRequest'}
+      responses:
+        '201':
+          description: Rule created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RuleView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/{ruleSetId}/rules/{ruleId}/versions:
+    parameters: &ruleParameters
+      - {$ref: '#/components/parameters/TenantId'}
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/AppId'}
+      - {$ref: '#/components/parameters/EnvironmentId'}
+      - {$ref: '#/components/parameters/RuleSetId'}
+      - {$ref: '#/components/parameters/RuleId'}
+    get:
+      tags: [Strategy]
+      operationId: listRuleVersions
+      responses:
+        '200':
+          description: Rule versions
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RuleVersionView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Strategy]
+      operationId: createRuleVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateRuleVersionRequest'}
+      responses:
+        '201':
+          description: Rule version created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RuleVersionView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/{ruleSetId}/rules/{ruleId}/versions/{versionNo}/validate:
+    parameters:
+      - {$ref: '#/components/parameters/TenantId'}
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/AppId'}
+      - {$ref: '#/components/parameters/EnvironmentId'}
+      - {$ref: '#/components/parameters/RuleSetId'}
+      - {$ref: '#/components/parameters/RuleId'}
+      - {$ref: '#/components/parameters/VersionNo'}
+    post:
+      tags: [Strategy]
+      operationId: validateRuleVersion
+      responses:
+        '200':
+          description: Validated rule version
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RuleVersionView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases:
+    parameters: *scopeParameters
+    get:
+      tags: [Release]
+      operationId: listReleases
+      responses:
+        '200':
+          description: Releases in the selected scope
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ReleaseView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Release]
+      operationId: createRelease
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateReleaseRequest'}
+      responses:
+        '201':
+          description: Release created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReleaseView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/validate:
+    parameters: &releaseParameters
+      - {$ref: '#/components/parameters/TenantId'}
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/AppId'}
+      - {$ref: '#/components/parameters/EnvironmentId'}
+      - {$ref: '#/components/parameters/ReleaseId'}
+    post:
+      tags: [Release]
+      operationId: validateRelease
+      responses:
+        '200':
+          description: Validated release
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReleaseView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/deploy:
+    parameters: *releaseParameters
+    post:
+      tags: [Release]
+      operationId: deployRelease
+      responses:
+        '200':
+          description: Deploying release
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReleaseView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/ack:
+    parameters: *releaseParameters
+    post:
+      tags: [Release]
+      operationId: acknowledgeReleaseRuntime
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReleaseAckRequest'}
+      responses:
+        '200':
+          description: Updated release
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReleaseView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/snapshot:
+    parameters: *releaseParameters
+    get:
+      tags: [Release]
+      operationId: getReleaseSnapshot
+      responses:
+        '200':
+          description: Immutable runtime snapshot metadata
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SnapshotView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/acks:
+    parameters: *releaseParameters
+    get:
+      tags: [Release]
+      operationId: listRuntimeAcks
+      responses:
+        '200':
+          description: Runtime ACK records
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RuntimeAckView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
 components:
   securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    TenantId: {name: tenantId, in: path, required: true, schema: {type: string, minLength: 1}}
+    WorkspaceId: {name: workspaceId, in: path, required: true, schema: {type: string, minLength: 1}}
+    AppId: {name: appId, in: path, required: true, schema: {type: string, minLength: 1}}
+    EnvironmentId: {name: environmentId, in: path, required: true, schema: {type: string, minLength: 1}}
+    RuleSetId: {name: ruleSetId, in: path, required: true, schema: {type: string, minLength: 1}}
+    RuleId: {name: ruleId, in: path, required: true, schema: {type: string, minLength: 1}}
+    VersionNo: {name: versionNo, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    ReleaseId: {name: releaseId, in: path, required: true, schema: {type: string, minLength: 1}}
+  responses:
+    ErrorResponse:
+      description: Request rejected or processing failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
   schemas:
     DecisionRequest:
       type: object
-      required: [requestId, decisionId, subjectId, eventType, occurredAt]
+      additionalProperties: false
+      required: [requestId, decisionId, tenantId, workspaceId, appId, environment, subjectId, eventType, runtimeProfileVersion, occurredAt]
       properties:
-        requestId: { type: string }
-        decisionId: { type: string }
-        subjectId: { type: string }
-        eventType: { type: string }
-        occurredAt: { type: integer, format: int64 }
-        attributes: { type: object, additionalProperties: true }
+        requestId: {type: string, minLength: 1}
+        decisionId: {type: string, minLength: 1}
+        tenantId: {type: string, minLength: 1}
+        workspaceId: {type: string, minLength: 1}
+        appId: {type: string, minLength: 1}
+        environment: {type: string, minLength: 1}
+        subjectId: {type: string, minLength: 1}
+        eventType: {type: string, minLength: 1}
+        runtimeProfileVersion: {type: string, minLength: 1}
+        occurredAt: {type: integer, format: int64, minimum: 1}
+        features: {type: object, additionalProperties: true}
+        attributes: {type: object, additionalProperties: true}
     DecisionResponse:
       type: object
-      required: [decisionId, action, riskLevel, riskScore, runtimeProfileVersion]
+      additionalProperties: false
+      required: [requestId, decisionId, eventId, tenantId, workspaceId, appId, environment, subjectId, runtimeProfileVersion, riskLevel, riskScore, action, matchedRuleIds, decidedAt]
       properties:
-        decisionId: { type: string }
-        action: { type: string }
-        riskLevel: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
-        riskScore: { type: integer, minimum: 0, maximum: 100 }
-        runtimeProfileVersion: { type: string }
-        degraded: { type: boolean }
+        requestId: {type: string}
+        decisionId: {type: string}
+        eventId: {type: string}
+        tenantId: {type: string}
+        workspaceId: {type: string}
+        appId: {type: string}
+        environment: {type: string}
+        subjectId: {type: string}
+        runtimeProfileVersion: {type: string}
+        riskLevel: {$ref: '#/components/schemas/RiskLevel'}
+        riskScore: {type: integer, minimum: 0, maximum: 100}
+        action: {type: string}
+        matchedRuleIds: {type: array, items: {type: string}}
+        decidedAt: {type: integer, format: int64}
+    CreateRuleSetRequest:
+      type: object
+      additionalProperties: false
+      required: [ruleSetCode, ruleSetName, scenario, purpose]
+      properties:
+        ruleSetCode: {type: string, minLength: 1}
+        ruleSetName: {type: string, minLength: 1}
+        scenario: {type: string, enum: [LOGIN, OFFER, ORDER, ACTIVITY, CUSTOM]}
+        purpose: {type: string, enum: [BLOCK, VERIFY, RISK_SCORE]}
+        tagsJson: {type: [string, 'null']}
+    RuleSetView:
+      type: object
+      required: [ruleSetId, tenantId, workspaceId, appId, environmentId, ruleSetCode, ruleSetName, scenario, purpose, status, createdAt]
+      properties:
+        ruleSetId: {type: string}
+        tenantId: {type: string}
+        workspaceId: {type: string}
+        appId: {type: string}
+        environmentId: {type: string}
+        ruleSetCode: {type: string}
+        ruleSetName: {type: string}
+        scenario: {type: string}
+        purpose: {type: string}
+        status: {type: string}
+        activeVersionNo: {type: [integer, 'null'], format: int64}
+        draftVersionNo: {type: [integer, 'null'], format: int64}
+        createdAt: {type: string, format: date-time}
+    CreateRuleRequest:
+      type: object
+      additionalProperties: false
+      required: [ruleCode, ruleName, ruleCategory, ruleType, actionRecommendation]
+      properties:
+        ruleCode: {type: string, minLength: 1}
+        ruleName: {type: string, minLength: 1}
+        ruleCategory: {type: string, minLength: 1}
+        ruleType: {type: string, minLength: 1}
+        actionRecommendation: {type: string, minLength: 1}
+        priority: {type: [integer, 'null']}
+        riskScoreWeight: {type: [integer, 'null']}
+        description: {type: [string, 'null']}
+        rationale: {type: [string, 'null']}
+    RuleView:
+      type: object
+      required: [ruleId, ruleSetId, tenantId, appId, environmentId, ruleCode, ruleName, ruleCategory, ruleType, actionRecommendation, status, createdAt]
+      properties:
+        ruleId: {type: string}
+        ruleSetId: {type: string}
+        tenantId: {type: string}
+        appId: {type: string}
+        environmentId: {type: string}
+        ruleCode: {type: string}
+        ruleName: {type: string}
+        ruleCategory: {type: string}
+        ruleType: {type: string}
+        actionRecommendation: {type: string}
+        priority: {type: [integer, 'null']}
+        riskScoreWeight: {type: [integer, 'null']}
+        status: {type: string}
+        currentVersionNo: {type: [integer, 'null'], format: int64}
+        activeVersionNo: {type: [integer, 'null'], format: int64}
+        createdAt: {type: string, format: date-time}
+    CreateRuleVersionRequest:
+      type: object
+      additionalProperties: false
+      required: [dslLanguage, dslText]
+      properties:
+        sourceVersionId: {type: [string, 'null']}
+        dslLanguage: {type: string, minLength: 1}
+        dslText: {type: string, minLength: 1}
+        actionJson: {type: [string, 'null']}
+        featureRefsJson: {type: [string, 'null']}
+        inputValidationSchema: {type: [string, 'null']}
+        publishForApprovalReason: {type: [string, 'null']}
+    RuleVersionView:
+      type: object
+      required: [ruleVersionId, ruleId, tenantId, appId, environmentId, versionNo, dslLanguage, dslText, status, createdAt]
+      properties:
+        ruleVersionId: {type: string}
+        ruleId: {type: string}
+        tenantId: {type: string}
+        appId: {type: string}
+        environmentId: {type: string}
+        versionNo: {type: integer, format: int64}
+        dslLanguage: {type: string}
+        dslText: {type: string}
+        compiledChecksum: {type: [string, 'null']}
+        status: {type: string}
+        approvedBy: {type: [string, 'null']}
+        approvedAt: {type: [string, 'null'], format: date-time}
+        createdAt: {type: string, format: date-time}
+    RuleDiagnosticRequest:
+      type: object
+      additionalProperties: false
+      required: [expression]
+      properties:
+        expression: {type: string, minLength: 1}
+        sampleJson: {type: [string, 'null']}
+    RuleDiagnosticView:
+      type: object
+      required: [valid, durationMicros]
+      properties:
+        valid: {type: boolean}
+        matched: {type: [boolean, 'null']}
+        durationMicros: {type: integer, format: int64, minimum: 0}
+        errorCode: {type: [string, 'null']}
+        errorMessage: {type: [string, 'null']}
+    CreateReleaseRequest:
+      type: object
+      additionalProperties: false
+      required: [ruleSetId, releaseType]
+      properties:
+        ruleSetId: {type: string, minLength: 1}
+        releaseType: {type: string, enum: [FULL, INCREMENTAL, ROLLBACK, HOT_FIX]}
+        releaseNote: {type: [string, 'null']}
+        expectedRuntimeCount: {type: [integer, 'null'], minimum: 1}
+    ReleaseView:
+      type: object
+      required: [releaseId, releaseNo, tenantId, workspaceId, appId, environmentId, releaseType, releaseStatus, createdAt, updatedAt]
+      properties:
+        releaseId: {type: string}
+        releaseNo: {type: string}
+        tenantId: {type: string}
+        workspaceId: {type: string}
+        appId: {type: string}
+        environmentId: {type: string}
+        releaseType: {type: string}
+        releaseStatus: {type: string}
+        sourceRuntimeSnapshotId: {type: [string, 'null']}
+        targetRuntimeSnapshotId: {type: [string, 'null']}
+        rolloutPlanJson: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    ReleaseAckRequest:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, runtimeType, instanceId, stage, status]
+      properties:
+        workspaceId: {type: string}
+        runtimeType: {type: string, enum: [ONLINE, FLINK]}
+        instanceId: {type: string}
+        stage: {type: string, enum: [PREPARE, ACTIVATE, ROLLBACK]}
+        status: {type: string}
+        runtimeVersion: {type: [string, 'null']}
+        message: {type: [string, 'null']}
+    SnapshotView:
+      type: object
+      required: [snapshotId, releaseId, tenantId, workspaceId, appId, environmentId, snapshotVersion, snapshotStatus]
+      properties:
+        snapshotId: {type: string}
+        releaseId: {type: string}
+        tenantId: {type: string}
+        workspaceId: {type: string}
+        appId: {type: string}
+        environmentId: {type: string}
+        snapshotVersion: {type: integer, format: int64}
+        contentUri: {type: [string, 'null']}
+        contentSizeBytes: {type: [integer, 'null'], format: int64}
+        contentSha256: {type: [string, 'null']}
+        snapshotStatus: {type: string}
+        maxRuleCount: {type: [integer, 'null']}
+        ruleSetCount: {type: [integer, 'null']}
+        compiledAt: {type: [string, 'null'], format: date-time}
+    RuntimeAckView:
+      type: object
+      required: [ackId, releaseId, runtimeType, instanceId, stage, status, receivedAt]
+      properties:
+        ackId: {type: string}
+        releaseId: {type: string}
+        runtimeType: {type: string}
+        instanceId: {type: string}
+        stage: {type: string}
+        status: {type: string}
+        runtimeVersion: {type: [string, 'null']}
+        message: {type: [string, 'null']}
+        receivedAt: {type: string, format: date-time}
+    RiskLevel:
+      type: string
+      enum: [LOW, MEDIUM, HIGH, CRITICAL]
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [timestamp, status, code, message]
+      properties:
+        timestamp: {type: string, format: date-time}
+        status: {type: integer, minimum: 400, maximum: 599}
+        code: {type: string, enum: [INVALID_REQUEST, STATE_CONFLICT, INTERNAL_ERROR]}
+        message: {type: string}

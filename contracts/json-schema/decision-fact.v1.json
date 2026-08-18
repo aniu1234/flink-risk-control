@@ -3,7 +3,7 @@
   "$id": "https://riskflow.example.com/schema/decision-fact.v1.json",
   "title": "RiskFlow DecisionFact v1",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": [
     "decisionId",
     "eventId",
@@ -32,8 +32,8 @@
     "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
     "riskScore": { "type": "integer", "minimum": 0, "maximum": 100 },
     "action": { "type": "string", "minLength": 1 },
-    "occurredAt": { "type": "integer", "minimum": 1 },
-    "decidedAt": { "type": "integer", "minimum": 1 },
+    "occurredAt": { "type": "integer", "format": "int64", "minimum": 1 },
+    "decidedAt": { "type": "integer", "format": "int64", "minimum": 1 },
     "matchedRuleIds": { "type": "array", "items": { "type": "string" } },
     "explanation": { "type": "object", "additionalProperties": true }
   }

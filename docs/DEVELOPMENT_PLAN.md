@@ -28,7 +28,7 @@
 | 异步 Worker | `PARTIAL` | DecisionFact 消费、Inbox 去重、事实与用量事务落库、有界重试和 DLQ | 通知/Webhook、DLQ 人工重放、Temporal、完整消费者测试未完成 |
 | Analytics | `PARTIAL` | ClickHouse 投影、租户范围汇总 API、逻辑去重 | 前端看板接入、冷热分层、Paimon/S3、对账和查询限额未完成 |
 | 租户工作台前端 | `PARTIAL` | Scope Provider、概览、策略、规则版本、表达式诊断、发布与 ACK 页面 | 登录、权限菜单、真实租户选择、风险运营、用量、错误边界和 OpenAPI Client |
-| 测试与交付 | `BLOCKED` | 已存在少量有限重试、幂等和 Scope 单测代码 | 尚未执行全模块构建；契约、集成、隔离、消息乱序/DLQ、端到端测试缺口较大 |
+| 测试与交付 | `PARTIAL` | Maven 11 模块与前端 TypeScript/Vite 构建基线通过；已存在有限重试、幂等和 Scope 单测 | 契约、集成、隔离、消息乱序/DLQ、端到端测试缺口较大；前端主包仍需按路由拆分 |
 
 ### 0.2 当前关键判断
 
@@ -57,10 +57,10 @@
 | ID | 优先级 | 状态 | 任务 | 交付物 | 验收标准 |
 |---|---|---|---|---|---|
 | `B0-01` | P0 | `DONE` | 全 Maven 聚合构建与测试基线 | 2026-08-18：修复契约包名、跨模块类型引用、成员默认值及测试密钥；11 个模块构建成功，13 个测试通过 | `mvn test` 通过；所有聚合模块可编译 |
-| `B0-02` | P0 | `PLANNED` | 前端 TypeScript 构建基线 | 类型修复、构建报告 | `npm run build` 通过，无手写重复契约新增 |
-| `B0-03` | P0 | `PLANNED` | 空库初始化演练 | MySQL 初始化记录、表结构核对清单 | `db/init` 在空 MySQL 8.4 一次成功；控制面启动不缺列 |
-| `B0-04` | P0 | `PLANNED` | 存量迁移与回滚演练 | migration 执行记录、回滚步骤 | 迁移可重入；存量 Outbox/Release 数据不丢失 |
-| `B0-05` | P0 | `PLANNED` | OpenAPI/AsyncAPI 契约同步 | 控制面 OpenAPI、DecisionFact 消费操作、错误模型 | 当前前端调用的 API 均进入 OpenAPI；Schema 引用有效 |
+| `B0-02` | P0 | `DONE` | 前端 TypeScript 构建基线 | 2026-08-18：`tsc && vite build` 通过，3041 个模块完成转换；记录客户端主包拆分为后续性能项 | `npm run build` 通过，无手写重复契约新增 |
+| `B0-03` | P0 | `DONE` | 空库初始化演练 | 2026-08-18：MySQL 8.4 空库顺序初始化成功，创建 90 张表；Control 启动并真实写入租户返回 HTTP 201；记录见 `db/verification/B0-03-empty-database-init.md` | `db/init` 在空 MySQL 8.4 一次成功；控制面启动不缺列 |
+| `B0-04` | P0 | `DONE` | 存量迁移与回滚演练 | 2026-08-18：MySQL 8.4 存量基线连续执行两轮迁移成功；无损回滚恢复旧 Outbox 状态，Release/Outbox 新旧字段及行数完整；记录见 `db/verification/B0-04-existing-database-migration-rollback.md` | 迁移可重入；存量 Outbox/Release 数据不丢失 |
+| `B0-05` | P0 | `DONE` | OpenAPI/AsyncAPI 契约同步 | 2026-08-18：OpenAPI 12 条路径覆盖前端 13/13 个操作；AsyncAPI 补齐 Worker/Analytics 消费及 DLQ；统一错误模型，全部 Schema 引用解析成功 | 当前前端调用的 API 均进入 OpenAPI；Schema 引用有效 |
 | `B0-06` | P1 | `PLANNED` | 本地依赖 smoke | Compose 启动说明、Kafka Topic 初始化脚本 | MySQL/Redis/Kafka/ClickHouse 健康检查通过 |
 | `B0-07` | P1 | `PLANNED` | 清理过期实现文档 | implemented/in progress/planned 状态更新 | 文档不再把已实现 Outbox、分发和 ACK 标记为下一阶段 |
 

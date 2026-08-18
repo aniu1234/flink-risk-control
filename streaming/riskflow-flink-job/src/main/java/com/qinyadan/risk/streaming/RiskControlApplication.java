@@ -49,7 +49,7 @@ public class RiskControlApplication {
     public static void main(String[] args) throws Exception {
         // ========== 1. 读取配置 ==========
         String kafkaBootstrapServers = getArg(args, "--kafka.bootstrap.servers", "localhost:9092");
-        String mysqlUrl = getArg(args, "--mysql.url", "jdbc:mysql://localhost:3306/flink_risk?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true");
+        String mysqlUrl = getArg(args, "--mysql.url", "jdbc:mysql://localhost:3306/riskflow_saas?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true");
         String mysqlUsername = getArg(args, "--mysql.username", "root");
         String mysqlPassword = getArg(args, "--mysql.password", "root123123");
         String redisHost = getArg(args, "--redis.host", "localhost");

@@ -1,0 +1,16 @@
+RiskFlow {{ .Chart.AppVersion }} has been rendered for namespace {{ .Release.Namespace }}.
+
+Application workloads:
+{{- range $name, $service := .Values.services }}
+{{- if $service.enabled }}
+  - {{ include "riskflow.fullname" $ }}-{{ $name }}
+{{- end }}
+{{- end }}
+
+Runtime secret: {{ include "riskflow.runtimeSecretName" . }}
+Gateway API route: {{ ternary "enabled" "disabled" .Values.gateway.enabled }}
+FlinkDeployment: {{ ternary "enabled" "disabled" .Values.flink.enabled }}
+
+Before rollout, verify that the runtime Secret and external MySQL, Redis, Kafka
+and ClickHouse endpoints exist. This chart does not install middleware.
+

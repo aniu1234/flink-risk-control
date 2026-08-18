@@ -1,0 +1,13 @@
+apiVersion: v2
+name: riskflow
+description: RiskFlow control plane, online decision, worker, analytics and optional Flink runtime
+type: application
+version: 0.1.0
+appVersion: "2.0.1"
+kubeVersion: ">=1.29.0-0"
+annotations:
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/changes: |
+    - kind: added
+      description: Initial production-oriented RiskFlow application chart.
+

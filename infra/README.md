@@ -4,6 +4,7 @@
 
 - `docker/compose.yaml`：MySQL、Redis、Kafka KRaft、ClickHouse、Kafka UI 和 Adminer 本地编排。
 - `clickhouse/init/`：Analytics 投影表初始化。
+- `helm/riskflow/`：Kubernetes 应用 Chart，覆盖四个后端工作负载、Gateway API、弹性与可选 FlinkDeployment。
 - MySQL 初始化统一挂载 `db/init`，不再依赖 `docs/sql`。
 
-Kubernetes、Gateway API、OpenTelemetry Collector、Helm 和 Terraform 仍处于 planned 状态。
+Helm 应用编排已进入 implemented；容器镜像流水线、OpenTelemetry Collector、Terraform、生产 values 和集群部署验证仍处于 planned 状态。

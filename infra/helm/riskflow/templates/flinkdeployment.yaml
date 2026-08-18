@@ -1,0 +1,57 @@
+{{- if .Values.flink.enabled }}
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: {{ include "riskflow.fullname" . }}-flink
+  labels:
+    {{- include "riskflow.labels" . | nindent 4 }}
+    app.kubernetes.io/component: flink-job
+spec:
+  image: {{ include "riskflow.image" (dict "root" . "service" .Values.flink) }}
+  imagePullPolicy: {{ .Values.flink.image.pullPolicy }}
+  flinkVersion: {{ .Values.flink.flinkVersion }}
+  serviceAccount: {{ default (include "riskflow.serviceAccountName" .) .Values.flink.serviceAccount }}
+  flinkConfiguration:
+    {{- toYaml .Values.flink.flinkConfiguration | nindent 4 }}
+  jobManager:
+    resources:
+      {{- toYaml .Values.flink.jobManager.resources | nindent 6 }}
+  taskManager:
+    replicas: {{ .Values.flink.taskManager.replicas }}
+    resources:
+      {{- toYaml .Values.flink.taskManager.resources | nindent 6 }}
+  podTemplate:
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: flink-main-container
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          env:
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ .Values.externalServices.kafka.bootstrapServers | quote }}}
+            - {name: MYSQL_HOST, value: {{ .Values.externalServices.mysql.host | quote }}}
+            - {name: REDIS_HOST, value: {{ .Values.externalServices.redis.host | quote }}}
+            - name: MYSQL_USER
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" . }}, key: mysql-username}}
+            - name: MYSQL_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" . }}, key: mysql-password}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" . }}, key: redis-password}}
+  job:
+    jarURI: {{ .Values.flink.jarURI }}
+    entryClass: {{ .Values.flink.entryClass }}
+    parallelism: {{ .Values.flink.parallelism }}
+    upgradeMode: {{ .Values.flink.upgradeMode }}
+    state: {{ .Values.flink.state }}
+    {{- with .Values.flink.jobArgs }}
+    args:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+{{- end }}
+

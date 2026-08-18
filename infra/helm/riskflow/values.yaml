@@ -1,0 +1,237 @@
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  commonLabels: {}
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: false
+  annotations: {}
+  name: ""
+
+runtimeSecret:
+  # Production should provision this Secret through External Secrets, Sealed
+  # Secrets or the platform secret manager and set create=false.
+  create: false
+  existingSecret: riskflow-runtime-secrets
+  annotations: {}
+  values:
+    mysqlUsername: ""
+    mysqlPassword: ""
+    redisPassword: ""
+    clickhouseUsername: ""
+    clickhousePassword: ""
+    jwtSecret: ""
+
+externalServices:
+  mysql:
+    host: mysql.database.svc.cluster.local
+    port: 3306
+    database: riskflow_saas
+  redis:
+    host: redis.cache.svc.cluster.local
+    port: 6379
+    database: 0
+  kafka:
+    bootstrapServers: kafka.messaging.svc.cluster.local:9092
+    configCommandTopic: riskflow.config.commands
+    decisionFactTopic: risk.decision.fact.v1
+  clickhouse:
+    jdbcUrl: jdbc:clickhouse:http://clickhouse.analytics.svc.cluster.local:8123/riskflow
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  readOnlyRootFilesystem: true
+
+services:
+  control:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: riskflow/control
+      tag: ""
+      pullPolicy: IfNotPresent
+    containerPort: 8080
+    service:
+      enabled: true
+      type: ClusterIP
+      port: 8080
+    outboxDispatcherEnabled: true
+    autoscaling:
+      enabled: false
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+    pdb:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    extraEnv: []
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+
+  online:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: riskflow/online
+      tag: ""
+      pullPolicy: IfNotPresent
+    containerPort: 8090
+    service:
+      enabled: true
+      type: ClusterIP
+      port: 8090
+    runtimeConsumerEnabled: true
+    autoscaling:
+      enabled: false
+      minReplicas: 2
+      maxReplicas: 10
+      targetCPUUtilizationPercentage: 65
+    pdb:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests: {cpu: 500m, memory: 768Mi}
+      limits: {cpu: "2", memory: 1536Mi}
+    extraEnv: []
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+
+  worker:
+    enabled: true
+    replicaCount: 1
+    image:
+      repository: riskflow/worker
+      tag: ""
+      pullPolicy: IfNotPresent
+    containerPort: 8092
+    service:
+      enabled: false
+      type: ClusterIP
+      port: 8092
+    decisionFactConsumerEnabled: true
+    autoscaling:
+      enabled: false
+      minReplicas: 1
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    pdb:
+      enabled: false
+      minAvailable: 1
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    extraEnv: []
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+
+  analytics:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: riskflow/analytics
+      tag: ""
+      pullPolicy: IfNotPresent
+    containerPort: 8093
+    service:
+      enabled: true
+      type: ClusterIP
+      port: 8093
+    projectionEnabled: true
+    autoscaling:
+      enabled: false
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+    pdb:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    extraEnv: []
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+
+probes:
+  startup:
+    failureThreshold: 30
+    periodSeconds: 5
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  liveness:
+    periodSeconds: 20
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+gateway:
+  enabled: false
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-system
+  hostnames: []
+  routes:
+    controlPrefix: /api/control
+    onlinePrefix: /api/decision
+    analyticsPrefix: /api/analytics
+
+networkPolicy:
+  enabled: false
+  ingressNamespaceSelector: {}
+  extraEgress: []
+
+flink:
+  enabled: false
+  image:
+    repository: riskflow/flink-job
+    tag: ""
+    pullPolicy: IfNotPresent
+  flinkVersion: v2_2
+  serviceAccount: ""
+  jarURI: local:///opt/flink/usrlib/riskflow-flink-job.jar
+  entryClass: com.qinyadan.risk.streaming.RiskControlApplication
+  parallelism: 4
+  upgradeMode: savepoint
+  state: running
+  jobArgs: []
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "2"
+    execution.checkpointing.interval: "60s"
+    execution.checkpointing.mode: EXACTLY_ONCE
+    state.checkpoints.dir: s3://replace-me/riskflow/checkpoints
+    state.savepoints.dir: s3://replace-me/riskflow/savepoints
+  jobManager:
+    resources:
+      cpu: 1
+      memory: 2048m
+  taskManager:
+    replicas: 2
+    resources:
+      cpu: 1
+      memory: 2048m

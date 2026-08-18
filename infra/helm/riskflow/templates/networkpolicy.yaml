@@ -1,0 +1,38 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "riskflow.fullname" . }}
+  labels:
+    {{- include "riskflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "riskflow.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            {{- toYaml .Values.networkPolicy.ingressNamespaceSelector | nindent 12 }}
+      ports:
+        {{- range $name, $service := .Values.services }}
+        {{- if and $service.enabled $service.service.enabled }}
+        - {protocol: TCP, port: {{ $service.containerPort }}}
+        {{- end }}
+        {{- end }}
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+        - {protocol: TCP, port: {{ .Values.externalServices.mysql.port }}}
+        - {protocol: TCP, port: {{ .Values.externalServices.redis.port }}}
+        - {protocol: TCP, port: 9092}
+        - {protocol: TCP, port: 8123}
+    {{- with .Values.networkPolicy.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
+

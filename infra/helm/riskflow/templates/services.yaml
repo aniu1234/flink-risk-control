@@ -1,0 +1,22 @@
+{{- range $name, $service := .Values.services }}
+{{- if and $service.enabled $service.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "riskflow.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "riskflow.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  type: {{ $service.service.type }}
+  selector:
+    {{- include "riskflow.selectorLabels" (dict "root" $ "component" $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $service.service.port }}
+      targetPort: http
+      protocol: TCP
+---
+{{- end }}
+{{- end }}
+

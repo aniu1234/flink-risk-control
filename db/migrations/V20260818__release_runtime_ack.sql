@@ -1,3 +1,5 @@
+-- Expand-only and re-runnable. Contract/destructive cleanup belongs to a later
+-- migration after the old application version is no longer supported.
 CREATE TABLE IF NOT EXISTS `runtime_snapshot_content` (
   `snapshot_id` CHAR(26) NOT NULL,
   `content_json` JSON NOT NULL,
@@ -32,7 +34,28 @@ CREATE TABLE IF NOT EXISTS `release_runtime_ack` (
   INDEX `idx_release_runtime_ack_status` (`release_id`, `stage`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='发布运行时回执';
 
-ALTER TABLE `config_release` ADD COLUMN `rule_set_id` CHAR(26) DEFAULT NULL AFTER `environment_id`;
+DROP PROCEDURE IF EXISTS riskflow_v20260818_add_column_if_missing;
+DELIMITER $$
+CREATE PROCEDURE riskflow_v20260818_add_column_if_missing(
+  IN p_table VARCHAR(64), IN p_column VARCHAR(64), IN p_definition VARCHAR(512)
+)
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = p_table AND column_name = p_column
+  ) THEN
+    SET @ddl = CONCAT('ALTER TABLE `', p_table, '` ADD COLUMN `', p_column, '` ', p_definition);
+    PREPARE statement FROM @ddl;
+    EXECUTE statement;
+    DEALLOCATE PREPARE statement;
+  END IF;
+END$$
+DELIMITER ;
+
+CALL riskflow_v20260818_add_column_if_missing(
+  'config_release', 'rule_set_id', 'CHAR(26) DEFAULT NULL AFTER `environment_id`'
+);
+DROP PROCEDURE riskflow_v20260818_add_column_if_missing;
 
 CREATE TABLE IF NOT EXISTS `outbox_event` (
   `outbox_id` CHAR(26) NOT NULL,

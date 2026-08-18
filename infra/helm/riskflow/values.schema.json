@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "global": {
+      "type": "object",
+      "properties": {
+        "imageRegistry": {"type": "string"},
+        "imagePullSecrets": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "runtimeSecret": {
+      "type": "object",
+      "required": ["create", "existingSecret"],
+      "properties": {
+        "create": {"type": "boolean"},
+        "existingSecret": {"type": "string"},
+        "values": {"type": "object"}
+      }
+    },
+    "externalServices": {
+      "type": "object",
+      "required": ["mysql", "redis", "kafka", "clickhouse"]
+    },
+    "services": {
+      "type": "object",
+      "required": ["control", "online", "worker", "analytics"],
+      "additionalProperties": {
+        "type": "object",
+        "required": ["enabled", "image", "containerPort", "resources"],
+        "properties": {
+          "enabled": {"type": "boolean"},
+          "replicaCount": {"type": "integer", "minimum": 1},
+          "containerPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+          "image": {
+            "type": "object",
+            "required": ["repository", "pullPolicy"],
+            "properties": {
+              "repository": {"type": "string", "minLength": 1},
+              "tag": {"type": "string"},
+              "pullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]}
+            }
+          }
+        }
+      }
+    },
+    "gateway": {
+      "type": "object",
+      "properties": {"enabled": {"type": "boolean"}}
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {"enabled": {"type": "boolean"}}
+    },
+    "flink": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "flinkVersion": {"type": "string", "pattern": "^v[0-9]+_[0-9]+$"},
+        "parallelism": {"type": "integer", "minimum": 1},
+        "upgradeMode": {"enum": ["stateless", "savepoint", "last-state"]}
+      }
+    }
+  },
+  "required": ["runtimeSecret", "externalServices", "services", "flink"]
+}
+

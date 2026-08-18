@@ -1,0 +1,138 @@
+{{- range $name, $service := .Values.services }}
+{{- if $service.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "riskflow.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "riskflow.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  {{- if not $service.autoscaling.enabled }}
+  replicas: {{ $service.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "riskflow.selectorLabels" (dict "root" $ "component" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "riskflow.selectorLabels" (dict "root" $ "component" $name) | nindent 8 }}
+      {{- with $service.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "riskflow.serviceAccountName" $ }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: 30
+      {{- with $.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "riskflow.image" (dict "root" $ "service" $service) }}
+          imagePullPolicy: {{ $service.image.pullPolicy }}
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ $service.containerPort }}
+              protocol: TCP
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djava.io.tmpdir=/tmp -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+            {{- if eq $name "control" }}
+            - {name: SERVER_PORT, value: {{ $service.containerPort | quote }}}
+            - {name: MYSQL_HOST, value: {{ $.Values.externalServices.mysql.host | quote }}}
+            - {name: MYSQL_PORT, value: {{ $.Values.externalServices.mysql.port | quote }}}
+            - name: MYSQL_USER
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: mysql-username}}
+            - name: MYSQL_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: mysql-password}}
+            - {name: REDIS_HOST, value: {{ $.Values.externalServices.redis.host | quote }}}
+            - {name: REDIS_PORT, value: {{ $.Values.externalServices.redis.port | quote }}}
+            - {name: REDIS_DATABASE, value: {{ $.Values.externalServices.redis.database | quote }}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: redis-password}}
+            - name: RISKFLOW_JWT_SECRET
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: jwt-secret}}
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
+            - {name: RISKFLOW_CONFIG_COMMAND_TOPIC, value: {{ $.Values.externalServices.kafka.configCommandTopic | quote }}}
+            - {name: RISKFLOW_OUTBOX_DISPATCHER_ENABLED, value: {{ $service.outboxDispatcherEnabled | quote }}}
+            {{- else if eq $name "online" }}
+            - {name: RISKFLOW_ONLINE_PORT, value: {{ $service.containerPort | quote }}}
+            - {name: RISKFLOW_CONTROL_BASE_URL, value: {{ printf "http://%s-control:%v" (include "riskflow.fullname" $) $.Values.services.control.service.port | quote }}}
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
+            - {name: RISKFLOW_CONFIG_COMMAND_TOPIC, value: {{ $.Values.externalServices.kafka.configCommandTopic | quote }}}
+            - {name: RISKFLOW_RUNTIME_CONSUMER_ENABLED, value: {{ $service.runtimeConsumerEnabled | quote }}}
+            - name: RISKFLOW_ONLINE_INSTANCE_ID
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            {{- else if eq $name "worker" }}
+            - {name: WORKER_PORT, value: {{ $service.containerPort | quote }}}
+            - {name: MYSQL_URL, value: {{ printf "jdbc:mysql://%s:%v/%s?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC" $.Values.externalServices.mysql.host $.Values.externalServices.mysql.port $.Values.externalServices.mysql.database | quote }}}
+            - name: MYSQL_USER
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: mysql-username}}
+            - name: MYSQL_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: mysql-password}}
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
+            - {name: DECISION_FACT_WORKER_ENABLED, value: {{ $service.decisionFactConsumerEnabled | quote }}}
+            {{- else if eq $name "analytics" }}
+            - {name: ANALYTICS_PORT, value: {{ $service.containerPort | quote }}}
+            - {name: CLICKHOUSE_JDBC_URL, value: {{ $.Values.externalServices.clickhouse.jdbcUrl | quote }}}
+            - name: CLICKHOUSE_USER
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: clickhouse-username}}
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: clickhouse-password}}
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
+            - {name: ANALYTICS_PROJECTION_ENABLED, value: {{ $service.projectionEnabled | quote }}}
+            {{- end }}
+            {{- with $service.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            tcpSocket: {port: http}
+            failureThreshold: {{ $.Values.probes.startup.failureThreshold }}
+            periodSeconds: {{ $.Values.probes.startup.periodSeconds }}
+          readinessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: {{ $.Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ $.Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ $.Values.probes.readiness.failureThreshold }}
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: {{ $.Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ $.Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ $.Values.probes.liveness.failureThreshold }}
+          resources:
+            {{- toYaml $service.resources | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with $service.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $service.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $service.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+{{- end }}
+{{- end }}
+

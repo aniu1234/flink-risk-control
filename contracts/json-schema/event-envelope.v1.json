@@ -3,7 +3,7 @@
   "$id": "https://riskflow.example.com/schema/event-envelope.v1.json",
   "title": "RiskFlow EventEnvelope v1",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": [
     "eventId",
     "tenantId",
@@ -25,7 +25,7 @@
     "subjectId": { "type": "string", "minLength": 1 },
     "eventType": { "type": "string", "minLength": 1 },
     "schemaVersion": { "type": "string", "pattern": "^v[0-9]+$" },
-    "occurredAt": { "type": "integer", "minimum": 1 },
+    "occurredAt": { "type": "integer", "format": "int64", "minimum": 1 },
     "payload": { "type": "object", "additionalProperties": true },
     "headers": { "type": "object", "additionalProperties": { "type": "string" } }
   }

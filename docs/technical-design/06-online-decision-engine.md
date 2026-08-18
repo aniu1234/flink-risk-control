@@ -115,7 +115,7 @@ rf:{tenantId}:{appId}:{env}:idem:{requestId}
 
 表达式只能访问声明字段和函数白名单，禁止反射、类加载、文件、网络、线程和动态脚本；每条规则有耗时、集合长度和内存预算。编译在发布阶段完成，运行时只执行验证产物。
 
-默认动作优先级为 `REJECT > CHALLENGE > REVIEW > ALLOW`；`terminal=true` 可提前终止；白名单不能覆盖监管/安全硬规则；最终结果必须至少有一个稳定原因码。
+默认动作优先级为 `BLOCK > DISABLE > LIMIT > VERIFY > REVIEW > WARN > ALLOW`；`terminal=true` 可提前终止；白名单不能覆盖监管/安全硬规则；最终结果必须至少有一个稳定原因码。`CHALLENGE`、`HOLD`、`REJECT` 等历史表达只允许在适配层映射，不进入核心决策枚举。
 
 ## 7. 幂等
 
@@ -174,7 +174,7 @@ Lua 脚本原子创建或读取：同键同哈希返回首次结果；同键不�
 | 幂等存储异常 | 返回 503 或保守动作，不盲目重复 |
 | 单规则异常 | 隔离规则并执行规则级失败策略 |
 
-环境策略可选 FAIL_OPEN、FAIL_CLOSED、STATIC_ACTION；推荐默认 STATIC_ACTION=REVIEW/CHALLENGE。响应必须显式返回 `degraded=true` 和原因码，降级率单独进入 SLO。
+环境策略可选 FAIL_OPEN、FAIL_CLOSED、STATIC_ACTION；推荐默认 STATIC_ACTION=REVIEW/VERIFY。响应必须显式返回 `degraded=true` 和原因码，降级率单独进入 SLO。
 
 ## 11. 隔离与扩缩容
 

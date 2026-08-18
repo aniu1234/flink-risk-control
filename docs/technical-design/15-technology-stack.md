@@ -1,11 +1,11 @@
 # 15 技术选型方案（Technology Stack Selection）
 
 > 状态：评审稿  
-> 版本：v1.0  
+> 版本：v1.1  
 > 目标：与 RiskFlow 风控 SaaS 产品方案与技术设计保持一致，形成可执行的技术基线
 
 本文档定义本项目在**产品化 SaaS 阶段**的技术选型。  
-原则是：先把 V1.0 的稳定可交付性打牢，再预留到 V2 的扩展空间；所有技术栈均围绕“租户隔离、低延迟决策、可追踪与可回滚”四个核心目标展开。
+选型原则是“前沿架构、稳定内核、分层演进”：新能力优先采用当前主线标准，但不让最新版本、复杂基础设施或未经验证的组件直接进入风控核心路径。所有技术栈围绕“租户隔离、低延迟决策、流批一致性、可追踪与可回滚”展开。
 
 ## 1. 选型范围与约束
 
@@ -18,38 +18,57 @@
 ### 1.2 约束条件
 
 1. 保留现有可复用资产（Spring Boot、Flink、MySQL、Kafka、Redis、Ant Design Pro）；
-2. MySQL 版本固定为 **8.0.x**（与既定数据库设计一致）；
+2. V1 继续使用既定的 **MySQL 8.0.x** 权威事务库；分析和归档不再让 MySQL 承担全部负载；
 3. 多租户隔离优先于单租户性能优化；
 4. 需要支持租户级配置快照、审批发布、可回滚；
 5. 支持控制面与数据面的独立扩展和独立容灾；
 6. 兼容逐步从共享实例走向企业专属资源池（Dedicated）路线；
 7. 生产环境默认必须有可观测性闭环（指标、日志、链路、告警、SLO 证据）。
 
+### 1.3 最终技术路线
+
+本项目采用三条运行时边界：
+
+| 运行时 | 推荐基线 | 说明 |
+|---|---|---|
+| 控制面与在线决策 | Java 25 LTS + Spring Boot 4.1 | 负责 API、权限、规则管理、在线编排和租户运营 |
+| Flink 数据面 | Java 17 + Flink 2.3.0 | 独立构建、独立镜像、独立依赖，不再和控制面共享 Flink 运行时依赖 |
+| 前端与契约工具链 | Node.js LTS + TypeScript strict | 使用 OpenAPI 3.1、AsyncAPI 3.0 和生成式客户端/校验器 |
+
+不建议把 Java 25 直接用于 Flink Job，除非完成官方兼容性、Connector、Savepoint 和序列化 PoC。当前工程根 POM 的 Java 8 只能作为迁移过渡，不能作为目标架构基线。
+
+### 1.4 不采用“全量最新”的原因
+
+- 不把 PostgreSQL、TiDB、Pulsar、服务网格和微服务拆分同时引入，避免技术变量叠加。
+- 不把 ClickHouse、Redis 或对象湖作为交易事实源，权威事实仍由事务库和 Kafka 事实流承担。
+- 不把 LLM 放进同步决策路径；模型/LLM 只能作为异步分析、规则辅助或运营 Copilot。
+- 不把 Virtual Threads 当作性能保证；下游调用仍必须有 deadline、bulkhead、熔断和容量上限。
+
 ## 2. 技术决策（技术栈总表）
 
 | 层 | 组件 | 选型 | 采用理由                           | 备选项/替代 | 风险与应对 |
 |---|---|---|--------------------------------|---|---|
-| 平台/管理端前端 | **Ant Design Pro（React + TypeScript + Vite + React Router）** | 保留现有栈，兼容中后台效率与图表组件；开发速度快，生态成熟 | ant-design-pro                 | 组件生态成熟但需统一交互约束与权限模型落地 |
+| 平台/管理端前端 | **React + TypeScript + Vite + Ant Design Pro + TanStack Query** | 保留现有组件体系，补齐服务端状态、缓存、请求取消和并发刷新治理 | Next.js、Remix | 组件生态成熟但需统一交互约束与权限模型落地 |
 | 静态官网 | **Vite + Nginx + CDN + 对象存储回源** | 轻量高端展示页可独立发布，不影响控制面发布周期 | Next.js（SSR/ISR）、传统 CMS        | 当前方案前端较静态，SEO 与国际化需在构建配置中提前约束 |
-| API 入口与网关 | **Ingress + 反向代理（Nginx / Cloudflare）+ API Gateway（分阶段）** | MVP 阶段优先减少复杂度；支持后续接入 OAuth/OIDC、限流与 WAF | Kong Gateway、APISIX、腾讯云 API 网关 | 暂不引入全链路网关可快速上线；待流量与安全要求上升后补充专用网关 |
+| API 入口与网关 | **Envoy Gateway + Kubernetes Gateway API** | 使用标准化 Gateway/HTTPRoute，统一 TLS、认证、限流、灰度和 gRPC/HTTP 路由 | APISIX、Kong、云厂商网关 | 需要 K8s Gateway API 运维能力；local 环境保留 Nginx 简化启动 |
 | 身份认证 | **Keycloak（SaaS 内建 IdP）+ OAuth2/OIDC + JWT** | 支持 SSO、租户上下文映射、组织结构、会话与审计 | Authing/Okta/企业内建 IdP          | 企业客户若要求统一 IdP 时增加联邦登录映射（SAML、LDAP） |
-| 后端控制面（平台端） | **Spring Boot 3.2 + Java 17 + Spring Security + Spring Validation + MyBatis-Plus** | 与现有 `flink-risk-web` 一致，生态完整，文档与社区成熟 | Quarkus、NestJS                 | JDK 17 与 Java 8 模块边界需管理清晰，避免共享模型被高版本 API 约束 |
-| 在线决策服务 | **独立部署的 Spring Boot 3.x 同步服务（与控制面拆分）** | 决策链路要求低延迟，必须与控制面发布节奏解耦 | 将决策内嵌控制面（短期方案）                 | 不能与控制面同进程部署，避免发布抖动连带影响 |
-| 流式风险检测 | **Apache Flink 2.2.1 + CEP + Java（兼容 8）** | 已有代码与 Job 框架一致；CEP 与事件驱动匹配持续监控场景 | Flink 1.17 LTS、Kafka Streams   | Flink 2.2.1 生态与 Java 版本边界较敏感，需 PoC 校验 JDK 升级路径 |
-| 规则表达与策略执行 | **Aviator 表达式引擎 + 决策快照（snapshot）** | 可控、可预编译、可审计 | Drools、OpenPolicyAgent、CEL     | 表达式能力不如 BPMN，复杂策略需要外部模型服务配合 |
-| 工作流/审批 | **自研轻量流程服务 + 配置状态机 + 人工审批面板** | 避免一开始引入重流程引擎，先落地必需功能 | Camunda、Flowable、Temporal      | 自研范围需限制在“发布审批/冻结/回滚”内，避免无限扩张 |
+| 后端控制面（平台端） | **Spring Boot 4.1 + Java 25 LTS + Spring Security + MyBatis-Plus** | 使用现代 Spring 运行时和 Java LTS；保留现有 Java 生态与控制面模块化单体路线 | Quarkus、Spring Boot 3.5 | 需要先完成 Java 25、Jakarta 和依赖兼容 PoC |
+| 在线决策服务 | **独立部署的 Spring Boot 4.1 + Java 25 虚拟线程服务** | 低延迟链路独立扩展；虚拟线程用于受控阻塞适配器，核心计算保持无阻塞和有界超时 | Quarkus、WebFlux | 不把虚拟线程当作无限并发；每个依赖仍需 bulkhead、deadline 和熔断 |
+| 流式风险检测 | **Apache Flink 2.3.0 + CEP/DataStream + Java 17** | 当前主线稳定版本；保留 CEP，同时使用 DataStream/SQL 处理标准化事实和聚合 | Flink 1.20.5、Kafka Streams | Flink Job 与控制面分离 JDK；不得继续把 Java 8 作为 Flink 目标运行时 |
+| 规则表达与策略执行 | **CEL 兼容表达式 + 自研编译 IR + 不可变决策快照** | 类型安全、可限制函数与资源预算，便于跨语言和在线/流式共享语义 | Aviator 兼容层、OPA/Rego、Drools | 先做 CEL 与旧 Aviator 双执行对账，规则解释和版本必须可回溯 |
+| 工作流/审批 | **Temporal Durable Execution + 领域状态机** | 开通、计费、通知、补偿和支持会话需要可恢复长流程；发布状态机仍由领域服务持有 | Camunda、Flowable、自研任务表 | Temporal 不进入同步决策路径；需限制 Workflow 版本和幂等副作用 |
 | 规则/配置版本 | **数据库快照表 + Outbox + 版本签名 + 发布流水** | 与现有结构匹配，便于回溯复核 | GitOps（文件仓库）+ CRD 模式           | 文件型版本更强协作，但开发复杂度高，先以数据库快照为主 |
-| 持久化数据库 | **MySQL 8.0（主）+ 只读副本 + 逐步引入分片中间件（按租户）** | 已确认数据库方向；开发与运维成本低，支持事务与分析场景 | PostgreSQL、TiDB                | MySQL 单写瓶颈和大表热点在高租户下显著，需按租户分库分表 roadmap |
-| 缓存与会话态 | **Redis 8（单独部署 + 集群化）** | 决策链路幂等、特征窗口与热点配置缓存的首选 | Dragonfly、KeyDB                | 单机模式风险高，生产阶段建议从复制到集群 |
-| 消息与事件总线 | **Kafka（3.x）** | 保障事件可靠性、顺序与重放，适合 Flink 与异步补偿链路 | RabbitMQ、Pulsar                | Kafka 运维门槛高，需 topic 规范、ACL 与 DLQ 标准化 |
+| 持久化数据库 | **MySQL 8.0（事务事实）+ ClickHouse（分析）+ S3/Paimon（归档湖）** | 保留已梳理 Schema；按 OLTP/OLAP/归档分层，避免 MySQL 承担事件分析和历史明细扫描 | PostgreSQL 18、TiDB、StarRocks | MySQL 仍需租户分区和归档；ClickHouse 不作为交易事实源 |
+| 缓存与会话态 | **Redis 8.x Cluster + Lua/Functions** | 统一承载幂等、在线特征、窗口计数、限流和短期快照索引 | Dragonfly、KeyDB | Redis 不是账单和决策事实源；热 Key、内存上限和故障重建必须演练 |
+| 消息与事件总线 | **Apache Kafka 4.3.x（KRaft）+ Schema Registry** | 无 ZooKeeper 依赖；承载事件、事实、计量、Outbox 和重放；配合 AsyncAPI/Schema Registry 管理演进 | Pulsar、Redpanda | 必须建立分区、保留、ACL、Schema 兼容和 DLQ 规范 |
 | 对象存储 | **MinIO（本地）→ 兼容 S3 的对象存储（公有云）** | 存放规则快照、审计归档、导出报告 | OSS/MinIO/SeaweedFS            | 跨环境对象一致性必须建立 manifest 与清单扫描机制 |
-| 分析与归档 | **短期：MySQL + 定时归档；中期：ClickHouse（可选）** | 先满足业务需求，再补 OLAP，避免过早引入复杂度 | Doris、StarRocks                | 历史审计与风控分析量大时必须提前纳入列式仓库 |
+| 分析与归档 | **ClickHouse + S3/Paimon** | 支持实时看板、规则效果、租户用量和风险明细分析；原始事件与审计归档进入对象湖 | Doris、StarRocks、Iceberg | ClickHouse 只读事实投影；原始数据保留、删除和租户隔离单独治理 |
 | 搜索与检索 | **MySQL + 全文 + 规划中的搜索服务（OpenSearch）** | 先满足基础查询与分页，后期接入更强检索体验 | Elasticsearch、MeiliSearch      | 查询量/自由检索上升时需迁移到 OpenSearch |
-| 日志/指标/链路 | **Prometheus + Grafana + Alertmanager + Loki + OpenTelemetry + Jaeger** | 形成闭环可观测栈，覆盖 SLO 与故障定位 | ELK + Zipkin、DataDog           | 指标/日志 schema 不统一会拉长排障时间，需定义统一 label 约定 |
+| 日志/指标/链路 | **OpenTelemetry SDK + OTel Collector + Prometheus/Grafana/Loki/Tempo** | 统一 OTLP、采样、脱敏、批处理和多后端导出；不再把 Jaeger 作为唯一追踪后端 | ELK、Datadog | Collector 组件稳定性分级管理；指标严格控制租户高基数 |
 | 任务编排与异步执行 | **Cron/队列任务（Spring Scheduler + MQ Consumer）+ 统一幂等任务框架** | 与当前架构兼容，无额外平台依赖 | Airflow、Dagster                | 复杂 DAG 场景下任务重试和依赖管理需要外部引擎 |
 | 搜索与分析可视化 | **Grafana + 自研报表 API** | 快速交付、和指标系统同源 | Superset、Metabase              | 大屏与用户自定义指标需后续规划数据语义层 |
-| 对外 API 契约 | **OpenAPI（网关层）** | 对租户/第三方提供稳定、可版本化 REST 接口 | JSON-RPC、GraphQL | 对外契约与内部模型可能偏离，需统一领域字典 |
-| 内部服务通信 | **Apache Dubbo + Triple（gRPC 兼容）** | 平台内部共享服务低耦合高性能调用 | gRPC、Spring Cloud OpenFeign | 与 Spring 生态耦合度高，需服务治理与版本兼容策略 |
+| 对外 API 契约 | **OpenAPI 3.1 + AsyncAPI 3.0 + JSON Schema** | REST、Kafka/Webhook 和异步事件均机器可读，可生成文档、校验器和 SDK | GraphQL、纯手写文档 | 契约仓库必须纳入兼容性检查和消费者回归 |
+| 内部服务通信 | **gRPC + Protobuf；模块化单体内部优先进程内调用** | 只有真正拆分的高吞吐服务才引入 RPC；协议跨语言、可生成、可观测 | Dubbo Triple、OpenFeign | 不为模块化单体提前制造网络跳数；协议必须版本兼容 |
 | 配置中心 | **数据库驱动配置 + 版本化发布通道（逐步过渡）** | 和当前发布模型匹配，便于灰度验证 | Nacos、Apollo、Consul            | 单点更新风险，需双写与发布幂等 |
 | CI/CD | **GitHub Actions + Maven + pnpm + Docker Buildx + Trivy + SBOM** | 轻量实施，支持多模块并行构建和安全扫描 | GitLab CI、Jenkins              | 并发作业策略不当会导致流水线抖动，需资源配额 |
 | 基础设施与部署 | **Kubernetes + Helm + Terraform + GitOps（Argo CD）** | 与 SaaS 多环境一致性最好，便于回滚和审计 | ECS/Fargate、Cloud Run、传统 VM    | K8s 学习成本高，但长期性价比和稳定性最优 |
@@ -60,13 +79,13 @@
 
 ### 3.1 代码与版本约定
 
-- 后端：`Java 17`（控制面、在线决策服务）；
-- Flink Job：保持与现有兼容的 `Java 8` 运行时（待 PoC 后再统一升级）；
+- 后端：`Java 25 LTS`（控制面、在线决策服务）；
+- Flink Job：`Java 17` 运行时，与控制面独立构建和发布；
 - 前端：`Node 20+`、`TypeScript strict`、`Ant Design Pro 规范化页面骨架与菜单模型`；
-- 数据库：`InnoDB`，`utf8mb4`，`collation=utf8mb4_unicode_ci`；
+- 数据库：`InnoDB`，`utf8mb4`，`collation=utf8mb4_0900_ai_ci`；
 - 时区：统一使用 `UTC` 存储，UI 与租户区展示时再转本地；
 - 接口：版本化（如 `/api/v1/...`）、`trace-id` 贯穿网关→决策→Flink；
-- 接口契约：对外先行 OpenAPI，对内先行 Dubbo；对外与对内契约变更必须同步评审，关键字典与错误码必须保持同义映射；
+- 接口契约：REST 使用 OpenAPI 3.1，事件使用 AsyncAPI 3.0，跨语言 RPC 使用 Protobuf/gRPC；关键字典与错误码必须保持同义映射；
 - 安全：所有服务支持 `TLS1.2+`，密钥不入 Git、镜像和日志。
 
 ### 3.2 多租户与命名约定
@@ -104,7 +123,7 @@ flowchart TB
     KAFKA --> OBS["对象存储（MinIO/S3）"]
     OBS --> ANALYSIS["分析查询与归档"]
     CP --> OBS
-    CP --> O11Y["Prometheus / Grafana / Loki / Jaeger"]
+    CP --> O11Y["OpenTelemetry / Prometheus / Grafana / Loki / Tempo"]
     DEC --> O11Y
     FLINK --> O11Y
     CP --> WEBHOOK["Webhook / 计费适配器"]
@@ -166,3 +185,4 @@ flowchart TB
 | 版本 | 日期 | 更新人 | 变更要点 |
 |---:|---|---|---|
 | v1.0 | 2026-08-17 | 系统协作 | 新建“技术选型方案”并形成技术基线与分层决策 |
+| v1.1 | 2026-08-18 | 系统协作 | 引入 Java 25/Flink 2.3 分层运行时、CEL、Kafka KRaft、ClickHouse、Temporal、Envoy Gateway 和 OpenTelemetry，并明确 PoC 门禁 |

@@ -16,7 +16,8 @@
 | 006 | [计量采用不可变用量账本](ADR-006-immutable-usage-ledger.md) | 已接受 |
 | 007 | [SaaS 平台边界与租户生命周期](ADR-007-saas-platform-architecture-and-tenant-lifecycle.md) | 已接受 |
 | 008 | [计费外部适配与故障事件管理边界分离](ADR-008-billing-adapter-and-incident-management.md) | 已接受 |
-| 009 | [OpenAPI 对外与 Dubbo 内部服务契约分层](ADR-009-openapi-vs-dubbo-contract.md) | 已接受 |
+| 009 | [OpenAPI 对外与 Dubbo 内部服务契约分层](ADR-009-openapi-vs-dubbo-contract.md) | 被 ADR-010 部分替代 |
+| 010 | [采用分层前沿技术栈](ADR-010-frontier-technology-stack.md) | 已接受，PoC 门禁 |
 
 ## 命名规则
 

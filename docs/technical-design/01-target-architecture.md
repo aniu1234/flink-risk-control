@@ -15,7 +15,7 @@ V1.0 采用“模块化控制面 + 独立在线决策服务 + Flink 流式数据
 - Kafka 作为控制面与数据面的配置、事实、计量和补偿事件总线。
 - MySQL 保存权威业务事实，Redis 只承担缓存、低延迟状态和实时限流。
 - 企业租户通过 ResourceRoute 从共享池迁移到专属 Topic、作业、Redis 或数据库。
-- 对外接入统一走 OpenAPI 网关；平台内若发生服务拆分，底层共享服务接口采用 Dubbo 进行内网 RPC 通信，实现契约统一与低延迟调用。
+- 对外接入统一走 OpenAPI 3.1 与 AsyncAPI 3.0；边缘层采用 Envoy Gateway + Kubernetes Gateway API。平台内若发生服务拆分，跨进程接口采用 Protobuf/gRPC，模块化单体内部优先进程内调用。
 
 ## 2. 系统上下文
 
@@ -82,8 +82,8 @@ SaaS 平台按职责分为四类能力边界：
 | 在线决策面 | Decision API、Feature Runtime、Rule Runtime、Decision Resolver | 在同步预算内返回决策 |
 | 流式数据面 | Kafka、Flink CEP、Rule Broadcast、Decision Sink | 识别跨事件序列并输出风险事实 |
 | 异步任务面 | Outbox Relay、Webhook、Notification、Export、Metering Aggregator | 重试、补偿、聚合和长任务 |
-| 数据底座 | MySQL、Redis、Object Storage、Kafka | 权威事实、缓存、文件和事件 |
-| 治理底座 | KMS、Audit、Observability、Feature Flag | 安全、审计、监控和灰度 |
+| 数据底座 | MySQL、Redis、Kafka、ClickHouse、S3/Paimon | 事务事实、在线状态、事件流、实时分析和归档湖 |
+| 治理底座 | KMS、Audit、OpenTelemetry、Feature Flag | 安全、审计、统一观测和灰度 |
 
 ## 4. 控制面模块
 
@@ -116,6 +116,8 @@ SaaS 平台按职责分为四类能力边界：
 | risk-async-worker | 无状态 | 按队列积压扩展 | Kafka、MySQL、对象存储 |
 | flink-shared-pool-* | 有状态 | Slot/并行度/资源池扩展 | Kafka、State Backend |
 | flink-dedicated-* | 有状态 | 企业租户独立扩展 | 专属 Topic 与 State |
+| risk-analytics | 读多写多/列式 | 按查询和摄入水平扩展 | ClickHouse、S3/Paimon |
+| temporal-worker | 无状态 | 按工作流任务扩展 | Temporal、MySQL、Kafka |
 | observability stack | 平台服务 | 按数据量扩展 | 日志、指标、追踪存储 |
 
 ## 6. 核心同步链路
@@ -192,3 +194,34 @@ sequenceDiagram
 - ADR-003：运行配置通过版本化快照和 Kafka 发布。
 - ADR-004：标准租户共享 Schema，ResourceRoute 支持专属资源。
 - ADR-005：同步决策服务与 Flink 流式检测分离。
+- ADR-010：采用分层前沿技术栈，控制面/在线面使用 Java 25，Flink 使用 Java 17，事件契约使用 OpenAPI/AsyncAPI/Protobuf。
+
+## 11. 前沿技术架构落地边界
+
+### 11.1 控制面与在线决策面
+
+- 控制面继续保持模块化单体，不因采用 Spring Boot 4.1 就提前拆成微服务。
+- 在线决策服务单独部署，使用本地不可变快照、Redis 在线特征和 Kafka 事实发布。
+- Java 25 的虚拟线程只用于有界的外部适配器和后台 I/O；规则计算、序列化和缓存访问保持可观测、有界和可压测。
+
+### 11.2 流式与分析面
+
+- Flink 2.3 负责事件时间、CEP、状态和实时事实，不直接查询控制面 MySQL。
+- Kafka 4.3 KRaft 负责事件、决策事实、用量和补偿消息；Schema Registry 负责兼容性门禁。
+- ClickHouse 只接收经过治理的事实投影，用于看板、规则效果、租户用量和运营分析。
+- S3/Paimon 保存原始事件、快照、审计归档和可重放数据；删除任务必须按租户和合规策略执行。
+
+### 11.3 工作流与治理面
+
+- Temporal 承担开通、计量结算、通知重试、数据导出和支持会话等长流程。
+- 发布状态机仍由领域服务控制，Temporal 只负责耐久执行和重试，不拥有规则事实。
+- OpenTelemetry SDK + Collector 统一采集 traces、metrics、logs，后端可替换，不在业务代码中绑定 Jaeger。
+
+### 11.4 必做 PoC
+
+1. Java 25 + Spring Boot 4.1 与现有依赖、MyBatis-Plus、Redis 客户端和 Native/容器运行时兼容性。
+2. Flink 2.3 + Java 17 + Kafka Connector 5.x 的 CEP、Savepoint、序列化和生产镜像。
+3. CEL 与 Aviator 双执行的命中结果、延迟、异常和解释一致性。
+4. Kafka 4.3 KRaft 的升级、分区扩容、Schema 兼容和跨可用区恢复。
+5. ClickHouse 投影查询与 MySQL 权威事实对账，验证租户过滤和迟到数据修订。
+6. Temporal 工作流版本升级、幂等副作用和故障恢复。

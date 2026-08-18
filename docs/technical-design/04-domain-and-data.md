@@ -1,7 +1,7 @@
 # 04 领域与数据模型设计
 
 > 状态：评审稿（补全版）  
-> 版本：v1.1  
+> 版本：v1.3  
 > 适用数据库：MySQL 8.0+
 
 ## 1. 设计目标
@@ -53,7 +53,7 @@
 
 ## 4. 完整 DDL 实现清单（MySQL8，无 FK）
 
-> 完整建库脚本见：`sql/riskflow_saas_mysql8_full_schema.sql`。
+> 完整建库脚本见：`docs/sql/riskflow_saas_mysql8_full_schema.sql`。
 >
 > 下面按业务域给出字段级设计，便于评审与场景验收。
 
@@ -227,7 +227,7 @@
 
 #### 4.2.5 `webhook_delivery`
 
-- `delivery_id` PK
+- `tenant_id + delivery_id` PK（分区键前缀 + 投递 ID）
 - `tenant_id / app_id / environment_id`
 - `webhook_id` / `event_type` / `source_topic`
 - `decision_id` / `event_id` / `usage_event_id`
@@ -240,8 +240,8 @@
 - 通用治理字段
 
 **关键索引**：
-- `INDEX idx_wh_deliver_lookup (tenant_id, app_id, environment_id, delivery_status, next_retry_at)`
-- `INDEX idx_wh_reference (webhook_id, source_topic, event_type)`
+- `INDEX idx_delivery_lookup (tenant_id, app_id, environment_id, delivery_status, next_retry_at)`
+- `INDEX idx_delivery_reference (tenant_id, event_type, decision_id, event_id)`
 
 ### 4.3 策略与发布域
 
@@ -366,7 +366,7 @@
 
 #### 4.4.1 `event_ingest`
 
-- `event_id` PK（业务事件 ID）
+- `tenant_id + event_id` PK（分区键前缀 + 业务事件 ID）
 - `tenant_id / workspace_id / app_id / environment_id`
 - `source_system`（网关/Kafka/Replay）
 - `event_type`（登录/下单/活动等）
@@ -400,7 +400,7 @@
 - `client_app_version / sdk_version`
 - `received_at` / `timeout_deadline_at`
 - `idempotency_cache_hit`
-- `request_status`（`RECEIVED/VALIDATED/REJECTED/RECALL`）
+- `request_status`（`RECEIVED/VALIDATED/REJECTED/CANCELLED`）
 - `reject_code / reject_reason`
 - `response_latency_budget_ms`
 - 通用治理字段
@@ -411,7 +411,7 @@
 
 #### 4.4.3 `decision_fact`
 
-- `decision_id` PK（稳定决策 ID）
+- `tenant_id + decision_id` PK（分区键前缀 + 稳定决策 ID）
 - `tenant_id / workspace_id / app_id / environment_id`
 - `decision_request_id` / `request_id`
 - `event_id`
@@ -420,7 +420,7 @@
 - `decision_mode`（SYNC/STREAM/REPLAY）
 - `risk_level`（`LOW/MEDIUM/HIGH/CRITICAL`）
 - `risk_score`
-- `final_action`（`ALLOW/REVIEW/CHALLENGE/BLOCK/FORBID`）
+- `final_action`（`ALLOW/WARN/VERIFY/REVIEW/LIMIT/DISABLE/BLOCK`）
 - `decision_status`（`DECIDED/DEGRADED/FAILED/ROLLED_BACK`）
 - `decision_reason_codes_json`
 - `explain_summary_json`
@@ -440,7 +440,7 @@
 
 #### 4.4.4 `decision_rule_hit`
 
-- `decision_rule_hit_id` PK
+- `tenant_id + decision_rule_hit_id` PK（分区键前缀 + 命中明细 ID）
 - `decision_id` / `rule_id` / `rule_version_id` / `rule_set_id`
 - `rule_code`
 - `is_hit`
@@ -455,7 +455,7 @@
 - `create_at`
 
 **关键索引**：
-- `UNIQUE KEY uk_hit_uni (tenant_id, decision_id, rule_id, rule_version_id)`
+- `UNIQUE KEY uk_hit_decision_rule (tenant_id, decision_id, rule_id, rule_version_id)`
 - `INDEX idx_hit_decision (tenant_id, decision_id, is_hit)`
 
 #### 4.4.5 `decision_disposition` 与 `decision_output`
@@ -521,7 +521,7 @@
 
 - `incident`：
   - `incident_id` PK；`tenant_id / workspace_id / app_id / environment_id`
-  - `incident_type`（`PLATFOMR/DECISION/CONNECTIVITY/SECURITY/BILLING`）
+  - `incident_type`（`PLATFORM/DECISION/CONNECTIVITY/SECURITY/BILLING`）
   - `title` / `severity` / `priority`
   - `status`（`OPEN/INVESTIGATING/MITIGATING/WAITING_CUSTOMER/RESOLVED/CLOSED`）
   - `detected_at` / `acknowledged_at` / `resolved_at` / `closed_at`
@@ -673,7 +673,7 @@
 #### 4.6.3 `usage_ledger` / `usage_daily_summary` / `invoice` / `invoice_item`
 
 - `usage_ledger`：
-  - `usage_event_id` PK
+  - `tenant_id + usage_event_id` PK（分区键前缀 + 用量事件 ID）
   - `tenant_id / workspace_id / app_id / environment_id`
   - `billing_period`（`yyyy-mm`）
   - `metric_code`
@@ -762,7 +762,7 @@
 
 #### 4.7.1 `audit_log`
 
-- `audit_id` PK
+- `audit_id` PK；平台级审计允许 `tenant_id` 为空，因此不做 `tenant_id` 分区
 - `tenant_id / workspace_id / app_id / environment_id`
 - `actor_user_id` / `actor_type`（`USER/SYSTEM/AUTO`）
 - `resource_type` / `resource_id`
@@ -900,11 +900,40 @@
 ## 5. 索引、分区与高可用建议（无 FK 方案）
 
 1. 高并发与范围查询优先级
-- 决策、命中、事件、用量、审计、Webhook 投递使用复合索引：
-  - `(tenant_id, app_id, environment, occurred_at)`
-  - `(tenant_id, request_id)`
-  - `(tenant_id, subject_id_hash)`
-- 对高频场景建议至少加一个“时间”前置复合索引，并为大表按月进行归档或分区。
+- MySQL `KEY(tenant_id)` 分区要求所有主键/唯一键包含分区列。因此 `event_ingest`、`decision_fact`、`decision_rule_hit`、`usage_ledger`、`api_request_log`、`webhook_delivery` 均使用 `tenant_id + 业务 ID` 复合主键；业务查询必须携带租户上下文。
+- 已在 DDL 中落地的高频表优化（可直接执行验收）：
+  - `event_ingest`
+    - `PARTITION BY KEY (tenant_id) PARTITIONS 16`
+    - `INDEX idx_event_time_subject (tenant_id, app_id, event_time)`
+    - `INDEX idx_event_subject (tenant_id, app_id, environment_id, subject_type, subject_id_hash, event_time)`
+    - `INDEX idx_event_dedupe (tenant_id, dedupe_key, created_at)`
+  - `decision_request`
+    - `INDEX idx_decision_request_status (tenant_id, request_status, received_at)`
+    - `INDEX idx_decision_request_subject (tenant_id, app_id, environment_id, subject_type, subject_id_hash, received_at)`
+  - `decision_fact`
+    - `PARTITION BY KEY (tenant_id) PARTITIONS 16`
+    - `INDEX idx_decision_scope_time (tenant_id, app_id, environment_id, decided_at)`
+    - `INDEX idx_decision_subject (tenant_id, subject_type, subject_id_hash, decided_at)`
+  - `decision_rule_hit`
+    - `PARTITION BY KEY (tenant_id) PARTITIONS 16`
+    - `INDEX idx_hit_decision (tenant_id, decision_id, is_hit)`
+    - `INDEX idx_hit_rule (tenant_id, rule_id, is_hit, create_at)`
+  - `usage_ledger`
+    - `PARTITION BY KEY (tenant_id) PARTITIONS 16`
+    - `INDEX idx_usage_time_metric (tenant_id, app_id, environment_id, happened_at)`
+  - `api_request_log`
+    - `PARTITION BY KEY (tenant_id) PARTITIONS 16`
+    - `INDEX idx_api_request_log_scope (tenant_id, app_id, environment_id, request_time)`
+    - `INDEX idx_api_request_log_status (tenant_id, status_code, is_error, request_time)`
+  - `webhook_delivery`
+    - `PARTITION BY KEY (tenant_id) PARTITIONS 16`
+    - `INDEX idx_delivery_lookup (tenant_id, app_id, environment_id, delivery_status, next_retry_at)`
+    - `INDEX idx_delivery_reference (tenant_id, event_type, decision_id, event_id)`
+    - `INDEX idx_delivery_webhook (tenant_id, webhook_id, delivery_status, created_at)`
+  - `audit_log`
+    - 不做租户分区，保留平台级 `tenant_id IS NULL` 审计能力
+    - `INDEX idx_audit_tenant_op (tenant_id, resource_type, operation, created_at)`
+- 其余高频表（`alert`、`incident`、`risk_case`）建议按月归档 + 冷热分层。
 
 2. 重要唯一性约束（无 FK）
 - `tenant`：`tenant_code`
@@ -930,4 +959,4 @@
 
 ---
 
-> 下一步建议：我会基于本文件同步提交 `sql/riskflow_saas_mysql8_full_schema.sql`（无外键 DDL），并补充“每个高并发表”的分区和性能参数。
+> 说明：以上分区与索引已同步落地到 `docs/sql/riskflow_saas_mysql8_full_schema.sql`，可直接用于初始化脚本对齐。

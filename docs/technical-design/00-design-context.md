@@ -86,8 +86,8 @@
 
 ## 6. 技术约束
 
-- 继续使用现有 MySQL、Redis、Kafka、Flink、Spring Boot 和 Ant Design Pro 技术栈，降低迁移成本；外部集成采用 OpenAPI 网关，内部服务通信采用 Dubbo 统一契约。
-- 控制面目标运行时统一到 Java 17；Flink 运行时的 JDK 升级先做兼容性 PoC。
+- 控制面继续使用 Spring Boot 和 Ant Design Pro，并引入 Envoy Gateway、OpenAPI 3.1、AsyncAPI 3.0、Protobuf/gRPC、ClickHouse 和对象湖分层；MySQL、Redis、Kafka、Flink 作为现有资产渐进升级。
+- 控制面与在线决策目标运行时为 Java 25 LTS；Flink 2.3 数据面使用 Java 17，独立完成兼容性和状态恢复 PoC。
 - V1.0 控制面采用模块化单体，在线决策和 Flink 数据面独立部署。
 - 所有外部契约以 OpenAPI、JSON Schema 或消息 Schema 作为权威来源。
 - 所有密钥由 Secret Manager/KMS 管理，不进入代码、镜像和配置仓库。

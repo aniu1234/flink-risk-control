@@ -13,6 +13,8 @@
 
 > 基于 Apache Flink 2.2.1 + CEP 的实时风控系统，支持动态规则配置、多场景事件检测、实时风险结果输出。
 
+> 项目文档统一从 [docs/README.md](docs/README.md) 进入；其中 `ARCHITECTURE.md` 描述当前 Demo，`technical-design/` 描述目标 SaaS 架构。
+
 ## 项目简介
 
 这是一个面向电商/金融场景的**实时风控引擎**，通过 Flink CEP（复杂事件处理）对用户行为流进行毫秒级异常检测，结合 Aviator 动态规则引擎实现风险判定，并将结果实时推送到 Redis / MySQL / Kafka 多路下游，为业务系统提供拦截、告警、审核等决策能力。
@@ -48,6 +50,7 @@
 ## 目录
 
 - [项目简介](#项目简介)
+- [项目文档](docs/README.md)
 - [系统架构](#系统架构)
 - [模块结构](#模块结构)
 - [系统截图](#系统截图)
@@ -142,10 +145,10 @@ Kafka Topics                    Flink 流处理引擎                     输出
 
 ```bash
 # 方式一：docker-compose
-cd docker && docker compose up -d
+docker compose -f docs/docker/docker-compose.yml up -d
 
 # 方式二：shell 脚本（自动创建 Topics 和初始化数据库）
-cd scripts && ./docker-start.sh start
+./docs/scripts/docker-start.sh start
 ```
 
 Docker 组件：
@@ -190,18 +193,16 @@ java -cp target/classes:$(mvn dependency:build-classpath -Dmdep.outputFile=/dev/
 ### 5. 发送模拟数据
 
 ```bash
-cd scripts
-
 # 单场景测试
-./event-simulator.sh login_failure user_001    # 登录失败3次
-./event-simulator.sh order_frequent user_002   # 频繁下单3次
-./event-simulator.sh activity_frequent user_003 # 频繁参与活动4次
+./docs/scripts/event-simulator.sh login_failure user_001    # 登录失败3次
+./docs/scripts/event-simulator.sh order_frequent user_002   # 频繁下单3次
+./docs/scripts/event-simulator.sh activity_frequent user_003 # 频繁参与活动4次
 
 # 全部场景
-./event-simulator.sh all user_001
+./docs/scripts/event-simulator.sh all user_001
 
 # 压力测试
-./event-simulator.sh stress
+./docs/scripts/event-simulator.sh stress
 ```
 
 ---
@@ -362,25 +363,23 @@ cd scripts
 ### docker-start.sh
 
 ```bash
-cd scripts
-./docker-start.sh start    # 启动所有组件
-./docker-start.sh stop     # 停止并移除
-./docker-start.sh restart  # 重启
-./docker-start.sh status   # 查看状态
+./docs/scripts/docker-start.sh start    # 启动所有组件
+./docs/scripts/docker-start.sh stop     # 停止并移除
+./docs/scripts/docker-start.sh restart  # 重启
+./docs/scripts/docker-start.sh status   # 查看状态
 ```
 
 ### event-simulator.sh
 
 ```bash
-cd scripts
-./event-simulator.sh login_failure user_001    # 登录失败场景
-./event-simulator.sh order_frequent user_002   # 频繁下单场景
-./event-simulator.sh activity_frequent user_003 # 频繁活动场景
-./event-simulator.sh coupon_repeat user_004    # 重复领券场景
-./event-simulator.sh all user_001              # 全部场景
-./event-simulator.sh batch 10                  # 10 轮综合场景
-./event-simulator.sh stress                    # 压力测试
-./event-simulator.sh cleanup                  # 清理重建 Topics
+./docs/scripts/event-simulator.sh login_failure user_001    # 登录失败场景
+./docs/scripts/event-simulator.sh order_frequent user_002   # 频繁下单场景
+./docs/scripts/event-simulator.sh activity_frequent user_003 # 频繁活动场景
+./docs/scripts/event-simulator.sh coupon_repeat user_004    # 重复领券场景
+./docs/scripts/event-simulator.sh all user_001              # 全部场景
+./docs/scripts/event-simulator.sh batch 10                  # 10 轮综合场景
+./docs/scripts/event-simulator.sh stress                    # 压力测试
+./docs/scripts/event-simulator.sh cleanup                   # 清理重建 Topics
 ```
 
 ---

@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================
 # Flink 规则引擎风控系统 - Docker 依赖组件启动脚本
-# 参考 docker/docker-compose.yml 配置，一键启动所有依赖
+# 参考 docs/docker/docker-compose.yml 配置，一键启动所有依赖
 # ============================================================
 
 set -e
@@ -13,13 +13,17 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+SCHEMA_FILE="$PROJECT_ROOT/docs/sql/init.sql"
+
 # 打印函数
 info()  { echo -e "${BLUE}[INFO]${NC} $1"; }
 ok()    { echo -e "${GREEN}[OK]${NC} $1"; }
 warn()  { echo -e "${YELLOW}[WARN]${NC} $1"; }
 err()   { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# 配置（与 docker/docker-compose.yml 保持一致）
+# 配置（与 docs/docker/docker-compose.yml 保持一致）
 NETWORK="flink-risk-net"
 MYSQL_IMG="mysql:8.0"
 REDIS_IMG="redis:7-alpine"
@@ -68,7 +72,7 @@ start_mysql() {
         -e MYSQL_DATABASE="$MYSQL_DB" \
         -e TZ=Asia/Shanghai \
         -v mysql_data:/var/lib/mysql \
-        -v "$(pwd)/sql/init.sql:/docker-entrypoint-initdb.d/init.sql" \
+        -v "$SCHEMA_FILE:/docker-entrypoint-initdb.d/init.sql" \
         "$MYSQL_IMG" \
         --default-authentication-plugin=mysql_native_password \
         --character-set-server=utf8mb4 \

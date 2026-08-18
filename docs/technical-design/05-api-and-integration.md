@@ -11,23 +11,25 @@
 | 在线决策 API | `/decision/v1` | 客户业务服务 | HMAC 或 OAuth2 |
 | 事件接入 API | `/ingestion/v1` | 服务端/采集端 | HMAC |
 | 控制台 API | `/console/api/v1` | 官方前端 | OIDC 会话 |
-| 内部服务 API | Apache Dubbo（Triple / Dubbo 协议） | 平台服务 | mTLS + 工作负载身份 |
+| 内部服务 API | Protobuf/gRPC | 真正拆分的高吞吐服务 | mTLS + 工作负载身份 |
 | 事件契约 | Kafka | 控制面/数据面 | ACL + mTLS/SASL |
 
 外部请求必须经网关；内部 API 不暴露公网。`tenantId` 由凭证映射得到，不接受普通请求头覆盖。
 
-### 1.1 对外 OpenAPI 与内部 Dubbo 的边界约定
+### 1.1 对外 OpenAPI、事件契约与内部 gRPC 的边界约定
 
 项目采用“双轨 API 契约”：
 
 - 对外（Tenant/合作方）：**OpenAPI + HTTPS**，统一走网关，面向版本化 REST 契约和生命周期管理。
-- 内部（平台模块共用服务、横向调用）：**Apache Dubbo**，用于底层服务 API 协议统一和低延迟调用。
+- REST 对外：**OpenAPI 3.1**，用于租户、平台和开发者接口。
+- 消息和 Webhook：**AsyncAPI 3.0 + JSON Schema/Schema Registry**，用于 Kafka、Webhook 和异步事件契约。
+- 内部跨进程：**Protobuf/gRPC**；模块化单体内部优先进程内调用，不为模块拆分提前增加网络跳数。
 
 适用规则：
 
 1. 只要是“对外可见能力”，必须有 OpenAPI 与版本化文档。
-2. 只要是“同平台服务内部共享能力”，优先通过 Dubbo 接口发布，避免重复序列化与重复鉴权约定。
-3. OpenAPI 与 Dubbo 的模型字段必须保持语义一致，关键主键/错误码共享 `riskflow-api-contract` 基础领域对象。
+2. 只有真正需要独立扩展、跨语言或独立发布的服务才建立 gRPC 边界，避免把模块化单体变成分布式单体。
+3. OpenAPI、AsyncAPI 和 gRPC 的模型字段必须保持语义一致，关键主键/错误码共享 `riskflow-api-contract` 基础领域对象。
 4. 内部服务不得直接调用数据库做跨模块业务逻辑，必须走服务契约（即使当前仍是同进程模块）。
 
 ## 2. HTTP 通用规范

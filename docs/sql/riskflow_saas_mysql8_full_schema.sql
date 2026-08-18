@@ -646,7 +646,7 @@ CREATE TABLE IF NOT EXISTS `app_environment` (
   `environment` VARCHAR(32) NOT NULL DEFAULT 'prod',
   `decision_mode` ENUM('SYNC','STREAMING','HYBRID') NOT NULL DEFAULT 'HYBRID',
   `fail_policy` ENUM('FAIL_OPEN','FAIL_CLOSED','STATIC_ACTION') NOT NULL DEFAULT 'FAIL_CLOSED',
-  `static_fail_action` ENUM('ALLOW','VERIFY','BLOCK') NOT NULL DEFAULT 'VERIFY',
+  `static_fail_action` ENUM('ALLOW','WARN','VERIFY','REVIEW','LIMIT','DISABLE','BLOCK') NOT NULL DEFAULT 'REVIEW',
   `active_snapshot_id` CHAR(26) DEFAULT NULL,
   `active_snapshot_version` BIGINT UNSIGNED DEFAULT 0,
   `decision_timeout_ms` INT UNSIGNED DEFAULT 3000,
@@ -820,12 +820,14 @@ CREATE TABLE IF NOT EXISTS `api_request_log` (
   `deleted_by` CHAR(26) DEFAULT NULL,
   `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
   `source_request_id` CHAR(64) DEFAULT NULL,
-  PRIMARY KEY (`api_request_log_id`),
+  PRIMARY KEY (`tenant_id`, `api_request_log_id`),
   INDEX `idx_api_request_log_scope` (`tenant_id`, `app_id`, `environment_id`, `request_time`),
   INDEX `idx_api_request_log_path` (`tenant_id`, `request_path`, `http_method`),
   INDEX `idx_api_request_log_trace` (`trace_id`, `request_id`),
-  INDEX `idx_api_request_log_member` (`member_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='API 调用访问日志';
+  INDEX `idx_api_request_log_member` (`member_id`),
+  INDEX `idx_api_request_log_status` (`tenant_id`, `status_code`, `is_error`, `request_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='API 调用访问日志'
+PARTITION BY KEY (`tenant_id`) PARTITIONS 16;
 
 CREATE TABLE IF NOT EXISTS `webhook_endpoint` (
   `webhook_id` CHAR(26) NOT NULL COMMENT 'Webhook端点ID',
@@ -894,10 +896,13 @@ CREATE TABLE IF NOT EXISTS `webhook_delivery` (
   `deleted_at` DATETIME(6) DEFAULT NULL,
   `deleted_by` CHAR(26) DEFAULT NULL,
   `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
-  PRIMARY KEY (`delivery_id`),
+  PRIMARY KEY (`tenant_id`, `delivery_id`),
   UNIQUE KEY `uk_webhook_decision_attempt` (`tenant_id`, `webhook_id`, `decision_id`, `attempt_no`),
-  INDEX `idx_delivery_lookup` (`tenant_id`, `app_id`, `environment_id`, `delivery_status`, `next_retry_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Webhook发送记录';
+  INDEX `idx_delivery_lookup` (`tenant_id`, `app_id`, `environment_id`, `delivery_status`, `next_retry_at`),
+  INDEX `idx_delivery_reference` (`tenant_id`, `event_type`, `decision_id`, `event_id`),
+  INDEX `idx_delivery_webhook` (`tenant_id`, `webhook_id`, `delivery_status`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Webhook发送记录'
+PARTITION BY KEY (`tenant_id`) PARTITIONS 16;
 
 -- =============================================
 -- 3. 策略与发布域
@@ -951,7 +956,7 @@ CREATE TABLE IF NOT EXISTS `rule_definition` (
   `rule_name` VARCHAR(128) NOT NULL,
   `rule_category` VARCHAR(32) NOT NULL DEFAULT 'STANDARD',
   `rule_type` ENUM('EXPRESSION','THRESHOLD','CEP','LIST','MODEL') NOT NULL DEFAULT 'EXPRESSION',
-  `action_recommendation` ENUM('ALLOW','REVIEW','VERIFY','CHALLENGE','BLOCK') NOT NULL DEFAULT 'REVIEW',
+  `action_recommendation` ENUM('ALLOW','WARN','VERIFY','REVIEW','LIMIT','DISABLE','BLOCK') NOT NULL DEFAULT 'REVIEW',
   `priority` INT UNSIGNED NOT NULL DEFAULT 100,
   `risk_score_weight` INT UNSIGNED NOT NULL DEFAULT 100,
   `status` ENUM('DRAFT','ACTIVE','DISABLED','DEPRECATED') NOT NULL DEFAULT 'DRAFT',
@@ -1035,7 +1040,7 @@ CREATE TABLE IF NOT EXISTS `rule_test_case` (
   `case_code` VARCHAR(64) NOT NULL,
   `case_name` VARCHAR(128) NOT NULL,
   `input_payload_json` JSON NOT NULL,
-  `expected_action` ENUM('ALLOW','REVIEW','VERIFY','CHALLENGE','BLOCK') NOT NULL,
+  `expected_action` ENUM('ALLOW','WARN','VERIFY','REVIEW','LIMIT','DISABLE','BLOCK') NOT NULL,
   `expected_risk_level` ENUM('LOW','MEDIUM','HIGH','CRITICAL') DEFAULT NULL,
   `expected_score` DECIMAL(18,4) DEFAULT NULL,
   `expected_rule_should_hit` TINYINT(1) NOT NULL DEFAULT 1,
@@ -1417,9 +1422,10 @@ CREATE TABLE IF NOT EXISTS `event_ingest` (
   `deleted_at` DATETIME(6) DEFAULT NULL,
   `deleted_by` CHAR(26) DEFAULT NULL,
   `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
-  PRIMARY KEY (`event_id`),
+  PRIMARY KEY (`tenant_id`, `event_id`),
   UNIQUE KEY `uk_event_scope_eventid` (`tenant_id`,`app_id`,`environment_id`,`event_id`),
   INDEX `idx_event_time_subject` (`tenant_id`, `app_id`, `event_time`),
+  INDEX `idx_event_subject` (`tenant_id`, `app_id`, `environment_id`, `subject_type`, `subject_id_hash`, `event_time`),
   INDEX `idx_event_dedupe` (`tenant_id`, `dedupe_key`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='事件落库'
 PARTITION BY KEY (`tenant_id`) PARTITIONS 16;
@@ -1435,7 +1441,7 @@ CREATE TABLE IF NOT EXISTS `decision_request` (
   `event_id` CHAR(26) DEFAULT NULL,
   `event_ingest_id` CHAR(26) DEFAULT NULL,
   `request_type` ENUM('SYNC','ASYNC') NOT NULL DEFAULT 'ASYNC',
-  `decision_mode` ENUM('SYNC','STREAM') NOT NULL DEFAULT 'ASYNC',
+  `decision_mode` ENUM('SYNC','STREAM') NOT NULL DEFAULT 'STREAM',
   `subject_type` VARCHAR(64) NOT NULL,
   `subject_id_hash` CHAR(128) NOT NULL,
   `ip_hash` CHAR(64) DEFAULT NULL,
@@ -1462,7 +1468,8 @@ CREATE TABLE IF NOT EXISTS `decision_request` (
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`decision_request_id`),
   UNIQUE KEY `uk_decision_request_idem` (`tenant_id`, `app_id`, `environment_id`, `request_id`),
-  INDEX `idx_decision_request_status` (`tenant_id`, `request_status`, `received_at`)
+  INDEX `idx_decision_request_status` (`tenant_id`, `request_status`, `received_at`),
+  INDEX `idx_decision_request_subject` (`tenant_id`, `app_id`, `environment_id`, `subject_type`, `subject_id_hash`, `received_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='决策请求';
 
 CREATE TABLE IF NOT EXISTS `decision_fact` (
@@ -1481,7 +1488,7 @@ CREATE TABLE IF NOT EXISTS `decision_fact` (
   `decision_mode` ENUM('SYNC','STREAMING','REPLAY') NOT NULL DEFAULT 'STREAMING',
   `risk_level` ENUM('LOW','MEDIUM','HIGH','CRITICAL') NOT NULL DEFAULT 'LOW',
   `risk_score` DECIMAL(18,4) NOT NULL DEFAULT 0.0000,
-  `final_action` ENUM('ALLOW','REVIEW','VERIFY','CHALLENGE','BLOCK','HOLD') NOT NULL DEFAULT 'ALLOW',
+  `final_action` ENUM('ALLOW','WARN','VERIFY','REVIEW','LIMIT','DISABLE','BLOCK') NOT NULL DEFAULT 'ALLOW',
   `decision_status` ENUM('DECIDED','DEGRADED','FAILED','ROLLED_BACK') NOT NULL DEFAULT 'DECIDED',
   `decision_reason_codes_json` JSON DEFAULT NULL,
   `explain_summary_json` JSON DEFAULT NULL,
@@ -1503,7 +1510,7 @@ CREATE TABLE IF NOT EXISTS `decision_fact` (
   `trace_id` CHAR(64) DEFAULT NULL,
   `source_request_id` CHAR(64) DEFAULT NULL,
   `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
-  PRIMARY KEY (`decision_id`),
+  PRIMARY KEY (`tenant_id`, `decision_id`),
   UNIQUE KEY `uk_decision_request` (`tenant_id`,`app_id`,`environment_id`,`request_id`),
   INDEX `idx_decision_scope_time` (`tenant_id`,`app_id`,`environment_id`,`decided_at`),
   INDEX `idx_decision_subject` (`tenant_id`,`subject_type`,`subject_id_hash`,`decided_at`)
@@ -1524,7 +1531,7 @@ CREATE TABLE IF NOT EXISTS `decision_rule_hit` (
   `is_hit` TINYINT(1) NOT NULL DEFAULT 0,
   `calc_score` DECIMAL(18,4) DEFAULT 0.0000,
   `score_weight` INT UNSIGNED DEFAULT 100,
-  `action` ENUM('ALLOW','VERIFY','CHALLENGE','BLOCK') DEFAULT 'ALLOW',
+  `action` ENUM('ALLOW','WARN','VERIFY','REVIEW','LIMIT','DISABLE','BLOCK') DEFAULT 'ALLOW',
   `matched_reason_code` VARCHAR(64) DEFAULT NULL,
   `reason_detail_json` JSON DEFAULT NULL,
   `evaluation_latency_ms` INT UNSIGNED DEFAULT NULL,
@@ -1535,9 +1542,10 @@ CREATE TABLE IF NOT EXISTS `decision_rule_hit` (
   `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
   `request_id` CHAR(64) DEFAULT NULL,
   `trace_id` CHAR(64) DEFAULT NULL,
-  PRIMARY KEY (`decision_rule_hit_id`),
+  PRIMARY KEY (`tenant_id`, `decision_rule_hit_id`),
   UNIQUE KEY `uk_hit_decision_rule` (`tenant_id`, `decision_id`, `rule_id`, `rule_version_id`),
-  INDEX `idx_hit_decision` (`tenant_id`, `decision_id`, `is_hit`)
+  INDEX `idx_hit_decision` (`tenant_id`, `decision_id`, `is_hit`),
+  INDEX `idx_hit_rule` (`tenant_id`, `rule_id`, `is_hit`, `create_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='决策命中明细'
 PARTITION BY KEY (`tenant_id`) PARTITIONS 16;
 
@@ -2746,7 +2754,7 @@ CREATE TABLE IF NOT EXISTS `usage_ledger` (
   `deleted_at` DATETIME(6) DEFAULT NULL,
   `deleted_by` CHAR(26) DEFAULT NULL,
   `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
-  PRIMARY KEY (`usage_event_id`),
+  PRIMARY KEY (`tenant_id`, `usage_event_id`),
   UNIQUE KEY `uk_usage_idempotency` (`tenant_id`, `idempotency_key`),
   INDEX `idx_usage_time_metric` (`tenant_id`, `app_id`, `environment_id`, `happened_at`),
   INDEX `idx_usage_billing_period` (`tenant_id`, `billing_period`, `metric_code`),
@@ -3071,8 +3079,7 @@ CREATE TABLE IF NOT EXISTS `audit_log` (
   INDEX `idx_audit_actor` (`actor_type`, `actor_user_id`, `created_at`),
   INDEX `idx_audit_support_session` (`tenant_id`, `support_session_id`, `created_at`),
   INDEX `idx_audit_membership` (`actor_membership_id`, `tenant_id`, `created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='平台审计日志'
-PARTITION BY KEY (`tenant_id`) PARTITIONS 16;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='平台审计日志';
 
 CREATE TABLE IF NOT EXISTS `security_event` (
   `security_event_id` CHAR(26) NOT NULL COMMENT '安全事件ID',

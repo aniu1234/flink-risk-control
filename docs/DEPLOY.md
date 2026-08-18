@@ -159,7 +159,7 @@ docker exec flink-risk-jobmanager flink run \
 
 ### 4.4 Docker Compose 持久化方案（推荐）
 
-在 `docker-compose.yml` 中挂载 lib/ 目录，避免每次重启容器丢失 JAR：
+在 `docs/docker/docker-compose.yml` 中挂载 lib/ 目录，避免每次重启容器丢失 JAR：
 
 ```yaml
 flink-jobmanager:

@@ -98,9 +98,9 @@ flink-risk-control/
 │       │   ├── Risk/            # 风险记录
 │       │   └── Dashboard/       # 数据看板
 │       └── services/rule.ts     # API 请求层
-├── sql/
-│   └── init.sql                 # 数据库初始化脚本
 ├── docs/
+│   ├── sql/
+│   │   └── init.sql             # 数据库初始化脚本
 │   └── ARCHITECTURE.md         # 本文档
 └── .gitignore
 ```
@@ -383,7 +383,7 @@ CREATE TABLE risk_result (
 
 ```bash
 # 1. 启动 Docker 服务（Kafka 8.1.4 + KRaft 模式，无 Zookeeper）
-docker compose up -d
+docker compose -f docs/docker/docker-compose.yml up -d
 
 # 2. 创建 Kafka Topics
 docker exec -it flink-risk-kafka kafka-topics --create --topic login-events --bootstrap-server kafka:29092 --partitions 3 --replication-factor 1
@@ -391,7 +391,7 @@ docker exec -it flink-risk-kafka kafka-topics --create --topic order-events --bo
 docker exec -it flink-risk-kafka kafka-topics --create --topic activity-events --bootstrap-server kafka:29092 --partitions 3 --replication-factor 1
 
 # 3. 初始化数据库
-mysql -h 127.0.0.1 -u root -proot123 < sql/init.sql
+mysql -h 127.0.0.1 -u root -proot123 < docs/sql/init.sql
 
 # 4. 启动 Web 后端（终端 2）
 cd flink-risk-web && mvn spring-boot:run

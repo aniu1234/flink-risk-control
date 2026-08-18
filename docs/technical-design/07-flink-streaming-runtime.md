@@ -3,6 +3,7 @@
 > 状态：评审稿  
 > 版本：v0.1  
 > 当前基线：Flink 2.2.1、Kafka 输入、MySQL/Redis/Kafka 输出、MySQL 30 秒规则轮询。  
+> 目标基线：Flink 2.3.0 + Java 17 + Kafka Connector 5.x + 不可变 Runtime Snapshot；规则轮询仅保留为迁移兼容路径。  
 > 目标：把当前单作用域演示 Job 演进为支持多租户、版本快照、可靠状态和可运维发布的数据面。
 
 ## 1. 目标流水线
@@ -210,4 +211,3 @@ RuntimeScope = tenantId + appId + environment
 - ACTIVATE 对每个 Subtask 原子可见。
 - 迟到、乱序、重复、配置乱序均有确定性测试。
 - 在 Kafka、Redis/MySQL Sink 故障和 TaskManager 重启下完成恢复演练。
-

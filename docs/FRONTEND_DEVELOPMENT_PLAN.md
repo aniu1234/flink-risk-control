@@ -9,8 +9,10 @@
 ## 技术方案
 
 - React 18、TypeScript strict、Vite 8、Ant Design 5 与 Pro Components。
-- Axios 负责契约传输；下一阶段接入 TanStack Query 统一缓存键、请求取消、失效刷新和轮询。
-- API 类型逐步替换为 OpenAPI 3.1 生成代码，当前手写类型仅作为过渡。
+- Axios 负责契约传输；TanStack Query 5 已接入正式控制台，统一四级 Scope 缓存键、请求取消、失效刷新和发布状态轮询。
+- `B5-01` 已通过生产构建与 ESLint 验收，详见 [前端数据访问基线验收](verification/B5-01-frontend-query-baseline.md)。
+- 正式控制台已完成路由级动态加载与 Rolldown Vendor 分组，入口 JS 降至 `10.21kB`，最大 chunk 为 `161.72kB`。
+- Control API 已接入 `openapi-typescript 7.13.0`，从 OpenAPI 3.1 自动生成 `paths/components/operations`；策略、规则、版本、诊断、发布和 ACK 响应 DTO 已切换为生成类型，身份与请求 Payload 类型后续继续收口。
 - 服务端权限是最终授权依据；菜单权限只控制体验。
 - 服务端存储 UTC，界面按租户时区格式化。
 

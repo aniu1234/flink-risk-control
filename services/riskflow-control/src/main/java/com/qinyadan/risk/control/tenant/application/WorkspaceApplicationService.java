@@ -48,6 +48,7 @@ public class WorkspaceApplicationService {
         entity.setRowVersion(1L);
         entity.setRequestId(requestId);
         entity.setTraceId(traceId);
+        entity.setSourceRequestId(requestId);
 
         workspaceMapper.insert(entity);
         return toView(entity);

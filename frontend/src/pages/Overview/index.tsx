@@ -1,32 +1,32 @@
 import { ArrowRightOutlined, CheckCircleFilled, CloudServerOutlined, RadarChartOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Col, Progress, Row, Skeleton, Tag, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { listReleases, listRuleSets } from '@/api/control';
+import { controlQueryKeys } from '@/api/query';
 import { useScope } from '@/app/ScopeContext';
-import type { ReleaseView, RuleSetView } from '@/types/control';
 const { Title, Text } = Typography;
 
 export default function Overview() {
   const navigate = useNavigate();
   const { scope, ready } = useScope();
-  const [rules, setRules] = useState<RuleSetView[]>([]);
-  const [releases, setReleases] = useState<ReleaseView[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (!ready) return;
-    setLoading(true); setError('');
-    Promise.all([listRuleSets(scope), listReleases(scope)])
-      .then(([a, b]) => { setRules(a); setReleases(b); })
-      .catch((reason) => setError(reason.message)).finally(() => setLoading(false));
-  }, [ready, scope]);
+  const ruleSetsQuery = useQuery({ queryKey: controlQueryKeys.ruleSets(scope), queryFn: ({ signal }) => listRuleSets(scope, signal), enabled: ready });
+  const releasesQuery = useQuery({
+    queryKey: controlQueryKeys.releases(scope),
+    queryFn: ({ signal }) => listReleases(scope, signal),
+    enabled: ready,
+    refetchInterval: (query) => query.state.data?.some((item) => item.releaseStatus === 'DEPLOYING') ? 3000 : false,
+  });
+  const rules = ruleSetsQuery.data || [];
+  const releases = releasesQuery.data || [];
+  const error = ruleSetsQuery.error || releasesQuery.error;
+  const loading = ruleSetsQuery.isFetching || releasesQuery.isFetching;
   const active = releases.find((item) => item.releaseStatus === 'ACTIVE');
   const deploying = releases.filter((item) => item.releaseStatus === 'DEPLOYING').length;
   return <div className="page-stack page-reveal">
     <section className="hero-panel"><div><Text className="eyebrow">RUNTIME CONTROL / LIVE</Text><Title>把每一次风险判断，<br />变成可解释的实时动作。</Title><Text className="hero-copy">策略编辑、快照编译与运行时发布，在同一个可信链路中完成。</Text></div><div className="runtime-orbit"><span className="orbit-pulse" /><CloudServerOutlined /><strong>{active ? 'ACTIVE' : 'STANDBY'}</strong><small>{active?.releaseNo || '等待首个发布'}</small></div></section>
     {!ready && <Alert showIcon type="warning" message="先在顶部填写完整的租户、工作空间、应用和环境上下文" />}
-    {error && <Alert showIcon type="error" message="控制面暂不可用" description={error} />}
+    {error && <Alert showIcon type="error" message="控制面暂不可用" description={(error as Error).message} />}
     {loading ? <Skeleton active /> : <Row gutter={[16, 16]}>
       <Col xs={24} md={8}><Card className="metric-card"><SafetyCertificateOutlined /><Text>策略集</Text><strong>{rules.length}</strong><small>{rules.filter((x) => x.status === 'ACTIVE').length} 个已激活</small></Card></Col>
       <Col xs={24} md={8}><Card className="metric-card"><RadarChartOutlined /><Text>发布中</Text><strong>{deploying}</strong><small>等待运行时双阶段确认</small></Card></Col>

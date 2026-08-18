@@ -53,6 +53,7 @@ public class TenantApplicationService {
         entity.setRowVersion(1L);
         entity.setRequestId(requestId);
         entity.setTraceId(traceId);
+        entity.setSourceRequestId(requestId);
 
         tenantMapper.insert(entity);
         return toView(entity);

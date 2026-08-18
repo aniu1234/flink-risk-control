@@ -7,5 +7,6 @@ public record DecisionResponse(String requestId, String decisionId, String event
                                String environment, String subjectId,
                                String runtimeProfileVersion, RiskLevel riskLevel,
                                int riskScore, String action, List<String> matchedRuleIds,
-                               long decidedAt) {
+                               boolean degraded, String fallbackReason, String featureVersion,
+                               long latencyMs, long decidedAt) {
 }

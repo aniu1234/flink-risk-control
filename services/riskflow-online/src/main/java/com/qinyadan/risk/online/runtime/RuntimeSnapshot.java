@@ -10,5 +10,8 @@ public class RuntimeSnapshot {
     String appId;
     String environment;
     String runtimeProfileVersion;
+    String failPolicy;
+    String staticFailAction;
+    int decisionTimeoutMs;
     List<RuntimeRule> rules;
 }

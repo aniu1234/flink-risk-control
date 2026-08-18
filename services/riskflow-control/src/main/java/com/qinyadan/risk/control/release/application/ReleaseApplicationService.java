@@ -16,8 +16,8 @@ import com.qinyadan.risk.control.release.infrastructure.RuntimeSnapshotContentEn
 import com.qinyadan.risk.control.release.infrastructure.RuntimeSnapshotContentMapper;
 import com.qinyadan.risk.control.release.infrastructure.RuntimeSnapshotEntity;
 import com.qinyadan.risk.control.release.infrastructure.RuntimeSnapshotMapper;
-import com.qinyadan.risk.control.release.infrastructure.OutboxEventEntity;
-import com.qinyadan.risk.control.release.infrastructure.OutboxEventMapper;
+import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventEntity;
+import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventMapper;
 import com.qinyadan.risk.control.strategy.infrastructure.RuleDefinitionEntity;
 import com.qinyadan.risk.control.strategy.infrastructure.RuleDefinitionMapper;
 import com.qinyadan.risk.control.strategy.infrastructure.RuleSetEntity;
@@ -125,6 +125,7 @@ public class ReleaseApplicationService {
     public ReleaseView validate(String tenantId, String workspaceId, String appId, String environmentId,
                                 String releaseId, String operatorId, String requestId, String traceId) {
         ConfigReleaseEntity release = requireRelease(tenantId, workspaceId, appId, environmentId, releaseId);
+        var runtimeEnvironment = environmentService.get(tenantId, workspaceId, appId, environmentId);
         if (!"DRAFT".equals(release.getReleaseStatus()) && !"FAILED".equals(release.getReleaseStatus())) {
             throw new IllegalStateException("release cannot be validated from status: " + release.getReleaseStatus());
         }
@@ -160,6 +161,7 @@ public class ReleaseApplicationService {
             item.put("dslLanguage", version.getDslLanguage());
             item.put("dslText", version.getDslText());
             item.put("compiledChecksum", version.getCompiledChecksum());
+            item.put("featureRefs", readFeatureRefs(version.getFeatureRefsJson()));
             snapshotRules.add(item);
         }
 
@@ -171,6 +173,9 @@ public class ReleaseApplicationService {
         payload.put("workspaceId", workspaceId);
         payload.put("appId", appId);
         payload.put("environmentId", environmentId);
+        payload.put("failPolicy", runtimeEnvironment.failPolicy());
+        payload.put("staticFailAction", runtimeEnvironment.staticFailAction());
+        payload.put("decisionTimeoutMs", runtimeEnvironment.decisionTimeoutMs());
         payload.put("ruleSetId", set.getRuleSetId());
         payload.put("rules", snapshotRules);
         String contentJson = writeJson(payload);
@@ -252,7 +257,7 @@ public class ReleaseApplicationService {
         event.setAggregateId(releaseId);
         event.setEventType("CONFIG_PREPARE_REQUESTED");
         event.setEventKey(releaseId + ":PREPARE:" + snapshot.getSnapshotId());
-        event.setPayloadJson(writeJson(Map.of(
+        event.setEventPayloadJson(writeJson(Map.of(
                 "eventType", "CONFIG_PREPARE_REQUESTED",
                 "releaseId", releaseId,
                 "snapshotId", snapshot.getSnapshotId(),
@@ -262,9 +267,10 @@ public class ReleaseApplicationService {
                 "contentJson", contentMapper.selectById(snapshot.getSnapshotId()).getContentJson(),
                 "scope", Map.of("tenantId", tenantId, "workspaceId", workspaceId,
                         "appId", appId, "environmentId", environmentId))));
-        event.setStatus("PENDING");
-        event.setAvailableAt(LocalDateTime.now());
-        event.setRetryCount(0);
+        event.setStatus("READY");
+        event.setSendCount(0);
+        event.setMaxSendCount(10);
+        event.setNextSendAt(LocalDateTime.now());
         event.setCreatedAt(LocalDateTime.now());
         event.setCreatedBy(operatorId);
         event.setUpdatedAt(event.getCreatedAt());
@@ -413,7 +419,7 @@ public class ReleaseApplicationService {
         event.setAggregateId(release.getReleaseId());
         event.setEventType("CONFIG_ACTIVATE_REQUESTED");
         event.setEventKey(eventKey);
-        event.setPayloadJson(writeJson(Map.of(
+        event.setEventPayloadJson(writeJson(Map.of(
                 "eventType", "CONFIG_ACTIVATE_REQUESTED",
                 "releaseId", release.getReleaseId(),
                 "snapshotId", snapshot.getSnapshotId(),
@@ -424,9 +430,10 @@ public class ReleaseApplicationService {
                 "scope", Map.of("tenantId", release.getTenantId(), "workspaceId", release.getWorkspaceId(),
                         "appId", release.getAppId(),
                         "environmentId", release.getEnvironmentId()))));
-        event.setStatus("PENDING");
-        event.setAvailableAt(LocalDateTime.now());
-        event.setRetryCount(0);
+        event.setStatus("READY");
+        event.setSendCount(0);
+        event.setMaxSendCount(10);
+        event.setNextSendAt(LocalDateTime.now());
         event.setCreatedAt(LocalDateTime.now());
         event.setCreatedBy(release.getUpdatedBy());
         event.setUpdatedAt(event.getCreatedAt());
@@ -504,6 +511,16 @@ public class ReleaseApplicationService {
     private String writeJson(Object value) {
         try { return objectMapper.writeValueAsString(value); }
         catch (JsonProcessingException e) { throw new IllegalStateException("failed to serialize runtime snapshot", e); }
+    }
+
+    private List<String> readFeatureRefs(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        try {
+            return objectMapper.readValue(value,
+                    new com.fasterxml.jackson.core.type.TypeReference<List<String>>() { });
+        } catch (JsonProcessingException invalidFeatureRefs) {
+            throw new IllegalArgumentException("rule featureRefsJson is invalid", invalidFeatureRefs);
+        }
     }
 
     private static String sha256(String value) {

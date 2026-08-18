@@ -33,6 +33,7 @@ public class TenantEntity {
     private Long rowVersion;
     private String requestId;
     private String traceId;
+    private String sourceRequestId;
 
     public String getTenantId() { return tenantId; }
     public void setTenantId(String tenantId) { this.tenantId = tenantId; }
@@ -82,4 +83,6 @@ public class TenantEntity {
     public void setRequestId(String requestId) { this.requestId = requestId; }
     public String getTraceId() { return traceId; }
     public void setTraceId(String traceId) { this.traceId = traceId; }
+    public String getSourceRequestId() { return sourceRequestId; }
+    public void setSourceRequestId(String sourceRequestId) { this.sourceRequestId = sourceRequestId; }
 }

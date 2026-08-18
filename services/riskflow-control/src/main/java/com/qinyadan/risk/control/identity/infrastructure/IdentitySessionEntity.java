@@ -4,17 +4,26 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
 @TableName("identity_session")
+@Getter
+@Setter
 public class IdentitySessionEntity {
     @TableId(value = "identity_session_id", type = IdType.INPUT)
     private String identitySessionId;
     private String userId;
     private String tenantId;
     private String membershipId;
+    private String workspaceId;
+    private String appId;
+    private String environmentId;
     private String sessionTokenJti;
+    private String refreshTokenHash;
+    private LocalDateTime refreshExpiresAt;
     private String sessionPurpose;
     private LocalDateTime issuedAt;
     private LocalDateTime expiresAt;

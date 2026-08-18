@@ -2,6 +2,7 @@ package com.qinyadan.risk.contracts.event;
 
 import java.io.Serializable;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,6 +16,10 @@ public class EventEnvelope implements Serializable {
     private String workspaceId;
     private String appId;
     private String environment;
+    private String requestId;
+    private String traceId;
+    private String correlationId;
+    private String subjectType = "USER";
     private String subjectId;
     private String eventType;
     private String schemaVersion;
@@ -43,23 +48,8 @@ public class EventEnvelope implements Serializable {
     }
 
     public void validate() {
-        require(eventId, "eventId");
-        require(tenantId, "tenantId");
-        require(workspaceId, "workspaceId");
-        require(appId, "appId");
-        require(environment, "environment");
-        require(subjectId, "subjectId");
-        require(eventType, "eventType");
-        require(schemaVersion, "schemaVersion");
-        if (occurredAt <= 0) {
-            throw new IllegalArgumentException("occurredAt must be positive");
-        }
-    }
-
-    private static void require(String value, String name) {
-        if (value == null || value.trim().isEmpty()) {
-            throw new IllegalArgumentException(name + " must not be blank");
-        }
+        List<EventValidationError> errors = EventEnvelopeValidator.validate(this, System.currentTimeMillis());
+        if (!errors.isEmpty()) throw new IllegalArgumentException(errors.get(0).message());
     }
 
     public String getEventId() { return eventId; }
@@ -72,6 +62,14 @@ public class EventEnvelope implements Serializable {
     public void setAppId(String appId) { this.appId = appId; }
     public String getEnvironment() { return environment; }
     public void setEnvironment(String environment) { this.environment = environment; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
+    public String getTraceId() { return traceId; }
+    public void setTraceId(String traceId) { this.traceId = traceId; }
+    public String getCorrelationId() { return correlationId; }
+    public void setCorrelationId(String correlationId) { this.correlationId = correlationId; }
+    public String getSubjectType() { return subjectType; }
+    public void setSubjectType(String subjectType) { this.subjectType = subjectType; }
     public String getSubjectId() { return subjectId; }
     public void setSubjectId(String subjectId) { this.subjectId = subjectId; }
     public String getEventType() { return eventType; }

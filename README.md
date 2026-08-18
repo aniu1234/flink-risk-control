@@ -13,7 +13,7 @@
 
 > 基于 Apache Flink 2.2.1 + CEP 的实时风控系统，支持动态规则配置、多场景事件检测、实时风险结果输出。
 
-> 项目文档统一从 [docs/README.md](docs/README.md) 进入；其中 `ARCHITECTURE.md` 描述当前 Demo，`technical-design/` 描述目标 SaaS 架构。
+> 项目文档统一从 [docs/README.md](docs/README.md) 进入；`DEVELOPMENT_PLAN.md` 是任务状态唯一执行看板，`technical-design/20-24` 记录已实现链路，`ARCHITECTURE.md` 保留 Flink 兼容运行时说明。
 
 ## 项目简介
 

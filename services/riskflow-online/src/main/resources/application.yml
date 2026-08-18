@@ -13,3 +13,25 @@ riskflow:
     topic: ${RISKFLOW_CONFIG_COMMAND_TOPIC:riskflow.config.commands}
     group-id: ${RISKFLOW_ONLINE_CONSUMER_GROUP:riskflow-online}
     instance-id: ${RISKFLOW_ONLINE_INSTANCE_ID:online-local}
+  idempotency:
+    redis-host: ${REDIS_HOST:localhost}
+    redis-port: ${REDIS_PORT:6379}
+    redis-database: ${RISKFLOW_ONLINE_REDIS_DATABASE:1}
+    redis-timeout-ms: ${RISKFLOW_ONLINE_REDIS_TIMEOUT_MS:1000}
+    result-ttl-seconds: ${RISKFLOW_DECISION_IDEMPOTENCY_TTL_SECONDS:86400}
+    lock-wait-ms: ${RISKFLOW_DECISION_LOCK_WAIT_MS:300}
+    lock-lease-ms: ${RISKFLOW_DECISION_LOCK_LEASE_MS:5000}
+  credential-resolver:
+    service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
+    timeout-ms: ${RISKFLOW_CREDENTIAL_RESOLVER_TIMEOUT_MS:500}
+    cache-ttl-seconds: ${RISKFLOW_CREDENTIAL_CACHE_TTL_SECONDS:5}
+    lock-wait-ms: ${RISKFLOW_CREDENTIAL_LOCK_WAIT_MS:300}
+    lock-lease-ms: ${RISKFLOW_CREDENTIAL_LOCK_LEASE_MS:2000}
+  event-ingest:
+    service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
+    timeout-ms: ${RISKFLOW_EVENT_INGEST_TIMEOUT_MS:1000}
+  decision-fact:
+    service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
+    timeout-ms: ${RISKFLOW_DECISION_FACT_TIMEOUT_MS:1000}
+  features:
+    max-age-ms: ${RISKFLOW_FEATURE_MAX_AGE_MS:300000}

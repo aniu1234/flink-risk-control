@@ -6,6 +6,7 @@ import com.qinyadan.risk.kernel.compiler.CompiledRule;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -17,7 +18,25 @@ public class RuntimeSnapshotStore {
 
     public void prepare(String tenantId, String workspaceId, String appId, String environment,
                         String runtimeProfileVersion, List<RuntimeRuleSpec> specs) {
+        prepare(tenantId, workspaceId, appId, environment, runtimeProfileVersion,
+                "FAIL_CLOSED", "REVIEW", 3000, specs);
+    }
+
+    public void prepare(String tenantId, String workspaceId, String appId, String environment,
+                        String runtimeProfileVersion, String failPolicy, String staticFailAction,
+                        int decisionTimeoutMs, List<RuntimeRuleSpec> specs) {
         if (specs == null || specs.isEmpty()) throw new IllegalArgumentException("runtime snapshot has no rules");
+        String normalizedPolicy = failPolicy == null ? "FAIL_CLOSED" : failPolicy.trim().toUpperCase();
+        if (!Set.of("FAIL_OPEN", "FAIL_CLOSED", "STATIC_ACTION").contains(normalizedPolicy)) {
+            throw new IllegalArgumentException("runtime fail policy is invalid");
+        }
+        String normalizedAction = staticFailAction == null ? "REVIEW" : staticFailAction.trim().toUpperCase();
+        if (!Set.of("ALLOW", "WARN", "VERIFY", "REVIEW", "LIMIT", "DISABLE", "BLOCK").contains(normalizedAction)) {
+            throw new IllegalArgumentException("runtime static fail action is invalid");
+        }
+        if (decisionTimeoutMs <= 0 || decisionTimeoutMs > 30000) {
+            throw new IllegalArgumentException("runtime decision timeout must be between 1 and 30000 milliseconds");
+        }
         ScopeKey scope = new ScopeKey(tenantId, workspaceId, appId, environment);
         RuntimeSlot slot = slots.computeIfAbsent(scope, ignored -> new RuntimeSlot());
         synchronized (slot) {
@@ -27,10 +46,11 @@ public class RuntimeSnapshotStore {
             List<RuntimeRule> rules = specs.stream().map(spec -> {
                 CompiledRule compiled = compiler.compile(spec.ruleId(), spec.expression());
                 return new RuntimeRule(spec.ruleId(), RiskLevel.valueOf(spec.riskLevel()),
-                        spec.action(), spec.weight(), compiled);
+                        spec.action(), spec.weight(), List.copyOf(spec.featureRefs()), compiled);
             }).toList();
             slot.prepared = new RuntimeSnapshot(tenantId, workspaceId, appId, environment,
-                    runtimeProfileVersion, List.copyOf(rules));
+                    runtimeProfileVersion, normalizedPolicy, normalizedAction, decisionTimeoutMs,
+                    List.copyOf(rules));
         }
     }
 
@@ -69,5 +89,14 @@ public class RuntimeSnapshotStore {
         private volatile RuntimeSnapshot active;
     }
     public record RuntimeRuleSpec(String ruleId, String expression, String riskLevel,
-                                  String action, int weight) { }
+                                  String action, int weight, List<String> featureRefs) {
+        public RuntimeRuleSpec {
+            featureRefs = featureRefs == null ? List.of() : List.copyOf(featureRefs);
+        }
+
+        public RuntimeRuleSpec(String ruleId, String expression, String riskLevel,
+                               String action, int weight) {
+            this(ruleId, expression, riskLevel, action, weight, List.of());
+        }
+    }
 }

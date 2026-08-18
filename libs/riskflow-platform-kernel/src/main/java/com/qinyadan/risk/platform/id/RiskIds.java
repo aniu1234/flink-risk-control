@@ -11,6 +11,7 @@ public final class RiskIds {
 
     public static String requestId() { return prefixed("req"); }
     public static String decisionId() { return prefixed("dec"); }
+    public static String decisionRequestId() { return prefixed("drq"); }
     public static String eventId() { return prefixed("evt"); }
     public static String releaseId() { return prefixed("rel"); }
     public static String tenantId() { return prefixed("ten"); }
@@ -31,6 +32,9 @@ public final class RiskIds {
     public static String snapshotId() { return prefixed("snap"); }
     public static String releaseAckId() { return prefixed("rack"); }
     public static String outboxId() { return prefixed("obx"); }
+    public static String onboardingTaskId() { return prefixed("onb"); }
+    public static String inboxId() { return prefixed("ibx"); }
+    public static String usageEventId() { return prefixed("use"); }
 
     private static String prefixed(String prefix) {
         UUID uuid = UUID.randomUUID();

@@ -1,0 +1,193 @@
+openapi: 3.1.0
+info:
+  title: RiskFlow Online Runtime API
+  version: 1.2.0
+servers:
+  - url: /
+paths:
+  /openapi/v1/events/ingest:
+    post:
+      operationId: ingestEvent
+      summary: Validate and record a trusted tenant-scoped event
+      security: [{riskFlowKey: []}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/EventEnvelope'}}}
+      responses:
+        '202': {description: Valid event accepted, content: {application/json: {schema: {$ref: '#/components/schemas/EventIngestReceipt'}}}}
+        '200': {description: Duplicate event acknowledged without reprocessing, content: {application/json: {schema: {$ref: '#/components/schemas/EventIngestReceipt'}}}}
+        '422': {description: Invalid event recorded for query and replay, content: {application/json: {schema: {$ref: '#/components/schemas/EventIngestReceipt'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /openapi/v1/events/{eventId}:
+    get:
+      operationId: getEventIngest
+      summary: Query an event ingest status within the credential scope
+      security: [{riskFlowKey: []}]
+      parameters:
+        - {name: eventId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Event ingest status, content: {application/json: {schema: {$ref: '#/components/schemas/EventIngestReceipt'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /openapi/v1/events/{eventId}/replay:
+    post:
+      operationId: replayEvent
+      summary: Revalidate an invalid event using a corrected envelope
+      security: [{riskFlowKey: []}]
+      parameters:
+        - {name: eventId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/EventEnvelope'}}}
+      responses:
+        '202': {description: Corrected event accepted, content: {application/json: {schema: {$ref: '#/components/schemas/EventIngestReceipt'}}}}
+        '422': {description: Corrected event is still invalid, content: {application/json: {schema: {$ref: '#/components/schemas/EventIngestReceipt'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /openapi/v1/decisions/evaluate:
+    post:
+      operationId: evaluateDecision
+      summary: Evaluate a synchronous tenant-scoped decision
+      security:
+        - riskFlowKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      responses:
+        '200':
+          description: Original or newly evaluated decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionResponse'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    riskFlowKey:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'RiskFlowKey <keyId>:<clientSecret>'
+  schemas:
+    EventEnvelope:
+      type: object
+      required: [subjectId, eventType, schemaVersion, occurredAt, payload]
+      properties:
+        eventId: {type: string, description: Missing IDs are recorded as validation errors and replaced by a trace ID}
+        tenantId: {type: string, description: Optional consistency assertion; trusted value comes from credential}
+        workspaceId: {type: string, description: Optional consistency assertion; trusted value comes from credential}
+        appId: {type: string, description: Optional consistency assertion; trusted value comes from credential}
+        environment: {type: string, description: Optional consistency assertion; trusted environment ID comes from credential}
+        requestId: {type: string, maxLength: 64}
+        traceId: {type: string, maxLength: 64}
+        correlationId: {type: string, maxLength: 64}
+        subjectType: {type: string, default: USER}
+        subjectId: {type: string, minLength: 1}
+        eventType: {type: string, enum: [LOGIN, ORDER, ACTIVITY]}
+        schemaVersion: {type: string, enum: [v1]}
+        occurredAt: {type: integer, format: int64}
+        payload: {type: object, additionalProperties: true}
+        headers: {type: object, additionalProperties: {type: string}}
+    EventValidationError:
+      type: object
+      required: [code, field, message]
+      properties:
+        code: {type: string}
+        field: {type: string}
+        message: {type: string}
+    EventIngestReceipt:
+      type: object
+      required: [eventId, tenantId, workspaceId, appId, environmentId, validationStatus,
+                 validationErrors, duplicate, replayed, replayable, receivedAt]
+      properties:
+        eventId: {type: string}
+        tenantId: {type: string}
+        workspaceId: {type: string}
+        appId: {type: string}
+        environmentId: {type: string}
+        eventType: {type: string}
+        schemaVersion: {type: string}
+        validationStatus: {type: string, enum: [OK, INVALID, DUPLICATE, REJECTED]}
+        validationErrors: {type: array, items: {$ref: '#/components/schemas/EventValidationError'}}
+        duplicate: {type: boolean}
+        replayed: {type: boolean}
+        replayable: {type: boolean}
+        receivedAt: {type: integer, format: int64}
+    DecisionRequest:
+      type: object
+      required: [requestId, decisionId, subjectId, eventType, runtimeProfileVersion, occurredAt]
+      properties:
+        requestId: {type: string, minLength: 1, maxLength: 64}
+        decisionId: {type: string, minLength: 1}
+        tenantId: {type: string, description: Optional consistency assertion; trusted value comes from credential}
+        workspaceId: {type: string, description: Optional consistency assertion; trusted value comes from credential}
+        appId: {type: string, description: Optional consistency assertion; trusted value comes from credential}
+        environment: {type: string, description: Optional consistency assertion; trusted value comes from credential}
+        subjectId: {type: string, minLength: 1}
+        eventType: {type: string, minLength: 1}
+        runtimeProfileVersion: {type: string, minLength: 1}
+        occurredAt: {type: integer, format: int64, minimum: 1}
+        features: {type: object, additionalProperties: true}
+        attributes: {type: object, additionalProperties: true}
+    DecisionResponse:
+      type: object
+      required: [requestId, decisionId, eventId, tenantId, workspaceId, appId, environment,
+                 subjectId, runtimeProfileVersion, riskLevel, riskScore, action, matchedRuleIds,
+                 degraded, latencyMs, decidedAt]
+      properties:
+        requestId: {type: string}
+        decisionId: {type: string}
+        eventId: {type: string}
+        tenantId: {type: string}
+        workspaceId: {type: string}
+        appId: {type: string}
+        environment: {type: string}
+        subjectId: {type: string}
+        runtimeProfileVersion: {type: string}
+        riskLevel: {type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL]}
+        riskScore: {type: integer}
+        action: {type: string}
+        matchedRuleIds: {type: array, items: {type: string}}
+        degraded: {type: boolean, description: True when a dependency failure or timeout selected an environment fallback policy}
+        fallbackReason: {type: [string, 'null'], maxLength: 128}
+        featureVersion: {type: [string, 'null'], maxLength: 64}
+        latencyMs: {type: integer, format: int64, minimum: 0}
+        decidedAt: {type: integer, format: int64}
+    ErrorResponse:
+      type: object
+      required: [timestamp, status, code, message]
+      properties:
+        timestamp: {type: string, format: date-time}
+        status: {type: integer}
+        code: {type: string}
+        message: {type: string}
+  responses:
+    BadRequest:
+      description: Invalid request
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}
+    Unauthorized:
+      description: Missing or invalid credential
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}
+    Forbidden:
+      description: Credential scope does not permit the request
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}
+    NotFound:
+      description: Event ingest record was not found in the credential scope
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}
+    Conflict:
+      description: Event cannot be replayed from its current state
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}
+    Unavailable:
+      description: Decision runtime or credential resolver unavailable
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}

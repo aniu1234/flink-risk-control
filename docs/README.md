@@ -1,6 +1,6 @@
 # RiskFlow 文档总入口
 
-本目录是项目文档、部署资料、数据库脚本和开发工具的统一入口。阅读时先区分“当前实现”和“目标 SaaS 设计”，不要用目标设计文档直接替代当前 Demo 的启动方式。
+本目录是项目文档的统一入口。当前实现状态以研发执行计划和技术实现章节为准；数据库、基础设施与开发脚本分别从仓库根目录的 `db/`、`infra/`、`scripts/` 使用。
 
 ## 主文档入口
 
@@ -8,8 +8,9 @@
 |---|---|---|
 | [产品 PRD](product-prd/README.md) | 产品范围、用户、场景、功能、验收和路线 | 产品评审、需求分析、验收准备 |
 | [技术方案](technical-design/README.md) | 目标 SaaS 架构、领域模型、安全、部署、测试和 ADR | 架构设计、研发实施、技术评审 |
-| [开发计划](DEVELOPMENT_PLAN_IMPLEMENTATION.md) | 分阶段实施任务、目录重构、验收门禁和提交边界 | 迭代排期、任务拆分、版本发布 |
-| [当前架构说明](ARCHITECTURE.md) | 当前 Flink Demo 的模块、运行链路和本地启动 | 现状理解、Demo 排障、兼容维护 |
+| [研发执行计划](DEVELOPMENT_PLAN.md) | 带任务 ID、状态、产物和验收标准的唯一执行看板 | 迭代排期、任务执行、版本验收 |
+| [开发与接入指南](guides/README.md) | 已实现能力的开发边界、接口和端到端示例 | 后端开发、租户接入、联调 |
+| [初始 Flink 架构说明](ARCHITECTURE.md) | Flink 兼容运行时的链路和本地调试资料 | Flink 排障、兼容维护 |
 | [部署说明](DEPLOY.md) | 当前 Flink Job 的打包、依赖和提交方式 | 本地/测试环境部署 |
 
 ## 目录边界
@@ -18,34 +19,34 @@
 docs/
 ├── product-prd/          产品目标与需求主文档
 ├── technical-design/     目标技术架构、项目目录与 ADR
-├── AGENTS.md             Agent 和协作者统一工程约束
+├── guides/               已实现能力的开发与接入指南
 ├── DEVELOPMENT_PLAN.md   研发执行计划
-├── ARCHITECTURE.md       当前 Demo 架构说明
+├── ARCHITECTURE.md       初始 Flink 兼容架构说明
 ├── DEPLOY.md             当前 Job 部署说明
-├── docker/               本地 Docker Compose 编排
-├── scripts/              本地启动和事件模拟脚本
-└── sql/                  当前初始化脚本与目标 SaaS Schema
+└── sql/                  历史 SQL 兼容副本，不作为新环境入口
 ```
 
 ## 数据库脚本口径
 
-| 文件 | 定位 | 使用方式 |
+| 入口 | 定位 | 使用方式 |
 |---|---|---|
-| [docs/sql/init.sql](sql/init.sql) | 当前 Demo 最小初始化表 | 本地兼容启动 |
-| [docs/sql/riskflow_saas_mysql8_full_schema.sql](sql/riskflow_saas_mysql8_full_schema.sql) | V1 SaaS 目标完整 Schema | 领域设计、迁移和 staging 评审 |
+| [数据库入口](../db/README.md) | 初始化、迁移、回滚、种子和验收记录 | 所有新环境与数据库变更 |
+| [完整 Schema](../db/schema/riskflow_saas_mysql8_full_schema.sql) | V1 SaaS MySQL 8 完整模型 | 领域设计、初始化和评审 |
+| [初始化目录](../db/init/00-riskflow-schema.sql) | Docker 空库初始化入口 | 本地和测试环境启动 |
 
-产品和技术文档引用数据库表时，以 `riskflow_saas_mysql8_full_schema.sql` 为目标模型；现有 Demo 代码仍可使用 `init.sql`，两者不应混用。
+`docs/sql/` 仅保留历史兼容资料。产品和技术文档引用数据库表时，以 `db/schema/` 为准；迁移和回滚必须进入 `db/migrations/` 与 `db/rollback/`。
 
 ## 本地工具入口
 
-- Docker Compose：`docker compose -f docs/docker/docker-compose.yml up -d`
-- 依赖启动脚本：`./docs/scripts/docker-start.sh start`
-- 事件模拟器：`./docs/scripts/event-simulator.sh all user_001`
+- 基础设施说明：`infra/README.md`
+- Docker Compose：`docker compose --env-file infra/docker/.env.example -f infra/docker/compose.yaml up -d`
+- 隔离 Smoke：`bash scripts/infra-smoke.sh`
+- Kafka Topic 初始化：`infra/kafka/init-topics.sh`
 
 ## 文档维护规则
 
 1. 产品变更先更新 `product-prd/`，再同步技术方案和开发计划。
 2. 目标架构变更先提交 `technical-design/adr/`，再同步对应技术章节。
-3. 当前 Demo 行为和目标 SaaS 行为不一致时，分别维护，不用模糊措辞掩盖差异。
+3. 文档必须用 `implemented / in progress / planned` 区分实现状态，禁止将已实现能力继续标记为下一阶段。
 4. 新增文档必须从本页或对应子目录 README 建立入口。
 5. 移动 SQL、脚本或部署文件时，必须同步更新根 README、架构说明、部署说明和 Docker 挂载路径。

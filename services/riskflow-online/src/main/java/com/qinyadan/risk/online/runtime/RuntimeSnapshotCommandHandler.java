@@ -47,8 +47,12 @@ public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
             if (!required(envelope, "contentSha256").equals(sha256(contentJson))) {
                 throw new IllegalArgumentException("runtime snapshot checksum mismatch");
             }
-            List<RuntimeRuleSpec> specs = readRules(objectMapper.readTree(contentJson).path("rules"));
-            snapshotStore.prepare(tenantId, workspaceId, appId, environmentId, version, specs);
+            JsonNode content = objectMapper.readTree(contentJson);
+            List<RuntimeRuleSpec> specs = readRules(content.path("rules"));
+            snapshotStore.prepare(tenantId, workspaceId, appId, environmentId, version,
+                    text(content, "failPolicy", "FAIL_CLOSED"),
+                    text(content, "staticFailAction", "REVIEW"),
+                    content.path("decisionTimeoutMs").asInt(3000), specs);
             if (activate) snapshotStore.activate(tenantId, workspaceId, appId, environmentId, version);
             return new RuntimeAck(releaseId, tenantId, workspaceId, appId, environmentId,
                     runtimeType, instanceId, stage, stage, version,
@@ -65,9 +69,19 @@ public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
         for (JsonNode rule : rulesNode) {
             result.add(new RuntimeRuleSpec(required(rule, "ruleId"), required(rule, "dslText"),
                     text(rule, "riskLevel", "LOW"), text(rule, "actionRecommendation", "REVIEW"),
-                    rule.path("riskScoreWeight").asInt(1)));
+                    rule.path("riskScoreWeight").asInt(1), readFeatureRefs(rule.path("featureRefs"))));
         }
         return result;
+    }
+
+    private static List<String> readFeatureRefs(JsonNode node) {
+        if (!node.isArray()) return List.of();
+        List<String> refs = new ArrayList<>();
+        node.forEach(item -> {
+            String value = item.asText();
+            if (value != null && !value.isBlank()) refs.add(value);
+        });
+        return List.copyOf(refs);
     }
 
     private static String required(JsonNode node, String field) {

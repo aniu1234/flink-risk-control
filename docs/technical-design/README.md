@@ -2,7 +2,7 @@
 
 本目录用于承接 [产品 PRD](../product-prd/README.md) 对应的系统架构、关键技术决策、接口、数据、安全、部署和验收方案。
 
-> 当前版本：v0.1 评审稿  
+> 当前版本：v0.2 设计与实现同步稿  
 > 设计基线：控制面模块化单体，在线决策服务与 Flink 数据面独立，多租户通过可信上下文与资源路由贯穿全部技术层。
 
 ## 设计原则
@@ -40,6 +40,13 @@
 | 15 | [技术选型方案](15-technology-stack.md) | 技术栈决策、候选对比、版本约束与生效门槛 | 评审稿 |
 | 16 | [项目目录与模块架构](16-project-structure.md) | 当前代码映射、目标目录、模块依赖和迁移顺序 | 评审稿 |
 | 17 | [Middleware SDK 使用规范](17-middleware-sdk-policy.md) | 中间件 SDK 选型、Adapter 边界、生命周期和故障规则 | 已落地基线 |
+| 18 | [认证会话边界](18-authentication-session-boundary.md) | JWT、可信上下文和会话边界 | 已实现第一阶段 |
+| 19 | [权限执行](19-permission-enforcement.md) | 服务端权限注解与资源授权 | 已实现第一阶段 |
+| 20 | [策略域实现](20-strategy-domain-implementation.md) | 策略、规则版本、校验和发布接入 | 已实现第一阶段 |
+| 21 | [发布链路实现](21-release-implementation.md) | 快照、Outbox、分发、ACK 和后续补偿 | 已实现第一阶段 |
+| 22 | [Outbox Dispatcher](22-outbox-dispatcher.md) | Kafka SDK 分发、重试和多实例差距 | 已实现第一阶段 |
+| 23 | [Runtime Command Consumer](23-runtime-command-consumer.md) | PREPARE/ACTIVATE 消费和 ACK | 已实现 Online 链路 |
+| 24 | [在线决策 Phase 1](24-online-decision-phase1.md) | 无状态决策、快照安装和运行时切换 | 已实现第一阶段 |
 | ADR | [架构决策记录](adr/README.md) | 关键方案选择、替代方案和决策依据 | 持续维护 |
 
 ## 推荐设计顺序

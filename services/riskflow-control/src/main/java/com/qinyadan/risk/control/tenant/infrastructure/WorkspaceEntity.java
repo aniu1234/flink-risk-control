@@ -34,6 +34,7 @@ public class WorkspaceEntity {
     private Long rowVersion;
     private String requestId;
     private String traceId;
+    private String sourceRequestId;
 
     public String getWorkspaceId() { return workspaceId; }
     public void setWorkspaceId(String workspaceId) { this.workspaceId = workspaceId; }
@@ -79,4 +80,6 @@ public class WorkspaceEntity {
     public void setRequestId(String requestId) { this.requestId = requestId; }
     public String getTraceId() { return traceId; }
     public void setTraceId(String traceId) { this.traceId = traceId; }
+    public String getSourceRequestId() { return sourceRequestId; }
+    public void setSourceRequestId(String sourceRequestId) { this.sourceRequestId = sourceRequestId; }
 }

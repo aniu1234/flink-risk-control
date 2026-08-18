@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS `tenant_permission` (
   `trace_id` CHAR(64) DEFAULT NULL,
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`permission_id`),
-  UNIQUE KEY `uk_tenant_permission_code` (`tenant_id`, `permission_code`),
+  UNIQUE KEY `uk_tenant_permission_code` (`tenant_id`, `permission_code`, `effect`),
   INDEX `idx_permission_domain_action` (`resource_domain`, `action`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='租户权限点';
 
@@ -283,7 +283,12 @@ CREATE TABLE IF NOT EXISTS `identity_session` (
   `user_id` CHAR(26) NOT NULL COMMENT '用户ID',
   `tenant_id` CHAR(26) DEFAULT NULL COMMENT '当前租户ID',
   `membership_id` CHAR(26) DEFAULT NULL COMMENT '租户成员ID',
+  `workspace_id` CHAR(26) DEFAULT NULL COMMENT '当前工作空间ID',
+  `app_id` CHAR(26) DEFAULT NULL COMMENT '当前应用ID',
+  `environment_id` VARCHAR(32) DEFAULT NULL COMMENT '当前环境ID',
   `session_token_jti` VARCHAR(128) NOT NULL COMMENT '会话令牌JTI',
+  `refresh_token_hash` CHAR(64) DEFAULT NULL COMMENT 'Refresh Token SHA-256',
+  `refresh_expires_at` DATETIME(6) DEFAULT NULL COMMENT 'Refresh Token 过期时间',
   `session_purpose` ENUM('WEB','ADMIN_API','SUPPORT_TOOL','EMERGENCY_TOOL') NOT NULL DEFAULT 'WEB',
   `device_id_hash` VARCHAR(128) DEFAULT NULL,
   `device_name` VARCHAR(128) DEFAULT NULL,
@@ -310,6 +315,7 @@ CREATE TABLE IF NOT EXISTS `identity_session` (
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`identity_session_id`),
   UNIQUE KEY `uk_identity_session_jti` (`session_token_jti`),
+  UNIQUE KEY `uk_identity_session_refresh` (`refresh_token_hash`),
   INDEX `idx_identity_session_user` (`user_id`, `tenant_id`, `is_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='身份会话';
 
@@ -1349,7 +1355,7 @@ CREATE TABLE IF NOT EXISTS `outbox_event` (
   `request_id` CHAR(64) DEFAULT NULL,
   `trace_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`outbox_id`),
-  UNIQUE KEY `uk_outbox_key` (`tenant_id`, `topic_hint`, `event_key`),
+  UNIQUE KEY `uk_outbox_aggregate_event` (`tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`),
   INDEX `idx_outbox_status` (`tenant_id`, `status`, `next_send_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='发布事件Outbox';
 
@@ -1954,6 +1960,7 @@ CREATE TABLE IF NOT EXISTS `onboarding_task` (
   `trace_id` CHAR(64) DEFAULT NULL,
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`task_id`),
+  UNIQUE KEY `uk_onboarding_source_request` (`source_request_id`),
   INDEX `idx_onboarding_status` (`tenant_id`, `status`, `sla_due_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='开通任务';
 
@@ -3078,7 +3085,8 @@ CREATE TABLE IF NOT EXISTS `audit_log` (
   INDEX `idx_audit_tenant_op` (`tenant_id`, `resource_type`, `operation`, `created_at`),
   INDEX `idx_audit_actor` (`actor_type`, `actor_user_id`, `created_at`),
   INDEX `idx_audit_support_session` (`tenant_id`, `support_session_id`, `created_at`),
-  INDEX `idx_audit_membership` (`actor_membership_id`, `tenant_id`, `created_at`)
+  INDEX `idx_audit_membership` (`actor_membership_id`, `tenant_id`, `created_at`),
+  UNIQUE KEY `uk_audit_tenant_operation_request` (`tenant_id`, `operation`, `request_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='平台审计日志';
 
 CREATE TABLE IF NOT EXISTS `security_event` (

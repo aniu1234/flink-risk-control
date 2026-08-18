@@ -31,11 +31,13 @@ riskflow:
   security:
     # Required outside local development. Never commit a production secret.
     jwt-secret: ${RISKFLOW_JWT_SECRET:}
+    internal-service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
   outbox:
     dispatcher:
       enabled: ${RISKFLOW_OUTBOX_DISPATCHER_ENABLED:false}
       fixed-delay-ms: ${RISKFLOW_OUTBOX_DISPATCHER_DELAY_MS:1000}
       batch-size: ${RISKFLOW_OUTBOX_DISPATCHER_BATCH_SIZE:100}
+      processing-timeout-seconds: ${RISKFLOW_OUTBOX_PROCESSING_TIMEOUT_SECONDS:300}
     kafka:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
       command-topic: ${RISKFLOW_CONFIG_COMMAND_TOPIC:riskflow.config.commands}
@@ -44,11 +46,10 @@ mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: auto
 
 logging:
   level:
-    com.qinyadan.risk: DEBUG
+    com.qinyadan.risk: ${RISKFLOW_LOG_LEVEL:INFO}

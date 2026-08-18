@@ -1,25 +1,24 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { Scope } from '@/types/control';
+import { useAuth } from './AuthContext';
 
-const STORAGE_KEY = 'riskflow.console.scope';
 const emptyScope: Scope = { tenantId: '', workspaceId: '', appId: '', environmentId: '' };
 interface ScopeContextValue { scope: Scope; updateScope: (patch: Partial<Scope>) => void; ready: boolean; }
 const ScopeContext = createContext<ScopeContextValue | null>(null);
 
 export function ScopeProvider({ children }: { children: ReactNode }) {
-  const [scope, setScope] = useState<Scope>(() => {
-    try { return { ...emptyScope, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; }
-    catch { return emptyScope; }
-  });
+  const { session, switchScope, status } = useAuth();
+  const scope: Scope = session ? {
+    tenantId: session.tenantId,
+    workspaceId: session.workspaceId,
+    appId: session.appId,
+    environmentId: session.environment,
+  } : emptyScope;
   const value = useMemo<ScopeContextValue>(() => ({
     scope,
-    ready: Object.values(scope).every(Boolean),
-    updateScope: (patch) => setScope((current) => {
-      const next = { ...current, ...patch };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
-    }),
-  }), [scope]);
+    ready: status === 'authenticated' && Object.values(scope).every(Boolean),
+    updateScope: (patch) => { void switchScope({ ...scope, ...patch }); },
+  }), [scope, status, switchScope]);
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
 }
 

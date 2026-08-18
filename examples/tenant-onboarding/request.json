@@ -1,0 +1,50 @@
+{
+  "tenant": {
+    "tenantCode": "acme_demo",
+    "tenantName": "Acme Demo",
+    "displayName": "Acme 风控演示",
+    "tenantType": "TRIAL",
+    "tenantTier": "BASIC",
+    "isolationLevel": "SHARED",
+    "industry": "ecommerce",
+    "region": "CN",
+    "timezone": "Asia/Shanghai",
+    "contactName": "Alice",
+    "contactEmail": "alice@example.com"
+  },
+  "workspace": {
+    "workspaceCode": "default",
+    "workspaceName": "Default Workspace",
+    "description": "Acme 默认风控工作空间",
+    "maxMembers": 50,
+    "maxApps": 10,
+    "defaultWorkspace": true,
+    "isolated": false
+  },
+  "application": {
+    "appCode": "checkout",
+    "appName": "Checkout Risk",
+    "appType": "ECOMMERCE",
+    "timezone": "Asia/Shanghai",
+    "defaultSubjectType": "ACCOUNT",
+    "industry": "ecommerce",
+    "sandbox": true,
+    "demo": true,
+    "contactEmail": "risk-dev@example.com",
+    "dataRetentionDays": 30
+  },
+  "environments": [
+    {
+      "environment": "sandbox",
+      "decisionMode": "SYNC",
+      "failPolicy": "FAIL_CLOSED",
+      "staticFailAction": "REVIEW",
+      "decisionTimeoutMs": 3000,
+      "maxQps": 1000,
+      "maxBurst": 2000,
+      "queueTimeoutMs": 2000,
+      "circuitBreakerWindowSec": 60,
+      "failureThreshold": 20
+    }
+  ]
+}

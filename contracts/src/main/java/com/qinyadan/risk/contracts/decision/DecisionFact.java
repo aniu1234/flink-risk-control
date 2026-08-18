@@ -13,6 +13,8 @@ public class DecisionFact implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private String decisionId;
+    private String decisionRequestId;
+    private String requestId;
     private String eventId;
     private String tenantId;
     private String workspaceId;
@@ -24,6 +26,10 @@ public class DecisionFact implements Serializable {
     private RiskLevel riskLevel;
     private int riskScore;
     private String action;
+    private boolean degraded;
+    private String fallbackReason;
+    private String featureVersion;
+    private long latencyMs;
     private long occurredAt;
     private long decidedAt;
     private List<String> matchedRuleIds = new ArrayList<>();
@@ -31,6 +37,7 @@ public class DecisionFact implements Serializable {
 
     public void validate() {
         require(decisionId, "decisionId");
+        require(requestId, "requestId");
         require(eventId, "eventId");
         require(tenantId, "tenantId");
         require(workspaceId, "workspaceId");
@@ -45,6 +52,20 @@ public class DecisionFact implements Serializable {
         if (riskScore < 0 || riskScore > 100) {
             throw new IllegalArgumentException("riskScore must be between 0 and 100");
         }
+        if (degraded && (fallbackReason == null || fallbackReason.isBlank())) {
+            throw new IllegalArgumentException("fallbackReason must not be blank for a degraded decision");
+        }
+        if (latencyMs < 0) {
+            throw new IllegalArgumentException("latencyMs must not be negative");
+        }
+        if (occurredAt <= 0 || decidedAt <= 0) {
+            throw new IllegalArgumentException("occurredAt and decidedAt must be positive");
+        }
+    }
+
+    public void validatePublished() {
+        validate();
+        require(decisionRequestId, "decisionRequestId");
     }
 
     private static void require(String value, String name) {
@@ -55,6 +76,10 @@ public class DecisionFact implements Serializable {
 
     public String getDecisionId() { return decisionId; }
     public void setDecisionId(String decisionId) { this.decisionId = decisionId; }
+    public String getDecisionRequestId() { return decisionRequestId; }
+    public void setDecisionRequestId(String decisionRequestId) { this.decisionRequestId = decisionRequestId; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
     public String getEventId() { return eventId; }
     public void setEventId(String eventId) { this.eventId = eventId; }
     public String getTenantId() { return tenantId; }
@@ -77,6 +102,14 @@ public class DecisionFact implements Serializable {
     public void setRiskScore(int riskScore) { this.riskScore = riskScore; }
     public String getAction() { return action; }
     public void setAction(String action) { this.action = action; }
+    public boolean isDegraded() { return degraded; }
+    public void setDegraded(boolean degraded) { this.degraded = degraded; }
+    public String getFallbackReason() { return fallbackReason; }
+    public void setFallbackReason(String fallbackReason) { this.fallbackReason = fallbackReason; }
+    public String getFeatureVersion() { return featureVersion; }
+    public void setFeatureVersion(String featureVersion) { this.featureVersion = featureVersion; }
+    public long getLatencyMs() { return latencyMs; }
+    public void setLatencyMs(long latencyMs) { this.latencyMs = latencyMs; }
     public long getOccurredAt() { return occurredAt; }
     public void setOccurredAt(long occurredAt) { this.occurredAt = occurredAt; }
     public long getDecidedAt() { return decidedAt; }

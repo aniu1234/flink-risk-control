@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: RiskFlow Event Contracts
-  version: 1.1.0
+  version: 1.4.0
   description: Versioned ingestion, decision fact and DLQ operations implemented by RiskFlow runtimes.
 defaultContentType: application/json
 channels:
@@ -22,13 +22,17 @@ channels:
     messages:
       decisionFactDlq: {$ref: '#/components/messages/DecisionFactDlq'}
 operations:
+  publishRiskEvent:
+    action: send
+    summary: Trusted event gateway publishes validated event envelopes
+    channel: {$ref: '#/channels/riskEventIngest'}
   consumeRiskEvent:
     action: receive
     summary: Flink consumes versioned ingress events
     channel: {$ref: '#/channels/riskEventIngest'}
   publishDecisionFact:
     action: send
-    summary: Online or streaming runtime publishes an append-only decision fact
+    summary: Control Outbox publishes an append-only decision fact accepted from Online or streaming runtimes
     channel: {$ref: '#/channels/riskDecisionFact'}
   persistDecisionFact:
     action: receive

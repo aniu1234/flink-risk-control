@@ -13,7 +13,7 @@ tenant(PENDING)
 
 同时写入 `onboarding_task`，任务类型为 `TRIAL_SETUP`、状态为 `IN_PROGRESS`、完成度为 `40%`、当前步骤为 `BASE_SCOPE_READY`。
 
-以下能力仍为 **planned**，不包含在本接口内：首位管理员身份绑定、套餐与权益分配、凭证自动发放、生产环境审批、规则自动发布、专属资源路由。基础 Scope 成功只表示控制面资源已经就绪；租户继续保持 `PENDING`，完成身份、权益和凭证步骤后才能进入 `TRIAL`，应用也尚未在线接流量。
+`B5-02` 通过 `POST /api/v1/tenant-onboardings/{taskId}/complete` 续接首位管理员、Owner 角色、试用订阅、权益快照和一次性凭证，并在同一事务内将租户转为 `TRIAL`、任务转为 `DONE`。生产环境审批、规则自动发布和专属资源路由仍为 `B5-03` planned 能力；试用完成不代表允许生产流量。
 
 ## 2. 接口
 
@@ -134,6 +134,10 @@ curl -i -X POST http://127.0.0.1:8080/api/v1/tenant-onboardings \
 ## 6. 数据库兼容与回滚
 
 本次没有新增表或业务列，只为已有 `onboarding_task.source_request_id` 增加唯一索引。应用发布前先执行迁移；回滚说明见 `V20260818_8__tenant_onboarding_idempotency.rollback.md`。移除索引不会删除现有入驻数据，但旧应用失去数据库级并发幂等保护。
+
+`B5-02` 复用已有 `plan`、`tenant_subscription` 和 `entitlement_snapshot` 表，并通过
+`V20260818_9__trial_plan_baseline.sql` 安装 `trial:v1` 套餐。全新环境执行 `db/init/` 时会按
+`00-riskflow-schema.sql`、`10-*`、`20-trial-plan.sql` 顺序完成初始化。
 
 存量库迁移前先检查非空请求号是否重复：
 

@@ -18,6 +18,8 @@
 
 跨产品、后端、Flink、前端、测试和 SRE 的阶段计划统一参见 [V1.0 开发计划](../DEVELOPMENT_PLAN.md)。
 
+当前试用入驻的一致性边界参见 [B5-02 试用入驻事务架构](29-trial-onboarding-transaction.md)。
+
 ## 文档目录
 
 | 编号 | 技术方案 | 主要内容 | 状态 |

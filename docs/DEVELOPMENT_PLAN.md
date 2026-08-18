@@ -98,8 +98,12 @@
 | `B2-03` | P0 | `DONE` | 事件接入与校验 | 可信事件信封、v1 Schema/语义校验、`event_ingest` 权威记录、重复状态、坏数据查询与修正重放、Outbox/Kafka 投递、OpenAPI 1.1 / AsyncAPI 1.2 | Reactor 38/38；MySQL 8.4、Redis 7.4、Kafka KRaft 真实链路验收通过，见 `docs/verification/B2-03-event-ingest.md` |
 | `B2-04` | P0 | `DONE` | 决策事实发布 | `decision_request`、DecisionFact 事件、Outbox/Kafka SDK、消费幂等、[验收记录](verification/B2-04-decision-fact.md) | 2026-08-18 Reactor 测试 48/48；MySQL 8.4、Redis 7.4、Kafka KRaft 真实链路、补偿、消费幂等及敏感日志门禁通过 |
 | `B2-05` | P0 | `DONE` | 在线特征与降级 | Redisson 特征 Adapter、总超时预算、环境级 fail policy、降级响应与事实字段、[技术设计](technical-design/26-online-features-and-degradation.md)、[验收记录](verification/B2-05-online-features.md) | 2026-08-18 Reactor 52/52；Redis 热特征及三种降级策略、MySQL/Kafka 事实链和敏感日志门禁通过 |
-| `B2-06` | P0 | `PLANNED` | B2 主链验收 | 幂等并发、Scope 隔离、事实链、故障降级、P95 基准记录 | 同步 Decision API 重放返回原决策，事实可追踪且基准容量内 P95 不超过 200ms |
+| `B2-06` | P0 | `DONE` | B2 主链验收 | 幂等并发、Scope 隔离、事实链、故障降级、P95 基准记录及 [验收记录](verification/B2-06-mainline-acceptance.md) | 2026-08-18 完成 16 并发幂等、Scope 隔离、事实链和故障降级验收；100 请求本地 P95 为 2.440ms |
 | `B5-01` | P1 | `IN_PROGRESS` | 试用入驻基础 Scope | 原子创建 PENDING 租户/默认工作空间/应用/环境，IN_PROGRESS 入驻任务、OpenAPI 1.6、幂等迁移、开发指南、调用示例和 5 个专项测试 | 代码与 Reactor 40/40 测试已通过；待执行 MySQL 8.4 迁移及真实 HTTP 入驻/重复请求验收，身份/权益/凭证另行续接后转 `DONE` |
+| `B5-02` | P1 | `IN_PROGRESS` | 试用入驻完成闭环 | 管理员与 Owner 角色、试用订阅、权益快照、一次性凭证、租户 TRIAL、任务 DONE、OpenAPI 1.7、初始化 SQL 与单测 | 代码和文档已落地；待执行模块测试、MySQL 8.4 迁移、真实 HTTP 成功/重放/回滚验收后转 `DONE` |
+| `B5-03` | P1 | `PLANNED` | 生产上线编排 | `PRODUCTION_ONLINE` 任务、审批、Temporal Saga、资源路由、规则首发与补偿 | 跨进程步骤可恢复、可补偿；全部 ACK 后才允许生产流量 |
+| `B6-01` | P1 | `DONE` | 前端数据访问基线 | TanStack Query、Scope Query Key、请求取消、缓存失效、发布轮询、路由与 vendor 拆包及 [验收记录](verification/B6-01-frontend-query-baseline.md) | 生产构建与 ESLint 已通过，缓存严格按四级 Scope 隔离 |
+| `B6-02` | P1 | `IN_PROGRESS` | OpenAPI 前端类型收口 | `openapi-typescript` 生成 Control API 类型，策略/规则/发布主链 DTO 替换 | 生成链路已接入；待补契约漂移门禁并执行构建与 ESLint 验收 |
 
 ### 0.6 计划维护规则
 

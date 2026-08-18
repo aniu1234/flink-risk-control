@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RiskFlow HTTP APIs
-  version: 1.6.0
+  version: 1.7.0
   description: Implemented tenant onboarding base scope, identity session, synchronous decision, strategy and release APIs.
 servers:
   - url: /api
@@ -115,6 +115,31 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TenantOnboardingView'}
+        '409': {$ref: '#/components/responses/ErrorResponse'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/tenant-onboardings/{taskId}/complete:
+    post:
+      tags: [Tenant Onboarding]
+      operationId: completeTrialTenantOnboarding
+      summary: Complete trial identity, entitlement and credential provisioning atomically
+      description: The credential secret is returned once. Replays and concurrent completion attempts return 409.
+      parameters:
+        - {name: taskId, in: path, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/OperatorId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompleteTrialOnboardingRequest'}
+      responses:
+        '200':
+          description: Trial tenant activated; clientSecret is visible only in this response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompleteTrialOnboardingView'}
         '409': {$ref: '#/components/responses/ErrorResponse'}
         default: {$ref: '#/components/responses/ErrorResponse'}
 
@@ -590,6 +615,52 @@ components:
         workspace: {$ref: '#/components/schemas/WorkspaceView'}
         application: {$ref: '#/components/schemas/ApplicationView'}
         environments: {type: array, items: {$ref: '#/components/schemas/EnvironmentView'}}
+    CompleteTrialOnboardingRequest:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, appId, environmentId, adminEmail]
+      properties:
+        workspaceId: {type: string}
+        appId: {type: string}
+        environmentId: {type: string}
+        adminEmail: {type: string, format: email, maxLength: 128}
+        adminName: {type: string, maxLength: 128}
+        planCode: {type: string, default: trial}
+        planVersion: {type: string, default: v1}
+        credentialName: {type: string, default: trial-default}
+        credentialScopes:
+          type: array
+          uniqueItems: true
+          default: [decision:write, event:write]
+          items: {type: string}
+    CompleteTrialOnboardingView:
+      type: object
+      additionalProperties: false
+      required: [onboardingTaskId, status, tenantId, tenantStatus, administrator, ownerRole, entitlement, credential]
+      properties:
+        onboardingTaskId: {type: string}
+        status: {type: string, const: DONE}
+        tenantId: {type: string}
+        tenantStatus: {type: string, const: TRIAL}
+        administrator: {type: object}
+        ownerRole: {type: object}
+        entitlement: {$ref: '#/components/schemas/TrialEntitlementView'}
+        credential: {$ref: '#/components/schemas/CredentialSecretView'}
+    TrialEntitlementView:
+      type: object
+      additionalProperties: false
+      required: [subscriptionId, entitlementSnapshotId, tenantId, planCode, planVersion, status, effectiveFrom, effectiveTo]
+      properties:
+        subscriptionId: {type: string}
+        entitlementSnapshotId: {type: string}
+        tenantId: {type: string}
+        planCode: {type: string}
+        planVersion: {type: string}
+        status: {type: string, const: TRIAL}
+        decisionQuota: {type: [integer, 'null'], format: int64}
+        eventQuota: {type: [integer, 'null'], format: int64}
+        effectiveFrom: {type: string, format: date-time}
+        effectiveTo: {type: string, format: date-time}
     TenantView:
       type: object
       additionalProperties: false

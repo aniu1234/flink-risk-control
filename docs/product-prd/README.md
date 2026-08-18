@@ -72,3 +72,5 @@
 ## 研发执行入口
 
 产品范围、技术迁移、阶段里程碑和上线门禁统一参见 [V1.0 开发计划](../DEVELOPMENT_PLAN.md)。
+
+试用入驻从基础 Scope 到可用租户的产品闭环参见 [试用入驻完成闭环](13-trial-onboarding-completion.md)。

@@ -16,6 +16,7 @@ riskflow:
   idempotency:
     redis-host: ${REDIS_HOST:localhost}
     redis-port: ${REDIS_PORT:6379}
+    redis-password: ${REDIS_PASSWORD:}
     redis-database: ${RISKFLOW_ONLINE_REDIS_DATABASE:1}
     redis-timeout-ms: ${RISKFLOW_ONLINE_REDIS_TIMEOUT_MS:1000}
     result-ttl-seconds: ${RISKFLOW_DECISION_IDEMPOTENCY_TTL_SECONDS:86400}

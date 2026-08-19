@@ -11,8 +11,9 @@ public class ControlQuotaRedisConfiguration {
     public RedisClient controlQuotaRedisClient(
             @Value("${spring.redis.host:localhost}") String host,
             @Value("${spring.redis.port:6379}") int port,
+            @Value("${spring.redis.password:}") String password,
             @Value("${riskflow.quota.redis-database:2}") int database,
             @Value("${riskflow.quota.redis-timeout-ms:1000}") int timeoutMillis) {
-        return new RedisClient(host, port, database, timeoutMillis);
+        return new RedisClient(host, port, password, database, timeoutMillis);
     }
 }

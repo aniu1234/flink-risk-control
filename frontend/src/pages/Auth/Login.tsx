@@ -54,7 +54,7 @@ export default function LoginPage() {
             identityProvider: import.meta.env.VITE_RISKFLOW_IDENTITY_PROVIDER || 'oidc',
             providerSubject: import.meta.env.VITE_RISKFLOW_PROVIDER_SUBJECT || '',
             identityAssertion: import.meta.env.VITE_RISKFLOW_IDENTITY_ASSERTION || '',
-            sessionPurpose: 'CONSOLE',
+            sessionPurpose: 'WEB',
             expiresInSeconds: 900,
           }}>
           <div className="auth-grid">

@@ -7,6 +7,7 @@ import org.redisson.api.RLock;
 import org.redisson.api.RScript;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
+import org.redisson.config.SingleServerConfig;
 import org.redisson.client.codec.StringCodec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,12 +30,18 @@ public class RedisClient implements Serializable {
     private transient RedissonClient redisson;
     private final String host;
     private final int port;
+    private final String password;
     private final int database;
     private final int timeout;
 
     public RedisClient(String host, int port, int database, int timeout) {
+        this(host, port, null, database, timeout);
+    }
+
+    public RedisClient(String host, int port, String password, int database, int timeout) {
         this.host = host;
         this.port = port;
+        this.password = password;
         this.database = database;
         this.timeout = timeout;
         initClient();
@@ -42,11 +49,14 @@ public class RedisClient implements Serializable {
 
     private void initClient() {
         Config config = new Config();
-        config.useSingleServer()
+        SingleServerConfig server = config.useSingleServer()
                 .setAddress("redis://" + host + ":" + port)
                 .setDatabase(database)
                 .setConnectTimeout(timeout)
                 .setTimeout(timeout);
+        if (password != null && !password.isBlank()) {
+            server.setPassword(password);
+        }
         this.redisson = Redisson.create(config);
         logger.info("Redisson SDK client initialized: {}:{}, database={}", host, port, database);
     }

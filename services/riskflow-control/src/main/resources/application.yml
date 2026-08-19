@@ -14,8 +14,8 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:default}
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:riskflow_saas}?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_PASSWORD:root123123}
+    username: ${MYSQL_USER:riskflow}
+    password: ${MYSQL_PASSWORD:riskflow}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
@@ -23,15 +23,15 @@ spring:
   redis:
     host: ${REDIS_HOST:localhost}
     port: ${REDIS_PORT:6379}
-    password: ${REDIS_PASSWORD:}
+    password: ${REDIS_PASSWORD:riskflow}
     database: ${REDIS_DATABASE:0}
     timeout: 2000ms
 
 riskflow:
   security:
     # Required outside local development. Never commit a production secret.
-    jwt-secret: ${RISKFLOW_JWT_SECRET:}
-    internal-service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
+    jwt-secret: ${RISKFLOW_JWT_SECRET:dX8mN3vP9qL2wR7yF5jH4tK1sB6cZ0eA3gW9nM7xQ2vY5pL8}
+    internal-service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:7H9kL2mX5nQ8vR3yW6bF1cG4pS0tZ9eA2}
   outbox:
     dispatcher:
       enabled: ${RISKFLOW_OUTBOX_DISPATCHER_ENABLED:false}

@@ -15,12 +15,14 @@ export interface SessionView {
   environment: string;
 }
 
+export type SessionPurpose = 'WEB' | 'ADMIN_API' | 'SUPPORT_TOOL' | 'EMERGENCY_TOOL';
+
 export interface SessionRequest {
   memberId: string;
   workspaceId: string;
   appId: string;
   environment: string;
-  sessionPurpose: string;
+  sessionPurpose: SessionPurpose;
   expiresInSeconds: number;
   identityProvider: string;
   providerSubject: string;

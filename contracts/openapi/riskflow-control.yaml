@@ -1560,7 +1560,7 @@ components:
         workspaceId: {type: string, minLength: 1}
         appId: {type: string, minLength: 1}
         environment: {type: string, minLength: 1}
-        sessionPurpose: {type: [string, 'null']}
+        sessionPurpose: {type: [string, 'null'], enum: [WEB, ADMIN_API, SUPPORT_TOOL, EMERGENCY_TOOL, null]}
         expiresInSeconds: {type: [integer, 'null'], format: int64, minimum: 60, maximum: 86400}
         identityProvider: {type: string, minLength: 1}
         providerSubject: {type: string, minLength: 1}

@@ -116,10 +116,10 @@ function ConsoleFrame() {
       <Header className="console-header">
         <Button className="mobile-menu-trigger" type="text" icon={<MenuOutlined />} onClick={() => setMobileOpen(true)} />
         <div className="scope-pill">
-          <i className="scope-state ready" /><div><small>TRUSTED SCOPE</small>
+          <i className="scope-state ready" /><div><small>当前可信作用域</small>
           <Cascader options={options} value={scopeValue} allowClear={false}
             onChange={(value) => void changeScope(value as (string | number)[])}
-            displayRender={(labels) => labels.join(' / ')} /></div><Tag color="green">BOUND</Tag>
+            displayRender={(labels) => labels.join(' / ')} /></div><Tag color="green">已绑定</Tag>
         </div>
         <Button className="command-trigger" icon={<SearchOutlined />} onClick={() => setCommandOpen(true)}><span>搜索模块</span><kbd>⌘ K</kbd></Button>
         <Dropdown menu={{ items: [

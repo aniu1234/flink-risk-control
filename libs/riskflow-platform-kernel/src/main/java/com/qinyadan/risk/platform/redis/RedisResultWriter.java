@@ -13,20 +13,26 @@ public class RedisResultWriter {
 
     private final String redisHost;
     private final int redisPort;
+    private final String redisPassword;
     private final int redisDatabase;
     private final int timeout;
 
     private transient RedisClient redisClient;
 
     public RedisResultWriter(String redisHost, int redisPort, int redisDatabase, int timeout) {
+        this(redisHost, redisPort, null, redisDatabase, timeout);
+    }
+
+    public RedisResultWriter(String redisHost, int redisPort, String redisPassword, int redisDatabase, int timeout) {
         this.redisHost = redisHost;
         this.redisPort = redisPort;
+        this.redisPassword = redisPassword;
         this.redisDatabase = redisDatabase;
         this.timeout = timeout;
     }
 
     public void open() {
-        redisClient = new RedisClient(redisHost, redisPort, redisDatabase, timeout);
+        redisClient = new RedisClient(redisHost, redisPort, redisPassword, redisDatabase, timeout);
         logger.info("Redis writer opened");
     }
 

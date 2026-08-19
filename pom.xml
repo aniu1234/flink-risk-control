@@ -33,6 +33,7 @@
         <lombok.version>1.18.46</lombok.version>
         <temporal.version>1.37.0</temporal.version>
         <clickhouse.jdbc.version>0.9.8</clickhouse.jdbc.version>
+        <protobuf.version>3.25.8</protobuf.version>
         <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
         <fastjson.version>2.0.43</fastjson.version>
         <gson.version>2.10.1</gson.version>
@@ -110,6 +111,18 @@
                 <groupId>io.temporal</groupId>
                 <artifactId>temporal-testing</artifactId>
                 <version>${temporal.version}</version>
+            </dependency>
+
+            <!-- Keep generated clients and runtime reflection APIs on one compatible Protobuf line. -->
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>${protobuf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java-util</artifactId>
+                <version>${protobuf.version}</version>
             </dependency>
 
             <!-- JWT/JWS -->

@@ -1272,7 +1272,8 @@ export interface components {
             workspaceId: string;
             appId: string;
             environment: string;
-            sessionPurpose?: string | null;
+            /** @enum {string|null} */
+            sessionPurpose?: "WEB" | "ADMIN_API" | "SUPPORT_TOOL" | "EMERGENCY_TOOL" | null;
             /** Format: int64 */
             expiresInSeconds?: number | null;
             identityProvider: string;

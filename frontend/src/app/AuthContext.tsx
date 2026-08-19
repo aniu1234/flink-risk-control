@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         workspaceId: target.workspaceId,
         appId: target.appId,
         environment: target.environmentId,
-        sessionPurpose: 'CONSOLE',
+        sessionPurpose: 'WEB',
         expiresInSeconds: 900,
         identityProvider: identity.identityProvider,
         providerSubject: identity.providerSubject,

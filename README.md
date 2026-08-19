@@ -1,439 +1,277 @@
-# Flink 规则引擎风控系统
+# RiskFlow 实时风控 SaaS 平台
 
 <p align="center">
-  <a href="https://flink.apache.org/"><img src="https://img.shields.io/badge/Apache%20Flink-2.2.1-E6526C?logo=apacheflink" alt="Flink 2.2.1"></a>
-  <a href="https://spring.io/"><img src="https://img.shields.io/badge/Spring%20Boot-3.2.0-6DB33F?logo=springboot" alt="Spring Boot 3.2.0"></a>
+  <a href="https://flink.apache.org/"><img src="https://img.shields.io/badge/Apache%20Flink-2.2.1-E6526C?logo=apacheflink" alt="Apache Flink 2.2.1"></a>
+  <a href="https://spring.io/projects/spring-boot"><img src="https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot" alt="Spring Boot 3.2"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18.3-61DAFB?logo=react" alt="React 18.3"></a>
-  <a href="https://kafka.apache.org/"><img src="https://img.shields.io/badge/Apache%20Kafka-4.1-231F20?logo=apachekafka" alt="Kafka 4.1"></a>
-  <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-8.8-DC382D?logo=redis" alt="Redis 8.8"></a>
-  <a href="https://www.mysql.com/"><img src="https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql" alt="MySQL 8.0"></a>
-  <br>
+  <a href="https://kafka.apache.org/"><img src="https://img.shields.io/badge/Kafka-KRaft-231F20?logo=apachekafka" alt="Kafka KRaft"></a>
+  <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-Redisson-DC382D?logo=redis" alt="Redis with Redisson"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
-> 基于 Apache Flink 2.2.1 + CEP 的实时风控系统，支持动态规则配置、多场景事件检测、实时风险结果输出。
+RiskFlow 是面向多租户业务的实时风险决策平台。它将事件接入、同步决策、Flink 流式判定、规则发布、风险运营、配额计量和租户生命周期拆分为独立运行边界，并使用版本化契约连接控制面与数据面。
 
-> 项目文档统一从 [docs/README.md](docs/README.md) 进入；`DEVELOPMENT_PLAN.md` 是任务状态唯一执行看板，`technical-design/20-24` 记录已实现链路，`ARCHITECTURE.md` 保留 Flink 兼容运行时说明。
+当前仓库处于 V1.0 持续开发阶段，不是单体 Demo。所有实现状态以 [研发执行计划](docs/DEVELOPMENT_PLAN.md) 为唯一看板，产品和目标架构分别以 [产品 PRD](docs/product-prd/README.md) 与 [技术方案](docs/technical-design/README.md) 为准。
 
-## 项目简介
+## 平台能力
 
-这是一个面向电商/金融场景的**实时风控引擎**，通过 Flink CEP（复杂事件处理）对用户行为流进行毫秒级异常检测，结合 Aviator 动态规则引擎实现风险判定，并将结果实时推送到 Redis / MySQL / Kafka 多路下游，为业务系统提供拦截、告警、审核等决策能力。
+| 领域 | 当前能力 | 状态 |
+|---|---|---|
+| 身份与租户 | 可信身份交换、Access/Refresh Token、四级 Scope、RBAC、服务端菜单、MFA、账户恢复 | `implemented` |
+| 租户管理 | 试用入驻、生产上线编排、租户暂停/恢复/注销 Saga、资源路由 | `implemented / in progress` |
+| 事件与决策 | 可信事件信封、幂等接入、在线特征、超时降级、同步 Decision API | `implemented` |
+| 规则与发布 | Aviator 规则内核、不可变运行快照、PREPARE/ACTIVATE、组件 ACK | `implemented / in progress` |
+| 流式计算 | Kafka Source、Flink CEP、租户 Key、广播规则、事实输出 | `implemented / in progress` |
+| 事实与计量 | DecisionFact、Outbox/Inbox、用量账本、权益与 Redis 配额 | `implemented / in progress` |
+| 风险运营 | 决策检索、命中解释、人工反馈、业务处置、案件状态机、标签和控制台工作台 | `in progress` |
+| 分析与可靠输出 | ClickHouse 投影、租户汇总 API；Webhook、通知、DLQ 管理界面 | `partial / planned` |
+| 交付运维 | Docker Compose、Kafka 初始化、Helm Chart、数据库迁移和回滚说明 | `implemented / in progress` |
 
-### 核心能力
-
-- **实时事件接入** — Kafka 三路 Topic 分别接收登录、下单、活动事件，通过 Flink 2.x 新版 `KafkaSource` API 消费，支持 Watermark 容错与事件时间语义
-- **CEP 模式匹配** — 内置 6 类风控 Pattern，涵盖登录失败风暴、异地登录、频繁下单、快速下单、活动刷量、重复领券等场景，支持宽松连续匹配与时间窗口控制
-- **动态规则引擎** — 基于 Aviator 表达式引擎，规则存储在 MySQL 中通过 BroadcastStream 每 30 秒拉取一次广播到所有 Task 实例，无需重启作业即可热更新规则
-- **多路结果输出** — 风险判定结果同时写入 Redis（实时缓存，TTL 1 小时）、MySQL（持久化审计）、Kafka（下游消费），适配不同延迟要求的业务场景
-- **可视化管理后台** — Spring Boot 3.2 + React 18 + Ant Design 5.x 构建的前后端分离管理界面，支持规则增删改查、风险记录查询、数据看板概览
-
-### 技术亮点
-
-| 特性 | 实现方式 |
-|------|----------|
-| 流处理引擎 | Apache Flink 2.2.1（最新稳定版），EventTime + Watermark 语义 |
-| 事件匹配 | Flink CEP `Pattern` API，`followedBy` 宽松连续 + `within` 时间窗口 |
-| 规则热更新 | `BroadcastState` + `RuleSourceFunction` 定时拉取，不停机更新规则 |
-| 表达式引擎 | Aviator 5.4.3，编译缓存 + 注册校验，支持正则匹配、字符串函数等 |
-| 消息队列 | Kafka 4.1.x KRaft 模式（无 Zookeeper），cp-kafka:8.1.4 |
-| 缓存 | Redis 8.8，Jedis 5.2.0 客户端 |
-| 高可用 | Flink Checkpoint 保障 Exactly-Once 语义，Kafka offset 自动提交 |
-
-### 适用场景
-
-- 电商营销风控：薅羊毛检测、刷单拦截、优惠券滥用
-- 账户安全：暴力破解登录、异地登录告警、撞库检测
-- 支付风控：高频大额下单、异常支付渠道、极速交易拦截
-
----
-
-## 目录
-
-- [项目简介](#项目简介)
-- [项目文档](docs/README.md)
-- [系统架构](#系统架构)
-- [模块结构](#模块结构)
-- [系统截图](#系统截图)
-- [技术栈](#技术栈)
-- [快速启动](#快速启动)
-- [CEP 风控场景](#cep-风控场景)
-- [规则引擎](#规则引擎)
-- [REST API](#rest-api)
-- [数据库表](#数据库表)
-- [Kafka Topic 格式](#kafka-topic-格式)
-- [脚本工具](#脚本工具)
-- [日志配置](#日志配置)
-- [许可证](#许可证)
-- [关于作者](#关于作者)
-
----
+`implemented` 只表示代码和对应交付物已经存在；是否通过当前迭代验收，必须查看 [任务级验收记录](docs/verification/) 和开发计划状态。
 
 ## 系统架构
 
+```mermaid
+flowchart LR
+    Client[业务系统 / SDK] --> Control[RiskFlow Control]
+    Client --> Online[RiskFlow Online]
+    Console[React Console] --> Control
+
+    Control --> MySQL[(MySQL 8)]
+    Control --> Redis[(Redis / Redisson)]
+    Control --> Temporal[Temporal]
+    Control --> Outbox[Transactional Outbox]
+
+    Online --> Redis
+    Online --> Kernel[Decision Kernel]
+    Online --> Kafka[(Kafka KRaft)]
+
+    Outbox --> Kafka
+    Kafka --> Distributor[Config Distributor]
+    Kafka --> Flink[Flink Job / CEP]
+    Kafka --> Worker[Async Worker]
+    Kafka --> Analytics[Analytics]
+
+    Distributor --> Online
+    Distributor --> Flink
+    Flink --> Kafka
+    Worker --> MySQL
+    Analytics --> ClickHouse[(ClickHouse)]
+    Temporal --> Worker
 ```
-Kafka Topics                    Flink 流处理引擎                     输出
-┌──────────────┐    ┌───────────────────────────────────┐    ┌──────────────┐
-│ login-events │───▶│ KafkaSource → keyBy(userId)       │───▶│ Redis (实时) │
-│ order-events │    │     ↓                               │    │ MySQL (持久) │
-│ activity-     │    │ CEP Pattern 匹配 (5s 窗口)         │    │ Kafka (下游) │
-│   events      │    │     ↓                               │    └──────────────┘
-└──────────────┘    │ BroadcastStream ← MySQL 规则拉取   │
-                    │     ↓                               │
-                    │ RuleEvaluationFunction (Aviator)    │
-                    │     ↓                               │
-                    │ RiskResult → Redis/MySQL/Kafka     │
-                    └───────────────────────────────────┘
+
+### 核心链路
+
+1. **在线决策**：应用凭证解析可信 Scope，Redisson 提供请求幂等和热特征，Decision Kernel 执行无状态规则并发布 `DecisionFact`。
+2. **事件与流式判定**：Control 校验版本化事件信封并通过 Outbox 投递 Kafka，Flink 按租户主体 Key 执行 CEP 与规则计算。
+3. **规则发布**：Control 创建不可变快照，Config Distributor 使用 `PREPARE -> ACTIVATE` 协议分发，Online 与 Flink 回传组件 ACK。
+4. **事实和运营**：Worker 使用 Inbox 去重后写入决策事实、命中和用量；风险运营模块在不可变事实之上维护反馈、处置和案件状态。
+5. **租户生命周期**：Control 发起 Temporal Saga，Worker 执行资源动作；失败步骤保留状态并按逆序补偿。
+
+## 技术基线
+
+| 层级 | 当前选型 |
+|---|---|
+| Java 运行时 | Java 17 |
+| 控制面 | Spring Boot 3.2、MyBatis Plus、MySQL Connector/J |
+| 流处理 | Apache Flink 2.2.1、Flink CEP、Flink Kafka Connector |
+| 规则执行 | Aviator 5.4.3，无状态 Decision Kernel |
+| 消息与缓存 | Kafka KRaft、Kafka SDK、Redis、Redisson 4.4 |
+| 工作流 | Temporal Java SDK 1.37 |
+| 分析存储 | ClickHouse、ClickHouse JDBC 0.9.8 |
+| 前端 | React 18.3、TypeScript 5.5、Vite 8、Ant Design 5、TanStack Query 5 |
+| 契约 | OpenAPI 3.1、AsyncAPI 3.0、JSON Schema、Java Contracts |
+| 部署 | Docker Compose、Helm、Kubernetes Gateway API |
+
+目标演进基线是控制面 Java 25 + Spring Boot 4.1、数据面 Flink 2.3。该升级仍属于 `planned`，必须先完成兼容性 PoC 和回滚方案，当前代码默认使用 Java 17。
+
+## 仓库结构
+
+```text
+flink-risk-control/
+├── contracts/                         OpenAPI、AsyncAPI、JSON Schema 和跨模块 Java 契约
+├── db/                                MySQL Schema、初始化、迁移、回滚、fixture 和验收记录
+├── docs/                              产品、技术、计划、指南和任务验收文档
+├── frontend/                          React 前端工作区
+│   └── apps/platform-console/         独立平台租户管理控制台
+├── infra/                             Docker、Kafka、ClickHouse 和 Helm 编排
+├── libs/
+│   ├── riskflow-decision-kernel/       无状态规则编译与执行内核
+│   └── riskflow-platform-kernel/       ID、TenantContext、Redis 等平台能力
+├── scripts/                           基础设施与交付脚本
+├── services/
+│   ├── riskflow-control/               SaaS 控制面模块化单体
+│   ├── riskflow-config-distributor/    运行快照分发与 ACK 协调
+│   ├── riskflow-online/                低延迟同步决策服务
+│   ├── riskflow-worker/                事实、计量、工作流和异步任务
+│   └── riskflow-analytics/             ClickHouse 投影与查询服务
+└── streaming/
+    ├── riskflow-streaming-common/      流式共享类型和工具
+    └── riskflow-flink-job/             Kafka、CEP、状态、定时器和 Sink 作业
 ```
 
-**核心流程**：Kafka 接收事件 → 按 `userId` 分组 → CEP 模式匹配（5s 窗口）→ Aviator 规则评估 → 多 Sink 输出（Redis/MySQL/Kafka）。
+依赖方向与代码规范由 [AGENTS.md](AGENTS.md) 约束。Control、Online 和 Flink 必须独立部署，业务域不得直接创建中间件客户端，跨模块对象必须进入 `contracts`。
 
----
+## 快速开始
 
-## 模块结构
+### 1. 环境要求
 
-| 模块 | 说明 | Java | 打包 |
-|------|------|------|------|
-| `contracts` | 跨模块事件、风险结果和版本化数据契约 | 17 | jar |
-| `libs/riskflow-decision-kernel` | 无状态规则编译、执行和风险动作解析 | 17 | jar |
-| `libs/riskflow-platform-kernel` | Redis 等平台基础适配 | 17 | jar |
-| `streaming/riskflow-flink-job` | Flink 作业：Kafka Source → CEP → 规则评估 → 风险事实 | 17 | jar (shade) |
-| `services/riskflow-control` | 控制面模块化单体：规则、发布、风险和管理 API | 17 | jar |
-| `frontend` | React 管理界面：规则管理、风险记录、数据看板 | - | static |
+- JDK 17
+- Maven 3.8+
+- Node.js 20+ 与 npm
+- Docker 与 Docker Compose
 
----
-
-## 系统截图
-
-### 系统概览
-
-<img src="docs/capture/img.png" width="800" alt="系统概览">
-
-### 规则管理
-
-<img src="docs/capture/img_1.png" width="800" alt="规则管理">
-
-### 风险记录
-
-<img src="docs/capture/img_2.png" width="800" alt="风险记录">
-
-### 数据看板
-
-<img src="docs/capture/img_3.png" width="800" alt="数据看板">
-
-### FLINk job 运行图
-<img src="docs/capture/img_4.png" width="800" alt="FLINK">
----
-
-## 技术栈
-
-| 层级 | 技术 | 版本 |
-|------|------|------|
-| 流处理 | Apache Flink | 2.2.1 |
-| CEP | Flink CEP | 2.2.1 |
-| 规则引擎 | Aviator | 5.4.3 |
-| 消息队列 | Kafka (KRaft 模式) | cp-kafka:8.1.4 |
-| 缓存 | Redis | 7-alpine / 8.8 |
-| 数据库 | MySQL | 8.0 |
-| Web 后端 | Spring Boot | 3.2.0 |
-| ORM | MyBatis Plus | 3.5.5 |
-| 前端 | React + Ant Design | 18.3 / 5.22 |
-| 构建 | Maven + Vite | 3.8+ / 8.0 |
-
----
-
-## 快速启动
-
-### 1. 启动 Docker 依赖组件
+### 2. 启动本地依赖
 
 ```bash
-# 方式一：docker-compose
-docker compose -f docs/docker/docker-compose.yml up -d
-
-# 方式二：shell 脚本（自动创建 Topics 和初始化数据库）
-./docs/scripts/docker-start.sh start
+docker compose \
+  --env-file infra/docker/.env.example \
+  -f infra/docker/compose.yaml \
+  up -d
 ```
 
-Docker 组件：
-
-| 服务 | 端口 | 说明 |
-|------|------|------|
-| MySQL | 3306 | 密码 `root123`，数据库 `flink_risk` |
-| Redis | 6379 | 密码 `redis123` |
-| Kafka | 9092 | KRaft 模式，Docker 内部 `kafka:29092` |
-| Kafka UI | 9090 | http://localhost:9090 |
-| Adminer | 8082 | http://localhost:8082 |
-
-### 2. 启动 Web 管理后端
+Compose 提供 MySQL、Redis、Kafka KRaft、ClickHouse、Kafka UI 和 Adminer，并将 `db/init/` 挂载为空库初始化入口。Kafka Topic 可单独幂等初始化：
 
 ```bash
-cd services/riskflow-control
-mvn spring-boot:run
-# 访问 http://localhost:8080
+bash infra/kafka/init-topics.sh
 ```
 
-### 3. 启动前端
+也可以运行隔离基础设施 Smoke。该脚本默认在验证完成后清理容器与卷：
+
+```bash
+bash scripts/infra-smoke.sh
+```
+
+### 3. 构建后端
+
+```bash
+mvn test
+```
+
+只构建控制面及其依赖：
+
+```bash
+mvn -pl services/riskflow-control -am package
+```
+
+启动控制面前，先安装聚合依赖，再从模块运行 Spring Boot：
+
+```bash
+mvn -DskipTests install
+mvn -f services/riskflow-control/pom.xml spring-boot:run
+```
+
+Online、Worker、Config Distributor 和 Analytics 使用相同方式从各自 `pom.xml` 启动。服务所需数据库、Redis、Kafka、Temporal 和密钥配置以模块 `application.yml` 及环境变量为准。
+
+### 4. 启动前端
 
 ```bash
 cd frontend
 npm install
+npm run generate:api
 npm run dev
-# 访问 http://localhost:3000
 ```
 
-### 4. 启动 Flink Job
+租户控制台默认运行在 `http://localhost:3000`。平台租户中心独立运行：
 
 ```bash
-# 编译打包
-cd streaming/riskflow-flink-job
-mvn package -DskipTests
-
-# 本地运行（IDEA 调试或命令行）
-java -cp target/classes:$(mvn dependency:build-classpath -Dmdep.outputFile=/dev/stdout) \
-     com.qinyadan.risk.RiskControlApplication
+cd frontend
+npm run dev:platform
 ```
 
-### 5. 发送模拟数据
+平台租户中心默认运行在 `http://localhost:3100`，只调用 `/api/v1/platform/**` 管理接口。
+
+前端 DTO 由 OpenAPI 生成，禁止手工复制服务端契约。完整前端交付门禁：
 
 ```bash
-# 单场景测试
-./docs/scripts/event-simulator.sh login_failure user_001    # 登录失败3次
-./docs/scripts/event-simulator.sh order_frequent user_002   # 频繁下单3次
-./docs/scripts/event-simulator.sh activity_frequent user_003 # 频繁参与活动4次
-
-# 全部场景
-./docs/scripts/event-simulator.sh all user_001
-
-# 压力测试
-./docs/scripts/event-simulator.sh stress
+npm run check
 ```
 
----
-
-## CEP 风控场景
-
-| 场景 | Pattern 条件 | 时间窗口 | 触发规则 |
-|------|-------------|---------|---------|
-| 登录失败风暴 | 连续 3 次 `success=false` | 5s | `failCount >= 3` → HIGH/BLOCK |
-| 异地登录 | 连续 2 次 `success=true` | 5s | `patternType == "LOCATION_CHANGE"` → MEDIUM/VERIFY |
-| 频繁下单 | 连续 3 次下单 | 5s | `patternType == "ORDER_FREQUENT"` → HIGH/BLOCK |
-| 快速下单 | 连续 2 次下单 | 5s | `patternType == "ORDER_RAPID"` → CRITICAL/BLOCK |
-| 频繁参与活动 | 连续 4 次 `actionType="PARTICIPATE"` | 5s | `participationCount >= 4` → MEDIUM/WARN |
-| 重复领券 | 连续 3 次 `actionType="CLAIM_COUPON"` | 5s | `patternType == "COUPON_REPEAT"` → HIGH/BLOCK |
-
----
-
-## 规则引擎
-
-规则存储在 MySQL `rule_config` 表，Flink Job 通过 `RuleSourceFunction` 每 30 秒拉取一次，通过 BroadcastStream 广播到所有并行实例。
-
-规则表达式使用 Aviator 语法，可访问 CEP 匹配后的上下文变量：
-
-| 变量 | 类型 | 来源 |
-|------|------|------|
-| `eventType` | String | 事件类型 LOGIN/ORDER/ACTIVITY |
-| `patternType` | String | CEP 模式类型 |
-| `userId` | String | 用户 ID |
-| `failCount` | int | 登录失败次数 |
-| `amount` | double | 订单金额 |
-| `orderCount` | int | 下单次数 |
-| `participationCount` | int | 活动参与次数 |
-| `actionType` | String | 活动行为类型 |
-| `channel` | String | 渠道 |
-| `success` | boolean | 登录是否成功 |
-
-预置 15 条规则，覆盖登录(4)、下单(5)、活动(4)、通用(2) 四个场景。
-
----
-
-## REST API
-
-### 规则管理
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/rules?page=1&pageSize=10` | 分页查询规则 |
-| GET | `/api/rules/{id}` | 查询单条规则 |
-| POST | `/api/rules` | 创建规则 |
-| PUT | `/api/rules/{id}` | 更新规则 |
-| DELETE | `/api/rules/{id}` | 删除规则 |
-
-### 风险记录
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/risk-results?page=1&pageSize=10` | 分页查询风险记录 |
-| GET | `/api/risk-results?userId=xxx` | 按用户查询 |
-
-### 统计接口
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/stats/overview` | 总览统计（规则数、风险事件数） |
-
----
-
-## 数据库表
-
-### rule_config（规则配置表）
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| id | BIGINT PK | 主键 |
-| name | VARCHAR(100) | 规则名称 |
-| expression | TEXT | Aviator 表达式 |
-| risk_level | VARCHAR(20) | LOW/MEDIUM/HIGH/CRITICAL |
-| action | VARCHAR(20) | ALLOW/VERIFY/BLOCK/REVIEW/WARN |
-| weight | INT | 规则权重 |
-| enabled | TINYINT(1) | 是否启用 |
-
-### risk_result（风险检测结果表）
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| id | BIGINT PK | 主键 |
-| user_id | VARCHAR(50) | 用户 ID |
-| event_id | VARCHAR(50) | 事件 ID |
-| event_type | VARCHAR(20) | LOGIN/ORDER/ACTIVITY |
-| risk_level | VARCHAR(20) | 风险等级 |
-| risk_score | INT | 风险分数 0-100 |
-| action | VARCHAR(20) | 执行动作 |
-| details | JSON | 详细信息 |
-
----
-
-## Kafka Topic 格式
-
-### login-events
-
-```json
-{
-  "userId": "user_001",
-  "eventId": "login_xxx",
-  "eventType": "LOGIN",
-  "timestamp": 1710000000000,
-  "ip": "192.168.1.1",
-  "deviceId": "dev_001",
-  "success": false,
-  "failureReason": "密码错误",
-  "location": "北京",
-  "browser": "Chrome"
-}
-```
-
-### order-events
-
-```json
-{
-  "userId": "user_001",
-  "eventId": "order_xxx",
-  "eventType": "ORDER",
-  "timestamp": 1710000000000,
-  "orderId": "ORD001",
-  "amount": 50000.00,
-  "productId": "SKU001",
-  "productName": "异常商品",
-  "quantity": 30,
-  "paymentMethod": "可疑支付",
-  "deliveryAddress": "异常地址",
-  "processTime": 0
-}
-```
-
-### activity-events
-
-```json
-{
-  "userId": "user_001",
-  "eventId": "act_xxx",
-  "eventType": "ACTIVITY",
-  "timestamp": 1710000000000,
-  "activityId": "ACT001",
-  "activityName": "双11大促",
-  "couponCode": "CPN001",
-  "couponValue": 50.00,
-  "actionType": "PARTICIPATE",
-  "participationCount": 5,
-  "channel": "app",
-  "source": "push"
-}
-```
-
----
-
-## 脚本工具
-
-### docker-start.sh
+### 5. 构建 Flink Job
 
 ```bash
-./docs/scripts/docker-start.sh start    # 启动所有组件
-./docs/scripts/docker-start.sh stop     # 停止并移除
-./docs/scripts/docker-start.sh restart  # 重启
-./docs/scripts/docker-start.sh status   # 查看状态
+mvn -pl streaming/riskflow-flink-job -am package
 ```
 
-### event-simulator.sh
+本地调试、集群提交和兼容运行时说明见 [Flink 架构说明](docs/ARCHITECTURE.md) 与 [部署说明](docs/DEPLOY.md)。
+
+## 数据库
+
+数据库唯一权威入口是 [`db/`](db/README.md)：
+
+| 路径 | 用途 |
+|---|---|
+| `db/schema/riskflow_saas_mysql8_full_schema.sql` | V1 SaaS 完整 MySQL 8 模型 |
+| `db/init/` | 仅用于空数据库顺序初始化 |
+| `db/migrations/` | 已有数据库增量升级 |
+| `db/rollback/` | 回滚脚本和说明 |
+| `db/fixtures/` | 显式导入的任务验收数据 |
+| `db/verification/` | 初始化、迁移和回滚演练记录 |
+
+已有数据库禁止重新执行 `db/init/`。Schema 变更必须同时提供正向迁移、回滚说明、数据兼容策略，并同步完整 Schema。
+
+## API 与事件契约
+
+| 契约 | 入口 |
+|---|---|
+| Control API | [`contracts/openapi/riskflow-control.yaml`](contracts/openapi/riskflow-control.yaml) |
+| Risk Operations API | [`contracts/openapi/riskflow-operations.yaml`](contracts/openapi/riskflow-operations.yaml) |
+| Entitlements API | [`contracts/openapi/riskflow-entitlements.yaml`](contracts/openapi/riskflow-entitlements.yaml) |
+| Internal API | [`contracts/openapi/riskflow-internal.yaml`](contracts/openapi/riskflow-internal.yaml) |
+| 事件契约 | [`contracts/asyncapi/`](contracts/asyncapi/) |
+| JSON Schema | [`contracts/json-schema/`](contracts/json-schema/) |
+
+所有请求、事件和事实必须携带 `tenantId`、`workspaceId`、`appId`、`environment`，以及 `eventId` 或 `decisionId`。HTTP 请求体中的 Scope 不作为可信来源，运行时 Scope 必须由身份会话或应用凭证解析。
+
+## 工程门禁
+
+后端聚合检查：
 
 ```bash
-./docs/scripts/event-simulator.sh login_failure user_001    # 登录失败场景
-./docs/scripts/event-simulator.sh order_frequent user_002   # 频繁下单场景
-./docs/scripts/event-simulator.sh activity_frequent user_003 # 频繁活动场景
-./docs/scripts/event-simulator.sh coupon_repeat user_004    # 重复领券场景
-./docs/scripts/event-simulator.sh all user_001              # 全部场景
-./docs/scripts/event-simulator.sh batch 10                  # 10 轮综合场景
-./docs/scripts/event-simulator.sh stress                    # 压力测试
-./docs/scripts/event-simulator.sh cleanup                   # 清理重建 Topics
+mvn test
 ```
 
----
+前端契约、Lint 和生产构建：
 
-## 日志配置
+```bash
+cd frontend
+npm run check
+```
 
-Job 使用 Log4j2，配置文件 `streaming/riskflow-flink-job/src/main/resources/log4j2.properties`：
+数据库与基础设施 Smoke：
 
-- 控制台 + 文件双输出
-- 文件路径：`logs/flink-risk-job.log`
-- 按天滚动，单文件 100MB，保留 30 天
-- 业务日志 `com.qinyadan.risk` 包 DEBUG 级别
-- Kafka/Flink 内部 WARN 级别
+```bash
+bash scripts/infra-smoke.sh
+```
 
-关键日志标记：`[SOURCE]` `[CEP]` `[EVAL]` `[RULE]` `[SINK-REDIS]` `[SINK-MYSQL]` `[SINK-KAFKA]`
+测试与交付要求：
 
----
+- 领域逻辑必须有单元测试，API 必须有契约覆盖。
+- 消费者必须覆盖重复、乱序、重试和 DLQ。
+- 租户查询和更新必须显式过滤 Scope。
+- 外部副作用必须具备超时、有界重试、幂等键和可观测日志。
+- 日志不得输出 Token、密钥、完整手机号或原始敏感 payload。
+- 提交信息遵循 `type(scope): action` 形式的 Conventional Commits。
 
-## 许可证
+## 文档导航
 
-本项目基于 [MIT License](LICENSE) 开源。
+| 文档 | 用途 |
+|---|---|
+| [文档总入口](docs/README.md) | 文档目录和维护规则 |
+| [产品 PRD](docs/product-prd/README.md) | 产品目标、角色、能力和验收口径 |
+| [技术方案](docs/technical-design/README.md) | 架构、领域、安全、发布、计量和演进方案 |
+| [研发执行计划](docs/DEVELOPMENT_PLAN.md) | 任务 ID、状态、交付物和验收标准 |
+| [控制台使用指南](docs/guides/console-operations.md) | 控制台模块、权限和操作说明 |
+| [开发者快速接入](docs/guides/developer-quickstart.md) | 入驻、凭证、事件和 Decision API 接入 |
+| [数据库说明](db/README.md) | 初始化、迁移、回滚和 fixture 约束 |
+| [基础设施说明](infra/README.md) | Compose、Kafka、ClickHouse 和 Helm |
 
-本项目使用了以下开源组件，感谢这些优秀的开源项目：
+## 当前开发重点
 
-| 组件 | 许可证 | 说明 |
-|------|--------|------|
-| [Apache Flink](https://flink.apache.org/) | Apache-2.0 | 流处理引擎 |
-| [Flink CEP](https://nightlies.apache.org/flink/flink-docs-stable/docs/libs/cep/) | Apache-2.0 | 复杂事件处理库 |
-| [Spring Boot](https://spring.io/projects/spring-boot) | Apache-2.0 | Web 后端框架 |
-| [React](https://react.dev/) | MIT | 前端 UI 框架 |
-| [Ant Design](https://ant.design/) | MIT | 前端组件库 |
-| [Apache Kafka](https://kafka.apache.org/) | Apache-2.0 | 消息队列 |
-| [Redis](https://redis.io/) | BSD-3-Clause | 缓存数据库 |
-| [MySQL](https://www.mysql.com/) | GPL-2.0 | 关系型数据库 |
-| [Aviator](https://github.com/killme2008/aviatorscript) | LGPL-3.0 | 规则表达式引擎 |
-| [MyBatis Plus](https://baomidou.com/) | Apache-2.0 | ORM 框架 |
-| [Jackson](https://github.com/FasterXML/jackson) | Apache-2.0 | JSON 序列化 |
-| [FastJSON2](https://github.com/alibaba/fastjson2) | Apache-2.0 | JSON 处理 |
-| [JUnit 5](https://junit.org/junit5/) | EPL-2.0 | 单元测试框架 |
-| [Log4j2](https://logging.apache.org/log4j/2.x/) | Apache-2.0 | 日志框架 |
+当前主任务为 `P0-OPS-B` 风险运营前端联调。静态 OpenAPI 生成、ESLint、TypeScript 和生产构建已经通过；真实 API、跨 Scope 缓存隔离和移动视口交互仍待验收。
 
----
+后续任务顺序和状态只在 [研发执行计划](docs/DEVELOPMENT_PLAN.md) 中维护，README 不复制完整任务清单，避免状态漂移。
 
-## 关于作者
+## License
 
-本项目由 [刘志敏](https://www.qinyadan.com/) 开发维护。
-
-- **公众号**：关注「刘志敏」公众号，获取大数据、实时计算、风控系统等领域的技术文章与实战分享。
-- **小程序**：搜索「刘志敏」小程序，随时随地浏览技术博客、项目案例与最新动态。
-
-欢迎访问官网 [https://www.qinyadan.com/](https://www.qinyadan.com/) 了解更多内容。
-
-> **开源不易，如果本项目对你有帮助，欢迎请我喝杯咖啡 ☕**
->
-> <img src="docs/paycode.jpg" width="240" alt="微信支付">
+本项目使用 [MIT License](LICENSE)。

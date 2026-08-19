@@ -19,22 +19,26 @@ public class InternalProductionOnboardingActivityController {
 
     @PostMapping("/steps/{stepCode}/execute")
     public ResponseEntity<ProductionOnboardingActivityResult> execute(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String assertion,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String assertion,
             @PathVariable String taskId,
             @PathVariable String stepCode,
             @RequestBody ProductionOnboardingCommand command) {
-        if (!assertionVerifier.isTrusted(assertion)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!assertionVerifier.isTrusted(assertion))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         requireTask(taskId, command);
         return ResponseEntity.ok(service.execute(command, stepCode));
     }
 
     @PostMapping("/steps/{stepCode}/compensate")
     public ResponseEntity<Void> compensate(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String assertion,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String assertion,
             @PathVariable String taskId,
             @PathVariable String stepCode,
             @RequestBody ProductionOnboardingCompensationRequest request) {
-        if (!assertionVerifier.isTrusted(assertion)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!assertionVerifier.isTrusted(assertion))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         requireTask(taskId, request == null ? null : request.command());
         service.compensate(request.command(), stepCode, request.reason());
         return ResponseEntity.noContent().build();
@@ -42,10 +46,12 @@ public class InternalProductionOnboardingActivityController {
 
     @PostMapping("/fail")
     public ResponseEntity<Void> fail(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String assertion,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String assertion,
             @PathVariable String taskId,
             @RequestBody ProductionOnboardingCompensationRequest request) {
-        if (!assertionVerifier.isTrusted(assertion)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!assertionVerifier.isTrusted(assertion))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         requireTask(taskId, request == null ? null : request.command());
         service.fail(request.command(), request.reason());
         return ResponseEntity.noContent().build();

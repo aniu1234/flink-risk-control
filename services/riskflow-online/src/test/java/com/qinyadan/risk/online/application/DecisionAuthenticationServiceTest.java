@@ -1,19 +1,27 @@
 package com.qinyadan.risk.online.application;
 
-import com.qinyadan.risk.contracts.credential.CredentialScope;
-import com.qinyadan.risk.contracts.decision.DecisionRequest;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.qinyadan.risk.contracts.credential.CredentialScope;
+import com.qinyadan.risk.contracts.decision.DecisionRequest;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
 class DecisionAuthenticationServiceTest {
-    private final CredentialScope trusted = new CredentialScope("credential-a", "tenant-a", "workspace-a",
-            "app-a", "environment-a", "API_KEY", List.of("decision.evaluate"), 100, 1000);
-    private final DecisionAuthenticationService service = new DecisionAuthenticationService(
-            (keyId, secret) -> trusted);
+    private final CredentialScope trusted =
+            new CredentialScope(
+                    "credential-a",
+                    "tenant-a",
+                    "workspace-a",
+                    "app-a",
+                    "environment-a",
+                    "API_KEY",
+                    List.of("decision.evaluate"),
+                    100,
+                    1000);
+    private final DecisionAuthenticationService service =
+            new DecisionAuthenticationService((keyId, secret) -> trusted);
 
     @Test
     void injectsTrustedScopeWhenBodyDoesNotDeclareScope() {
@@ -32,13 +40,15 @@ class DecisionAuthenticationServiceTest {
         DecisionRequest request = new DecisionRequest();
         request.setTenantId("tenant-b");
 
-        assertThrows(DecisionAccessDeniedException.class,
+        assertThrows(
+                DecisionAccessDeniedException.class,
                 () -> service.authenticate("RiskFlowKey rfk_key:secret-a", request));
     }
 
     @Test
     void rejectsMissingCredential() {
-        assertThrows(DecisionAuthenticationException.class,
+        assertThrows(
+                DecisionAuthenticationException.class,
                 () -> service.authenticate(null, new DecisionRequest()));
     }
 }

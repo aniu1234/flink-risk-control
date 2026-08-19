@@ -1,32 +1,27 @@
 package com.qinyadan.risk.streaming.cep;
 
-import com.qinyadan.risk.kernel.rule.RuleConfig;
 import com.qinyadan.risk.contracts.decision.RiskLevel;
-import org.apache.flink.streaming.api.functions.source.legacy.SourceFunction;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import com.qinyadan.risk.kernel.rule.RuleConfig;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import org.apache.flink.streaming.api.functions.source.legacy.SourceFunction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * 规则数据源
- * 从 MySQL rule_config 表定时轮询拉取规则，作为广播流的数据源
+ * 规则数据源 从 MySQL rule_config 表定时轮询拉取规则，作为广播流的数据源
  *
- * 工作方式：
- *   - 只有一个并行度（parallelism=1），避免重复查询数据库
- *   - 启动时立即拉取一次
- *   - 之后按固定间隔轮询
- *   - 通过 AtomicReference 持有最新规则快照
+ * <p>工作方式： - 只有一个并行度（parallelism=1），避免重复查询数据库 - 启动时立即拉取一次 - 之后按固定间隔轮询 - 通过 AtomicReference 持有最新规则快照
  */
 public class RuleSourceFunction implements SourceFunction<List<RuleConfig>> {
 
     private static final Logger logger = LoggerFactory.getLogger(RuleSourceFunction.class);
 
     /** 规则快照，供外部读取 */
-    private final AtomicReference<List<RuleConfig>> ruleSnapshot = new AtomicReference<>(new ArrayList<>());
+    private final AtomicReference<List<RuleConfig>> ruleSnapshot =
+            new AtomicReference<>(new ArrayList<>());
 
     private final String jdbcUrl;
     private final String username;
@@ -64,25 +59,22 @@ public class RuleSourceFunction implements SourceFunction<List<RuleConfig>> {
         running = false;
     }
 
-    /**
-     * 获取当前规则快照（供非广播场景使用）
-     */
+    /** 获取当前规则快照（供非广播场景使用） */
     public List<RuleConfig> getRuleSnapshot() {
         return ruleSnapshot.get();
     }
 
-    /**
-     * 从 MySQL 查询所有启用的规则
-     */
+    /** 从 MySQL 查询所有启用的规则 */
     private List<RuleConfig> fetchRulesFromDB() throws SQLException {
         List<RuleConfig> rules = new ArrayList<>();
 
-        String sql = "SELECT id, name, expression, risk_level, action, weight, enabled, description " +
-                     "FROM rule_config WHERE enabled = 1";
+        String sql =
+                "SELECT id, name, expression, risk_level, action, weight, enabled, description "
+                        + "FROM rule_config WHERE enabled = 1";
 
         try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password);
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
+                Statement stmt = conn.createStatement();
+                ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
                 RuleConfig config = new RuleConfig();

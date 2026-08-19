@@ -8,6 +8,4 @@ public record CreateSessionRequest(
         String sessionPurpose,
         Long expiresInSeconds,
         String identityProvider,
-        String providerSubject
-) {
-}
+        String providerSubject) {}

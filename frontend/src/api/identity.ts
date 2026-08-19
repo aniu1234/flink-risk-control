@@ -8,12 +8,19 @@ export type AccountSessionView = components['schemas']['AccountSessionView'];
 const deviceIdentity = () => {
   const key = 'riskflow.device.id';
   let id = localStorage.getItem(key);
-  if (!id) { id = crypto.randomUUID(); localStorage.setItem(key, id); }
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(key, id);
+  }
   const platform = navigator.platform || 'Web';
   return { 'X-RiskFlow-Device-Id': id, 'X-RiskFlow-Device-Name': `${platform} · RiskFlow Console` };
 };
 
-const requestHeaders = () => ({ 'X-Request-Id': crypto.randomUUID(), 'X-Trace-Id': crypto.randomUUID(), ...deviceIdentity() });
+const requestHeaders = () => ({
+  'X-Request-Id': crypto.randomUUID(),
+  'X-Trace-Id': crypto.randomUUID(),
+  ...deviceIdentity(),
+});
 
 export async function createSession(request: SessionRequest, identityAssertion: string) {
   const response = await axios.post<SessionView>('/api/v1/auth/sessions', request, {
@@ -23,7 +30,11 @@ export async function createSession(request: SessionRequest, identityAssertion: 
 }
 
 export async function refreshSession(refreshToken: string) {
-  const response = await axios.post<SessionView>('/api/v1/auth/sessions/refresh', { refreshToken }, { headers: requestHeaders() });
+  const response = await axios.post<SessionView>(
+    '/api/v1/auth/sessions/refresh',
+    { refreshToken },
+    { headers: requestHeaders() },
+  );
   return response.data;
 }
 
@@ -38,4 +49,6 @@ export const getCurrentAccess = () => controlApi.get<unknown, CurrentAccessView>
 export const getAccountSessions = (signal?: AbortSignal) =>
   controlApi.get<unknown, AccountSessionView[]>('/account/security/sessions', { signal });
 export const revokeAccountSession = (sessionId: string) =>
-  controlApi.delete(`/account/security/sessions/${encodeURIComponent(sessionId)}`, { data: { reason: 'USER_REMOTE_REVOKE' } });
+  controlApi.delete(`/account/security/sessions/${encodeURIComponent(sessionId)}`, {
+    data: { reason: 'USER_REMOTE_REVOKE' },
+  });

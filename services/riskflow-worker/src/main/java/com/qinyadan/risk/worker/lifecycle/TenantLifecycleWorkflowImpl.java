@@ -7,7 +7,6 @@ import io.temporal.activity.ActivityOptions;
 import io.temporal.common.RetryOptions;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.workflow.Workflow;
-
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,9 +37,11 @@ public class TenantLifecycleWorkflowImpl implements TenantLifecycleWorkflow {
             try {
                 compensationActivities.fail(command, reason);
             } catch (RuntimeException ignored) {
-                // The workflow failure remains visible even when the status callback is unavailable.
+                // The workflow failure remains visible even when the status callback is
+                // unavailable.
             }
-            throw ApplicationFailure.newFailure("tenant lifecycle Saga failed", "TENANT_LIFECYCLE_FAILED");
+            throw ApplicationFailure.newFailure(
+                    "tenant lifecycle Saga failed", "TENANT_LIFECYCLE_FAILED");
         }
     }
 
@@ -51,17 +52,20 @@ public class TenantLifecycleWorkflowImpl implements TenantLifecycleWorkflow {
         if ("PAUSE".equals(operation) || "SUSPEND".equals(operation)) {
             return List.of("FREEZE_ENVIRONMENTS", "SUSPEND_CREDENTIALS", "COMMIT_TENANT_STATUS");
         }
-        throw ApplicationFailure.newNonRetryableFailure("unsupported lifecycle operation", "INVALID_OPERATION");
+        throw ApplicationFailure.newNonRetryableFailure(
+                "unsupported lifecycle operation", "INVALID_OPERATION");
     }
 
     private static TenantLifecycleActivities stub(int attempts, Duration initialInterval) {
-        RetryOptions retry = RetryOptions.newBuilder()
-                .setInitialInterval(initialInterval)
-                .setBackoffCoefficient(2.0)
-                .setMaximumInterval(Duration.ofSeconds(30))
-                .setMaximumAttempts(attempts)
-                .build();
-        return Workflow.newActivityStub(TenantLifecycleActivities.class,
+        RetryOptions retry =
+                RetryOptions.newBuilder()
+                        .setInitialInterval(initialInterval)
+                        .setBackoffCoefficient(2.0)
+                        .setMaximumInterval(Duration.ofSeconds(30))
+                        .setMaximumAttempts(attempts)
+                        .build();
+        return Workflow.newActivityStub(
+                TenantLifecycleActivities.class,
                 ActivityOptions.newBuilder()
                         .setStartToCloseTimeout(Duration.ofSeconds(15))
                         .setRetryOptions(retry)

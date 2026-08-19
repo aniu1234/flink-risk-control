@@ -1,13 +1,12 @@
 package com.qinyadan.risk.control.identity.infrastructure;
 
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RefreshTokenService {
@@ -23,14 +22,14 @@ public class RefreshTokenService {
 
     public String hash(String token) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.UTF_8));
+            byte[] digest =
+                    MessageDigest.getInstance("SHA-256")
+                            .digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 
-    public record IssuedRefreshToken(String value, String hash) {
-    }
+    public record IssuedRefreshToken(String value, String hash) {}
 }

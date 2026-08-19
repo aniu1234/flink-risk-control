@@ -8,64 +8,64 @@ channels:
   riskEventIngest:
     address: risk.event.ingest.v1
     messages:
-      eventEnvelope: {$ref: '#/components/messages/EventEnvelope'}
+      eventEnvelope: { $ref: '#/components/messages/EventEnvelope' }
   riskDecisionFact:
     address: risk.decision.fact.v1
     messages:
-      decisionFact: {$ref: '#/components/messages/DecisionFact'}
+      decisionFact: { $ref: '#/components/messages/DecisionFact' }
   riskDecisionFactDlq:
     address: risk.decision.fact.dlq.v1
     messages:
-      decisionFactDlq: {$ref: '#/components/messages/DecisionFactDlq'}
+      decisionFactDlq: { $ref: '#/components/messages/DecisionFactDlq' }
   riskAnalyticsProjectionDlq:
     address: risk.analytics.projection.dlq.v1
     messages:
-      decisionFactDlq: {$ref: '#/components/messages/DecisionFactDlq'}
+      decisionFactDlq: { $ref: '#/components/messages/DecisionFactDlq' }
 operations:
   publishRiskEvent:
     action: send
     summary: Trusted event gateway publishes validated event envelopes
-    channel: {$ref: '#/channels/riskEventIngest'}
+    channel: { $ref: '#/channels/riskEventIngest' }
   consumeRiskEvent:
     action: receive
     summary: Flink consumes versioned ingress events
-    channel: {$ref: '#/channels/riskEventIngest'}
+    channel: { $ref: '#/channels/riskEventIngest' }
   publishDecisionFact:
     action: send
     summary: Control Outbox publishes an append-only decision fact accepted from Online or streaming runtimes
-    channel: {$ref: '#/channels/riskDecisionFact'}
+    channel: { $ref: '#/channels/riskDecisionFact' }
   persistDecisionFact:
     action: receive
     summary: Worker persists DecisionFact and usage ledger transactionally
     description: Consumer group riskflow-fact-writer-v1 uses manual commits, Inbox idempotency, bounded retry and DLQ.
-    channel: {$ref: '#/channels/riskDecisionFact'}
+    channel: { $ref: '#/channels/riskDecisionFact' }
   projectDecisionFact:
     action: receive
     summary: Analytics projects DecisionFact into ClickHouse
     description: Consumer group riskflow-analytics-v1 uses manual commits, bounded retry and a projection DLQ.
-    channel: {$ref: '#/channels/riskDecisionFact'}
+    channel: { $ref: '#/channels/riskDecisionFact' }
   publishDecisionFactWriterDlq:
     action: send
     summary: Worker publishes a fact that exhausted bounded persistence retries
-    channel: {$ref: '#/channels/riskDecisionFactDlq'}
+    channel: { $ref: '#/channels/riskDecisionFactDlq' }
   publishAnalyticsProjectionDlq:
     action: send
     summary: Analytics publishes a fact that exhausted bounded projection retries
-    channel: {$ref: '#/channels/riskAnalyticsProjectionDlq'}
+    channel: { $ref: '#/channels/riskAnalyticsProjectionDlq' }
 components:
   messages:
     EventEnvelope:
       name: EventEnvelope
       title: Event envelope v1
       contentType: application/json
-      payload: {$ref: '../json-schema/event-envelope.v1.json'}
+      payload: { $ref: '../json-schema/event-envelope.v1.json' }
     DecisionFact:
       name: DecisionFact
       title: Decision fact v1
       contentType: application/json
       correlationId:
         location: $message.payload#/decisionId
-      payload: {$ref: '../json-schema/decision-fact.v1.json'}
+      payload: { $ref: '../json-schema/decision-fact.v1.json' }
     DecisionFactDlq:
       name: DecisionFactDlq
       title: Original DecisionFact moved to a DLQ
@@ -73,6 +73,6 @@ components:
       headers:
         type: object
         properties:
-          source-topic: {type: string}
-          failure-type: {type: string}
-      payload: {$ref: '../json-schema/decision-fact.v1.json'}
+          source-topic: { type: string }
+          failure-type: { type: string }
+      payload: { $ref: '../json-schema/decision-fact.v1.json' }

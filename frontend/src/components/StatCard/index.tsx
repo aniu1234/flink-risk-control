@@ -15,12 +15,7 @@ interface StatCardProps {
 const StatCard: React.FC<StatCardProps> = ({ title, value, icon, valueStyle, trend, loading, onClick }) => {
   const { styles } = useStyles();
   return (
-    <Card
-      className={onClick ? styles.clickableCard : styles.card}
-      loading={loading}
-      bordered={false}
-      onClick={onClick}
-    >
+    <Card className={onClick ? styles.clickableCard : styles.card} loading={loading} bordered={false} onClick={onClick}>
       <div className={styles.content}>
         <div className={styles.info}>
           <Statistic title={title} value={value} valueStyle={valueStyle} />

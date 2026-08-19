@@ -15,10 +15,9 @@ import com.qinyadan.risk.control.tenant.application.EnvironmentApplicationServic
 import com.qinyadan.risk.control.tenant.application.TenantApplicationService;
 import com.qinyadan.risk.control.tenant.application.WorkspaceApplicationService;
 import com.qinyadan.risk.platform.id.RiskIds;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
 
 @Service
 public class RbacBindingApplicationService {
@@ -32,15 +31,16 @@ public class RbacBindingApplicationService {
     private final TenantRolePermissionMapper rolePermissionMapper;
     private final TenantMemberRoleMapper memberRoleMapper;
 
-    public RbacBindingApplicationService(TenantApplicationService tenantApplicationService,
-                                         TenantMemberApplicationService memberApplicationService,
-                                         WorkspaceApplicationService workspaceApplicationService,
-                                         ApplicationApplicationService applicationApplicationService,
-                                         EnvironmentApplicationService environmentApplicationService,
-                                         TenantRoleMapper roleMapper,
-                                         TenantPermissionMapper permissionMapper,
-                                         TenantRolePermissionMapper rolePermissionMapper,
-                                         TenantMemberRoleMapper memberRoleMapper) {
+    public RbacBindingApplicationService(
+            TenantApplicationService tenantApplicationService,
+            TenantMemberApplicationService memberApplicationService,
+            WorkspaceApplicationService workspaceApplicationService,
+            ApplicationApplicationService applicationApplicationService,
+            EnvironmentApplicationService environmentApplicationService,
+            TenantRoleMapper roleMapper,
+            TenantPermissionMapper permissionMapper,
+            TenantRolePermissionMapper rolePermissionMapper,
+            TenantMemberRoleMapper memberRoleMapper) {
         this.tenantApplicationService = tenantApplicationService;
         this.memberApplicationService = memberApplicationService;
         this.workspaceApplicationService = workspaceApplicationService;
@@ -53,18 +53,26 @@ public class RbacBindingApplicationService {
     }
 
     @Transactional
-    public void bindPermission(String tenantId, String roleId, String permissionId,
-                               String operatorId, String requestId, String traceId) {
+    public void bindPermission(
+            String tenantId,
+            String roleId,
+            String permissionId,
+            String operatorId,
+            String requestId,
+            String traceId) {
         tenantApplicationService.get(tenantId);
         role(tenantId, roleId);
         permission(tenantId, permissionId);
-        TenantRolePermissionEntity existing = rolePermissionMapper.selectOne(new LambdaQueryWrapper<TenantRolePermissionEntity>()
-                .eq(TenantRolePermissionEntity::getTenantId, tenantId)
-                .eq(TenantRolePermissionEntity::getRoleId, roleId)
-                .eq(TenantRolePermissionEntity::getPermissionId, permissionId)
-                .eq(TenantRolePermissionEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (existing != null) throw new IllegalArgumentException("permission is already bound to role");
+        TenantRolePermissionEntity existing =
+                rolePermissionMapper.selectOne(
+                        new LambdaQueryWrapper<TenantRolePermissionEntity>()
+                                .eq(TenantRolePermissionEntity::getTenantId, tenantId)
+                                .eq(TenantRolePermissionEntity::getRoleId, roleId)
+                                .eq(TenantRolePermissionEntity::getPermissionId, permissionId)
+                                .eq(TenantRolePermissionEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (existing != null)
+            throw new IllegalArgumentException("permission is already bound to role");
 
         TenantRolePermissionEntity relation = new TenantRolePermissionEntity();
         relation.setRelationId(RiskIds.relationId());
@@ -85,9 +93,14 @@ public class RbacBindingApplicationService {
     }
 
     @Transactional
-    public void bindMemberRole(String tenantId, String memberId, String roleId,
-                               BindMemberRoleRequest request, String operatorId,
-                               String requestId, String traceId) {
+    public void bindMemberRole(
+            String tenantId,
+            String memberId,
+            String roleId,
+            BindMemberRoleRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         tenantApplicationService.get(tenantId);
         memberApplicationService.get(tenantId, memberId);
         role(tenantId, roleId);
@@ -97,9 +110,12 @@ public class RbacBindingApplicationService {
         if (request != null && request.appId() != null && request.workspaceId() != null) {
             applicationApplicationService.get(tenantId, request.workspaceId(), request.appId());
         }
-        if (request != null && request.environmentId() != null
-                && request.workspaceId() != null && request.appId() != null) {
-            environmentApplicationService.get(tenantId, request.workspaceId(), request.appId(), request.environmentId());
+        if (request != null
+                && request.environmentId() != null
+                && request.workspaceId() != null
+                && request.appId() != null) {
+            environmentApplicationService.get(
+                    tenantId, request.workspaceId(), request.appId(), request.environmentId());
         }
 
         TenantMemberRoleEntity relation = new TenantMemberRoleEntity();
@@ -126,22 +142,29 @@ public class RbacBindingApplicationService {
     }
 
     private TenantRoleEntity role(String tenantId, String roleId) {
-        TenantRoleEntity role = roleMapper.selectOne(new LambdaQueryWrapper<TenantRoleEntity>()
-                .eq(TenantRoleEntity::getTenantId, tenantId)
-                .eq(TenantRoleEntity::getRoleId, roleId)
-                .eq(TenantRoleEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (role == null) throw new IllegalArgumentException("role not found in tenant scope: " + roleId);
+        TenantRoleEntity role =
+                roleMapper.selectOne(
+                        new LambdaQueryWrapper<TenantRoleEntity>()
+                                .eq(TenantRoleEntity::getTenantId, tenantId)
+                                .eq(TenantRoleEntity::getRoleId, roleId)
+                                .eq(TenantRoleEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (role == null)
+            throw new IllegalArgumentException("role not found in tenant scope: " + roleId);
         return role;
     }
 
     private TenantPermissionEntity permission(String tenantId, String permissionId) {
-        TenantPermissionEntity permission = permissionMapper.selectOne(new LambdaQueryWrapper<TenantPermissionEntity>()
-                .eq(TenantPermissionEntity::getTenantId, tenantId)
-                .eq(TenantPermissionEntity::getPermissionId, permissionId)
-                .eq(TenantPermissionEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (permission == null) throw new IllegalArgumentException("permission not found in tenant scope: " + permissionId);
+        TenantPermissionEntity permission =
+                permissionMapper.selectOne(
+                        new LambdaQueryWrapper<TenantPermissionEntity>()
+                                .eq(TenantPermissionEntity::getTenantId, tenantId)
+                                .eq(TenantPermissionEntity::getPermissionId, permissionId)
+                                .eq(TenantPermissionEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (permission == null)
+            throw new IllegalArgumentException(
+                    "permission not found in tenant scope: " + permissionId);
         return permission;
     }
 }

@@ -4,11 +4,10 @@ import com.qinyadan.risk.control.identity.application.AccountSessionApplicationS
 import com.qinyadan.risk.control.identity.infrastructure.StepUpInterceptor;
 import com.qinyadan.risk.platform.context.TenantContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/account/security/sessions")
@@ -18,19 +17,25 @@ public class AccountSecurityController {
 
     @GetMapping
     public List<AccountSessionView> list(HttpServletRequest request) {
-        return service.list(TenantContextHolder.get(),
+        return service.list(
+                TenantContextHolder.get(),
                 (String) request.getAttribute(StepUpInterceptor.SESSION_ATTRIBUTE));
     }
 
     @DeleteMapping("/{sessionId}")
-    public ResponseEntity<Void> revoke(@PathVariable String sessionId,
-                                       @RequestBody(required = false) RevokeAccountSessionRequest body,
-                                       @RequestHeader(value = "X-Request-ID", required = false) String requestId,
-                                       @RequestHeader(value = "X-Trace-ID", required = false) String traceId,
-                                       HttpServletRequest request) {
-        service.revoke(TenantContextHolder.get(),
-                (String) request.getAttribute(StepUpInterceptor.SESSION_ATTRIBUTE), sessionId,
-                body == null ? null : body.reason(), requestId, traceId);
+    public ResponseEntity<Void> revoke(
+            @PathVariable String sessionId,
+            @RequestBody(required = false) RevokeAccountSessionRequest body,
+            @RequestHeader(value = "X-Request-ID", required = false) String requestId,
+            @RequestHeader(value = "X-Trace-ID", required = false) String traceId,
+            HttpServletRequest request) {
+        service.revoke(
+                TenantContextHolder.get(),
+                (String) request.getAttribute(StepUpInterceptor.SESSION_ATTRIBUTE),
+                sessionId,
+                body == null ? null : body.reason(),
+                requestId,
+                traceId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -1,8 +1,12 @@
 package com.qinyadan.risk.config.distributor;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 public class RuntimeCommandConsumerProperties {
     private String bootstrapServers;
     private String groupId = "riskflow-config-distributor";

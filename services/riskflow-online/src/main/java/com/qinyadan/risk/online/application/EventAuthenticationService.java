@@ -2,10 +2,9 @@ package com.qinyadan.risk.online.application;
 
 import com.qinyadan.risk.contracts.credential.CredentialScope;
 import com.qinyadan.risk.contracts.event.EventEnvelope;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +26,8 @@ public class EventAuthenticationService {
         event.setWorkspaceId(trusted.workspaceId());
         event.setAppId(trusted.appId());
         event.setEnvironment(trusted.environmentId());
-        if (event.getSubjectType() == null || event.getSubjectType().isBlank()) event.setSubjectType("USER");
+        if (event.getSubjectType() == null || event.getSubjectType().isBlank())
+            event.setSubjectType("USER");
         return trusted;
     }
 
@@ -37,7 +37,8 @@ public class EventAuthenticationService {
 
     private CredentialScope authorize(String authorization, String requiredScope) {
         Credential credential = parse(authorization);
-        CredentialScope trusted = credentialResolver.resolve(credential.keyId(), credential.clientSecret());
+        CredentialScope trusted =
+                credentialResolver.resolve(credential.keyId(), credential.clientSecret());
         if (!trusted.scopes().contains(requiredScope)) {
             throw new DecisionAccessDeniedException("credential does not allow " + requiredScope);
         }
@@ -61,6 +62,5 @@ public class EventAuthenticationService {
         }
     }
 
-    private record Credential(String keyId, String clientSecret) {
-    }
+    private record Credential(String keyId, String clientSecret) {}
 }

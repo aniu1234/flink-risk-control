@@ -1,13 +1,12 @@
 package com.qinyadan.risk.control.credential.infrastructure;
 
-import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import org.springframework.stereotype.Component;
 
 @Component
 public class CredentialSecretGenerator {
@@ -29,8 +28,9 @@ public class CredentialSecretGenerator {
 
     public String hash(String value) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            byte[] digest =
+                    MessageDigest.getInstance("SHA-256")
+                            .digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
@@ -43,6 +43,5 @@ public class CredentialSecretGenerator {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(value);
     }
 
-    public record GeneratedSecret(String keyId, String secret, String secretHash) {
-    }
+    public record GeneratedSecret(String keyId, String secret, String secretHash) {}
 }

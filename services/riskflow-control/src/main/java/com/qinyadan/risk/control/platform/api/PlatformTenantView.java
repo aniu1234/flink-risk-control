@@ -24,5 +24,4 @@ public record PlatformTenantView(
         LocalDateTime trialEndAt,
         LocalDateTime activatedAt,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
-) { }
+        LocalDateTime updatedAt) {}

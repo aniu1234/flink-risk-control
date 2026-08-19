@@ -7,5 +7,4 @@ import com.qinyadan.risk.control.mapper.RuleMapper;
 import org.springframework.stereotype.Service;
 
 @Service
-public class RuleService extends ServiceImpl<RuleMapper, Rule> implements IService<Rule> {
-}
+public class RuleService extends ServiceImpl<RuleMapper, Rule> implements IService<Rule> {}

@@ -2,20 +2,18 @@ package com.qinyadan.risk.contracts.event;
 
 import java.math.BigDecimal;
 
-/**
- * 活动事件（优惠券、营销活动等）
- */
+/** 活动事件（优惠券、营销活动等） */
 public class ActivityEvent extends Event {
     private static final long serialVersionUID = 1L;
 
-    private String activityId;         // 活动ID
-    private String activityName;       // 活动名称
-    private String couponCode;         // 优惠券代码
-    private BigDecimal couponValue;    // 优惠券金额
-    private String actionType;         // 行为类型（领取、使用、兑换等）
-    private int participationCount;    // 参与次数
-    private String channel;            // 渠道
-    private String source;             // 来源
+    private String activityId; // 活动ID
+    private String activityName; // 活动名称
+    private String couponCode; // 优惠券代码
+    private BigDecimal couponValue; // 优惠券金额
+    private String actionType; // 行为类型（领取、使用、兑换等）
+    private int participationCount; // 参与次数
+    private String channel; // 渠道
+    private String source; // 来源
 
     public ActivityEvent() {
         super();
@@ -98,13 +96,24 @@ public class ActivityEvent extends Event {
 
     @Override
     public String toString() {
-        return "ActivityEvent{" +
-                "userId='" + userId + '\'' +
-                ", eventId='" + eventId + '\'' +
-                ", timestamp=" + timestamp +
-                ", activityId='" + activityId + '\'' +
-                ", activityName='" + activityName + '\'' +
-                ", actionType='" + actionType + '\'' +
-                '}';
+        return "ActivityEvent{"
+                + "userId='"
+                + userId
+                + '\''
+                + ", eventId='"
+                + eventId
+                + '\''
+                + ", timestamp="
+                + timestamp
+                + ", activityId='"
+                + activityId
+                + '\''
+                + ", activityName='"
+                + activityName
+                + '\''
+                + ", actionType='"
+                + actionType
+                + '\''
+                + '}';
     }
 }

@@ -4,7 +4,8 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
- * Trusted tenant boundary. It must be created by authentication infrastructure, not request payloads.
+ * Trusted tenant boundary. It must be created by authentication infrastructure, not request
+ * payloads.
  */
 public final class TenantContext implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -15,8 +16,12 @@ public final class TenantContext implements Serializable {
     private final String environment;
     private final String subjectId;
 
-    private TenantContext(String tenantId, String workspaceId, String appId,
-                          String environment, String subjectId) {
+    private TenantContext(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environment,
+            String subjectId) {
         this.tenantId = require(tenantId, "tenantId");
         this.workspaceId = require(workspaceId, "workspaceId");
         this.appId = require(appId, "appId");
@@ -24,13 +29,17 @@ public final class TenantContext implements Serializable {
         this.subjectId = require(subjectId, "subjectId");
     }
 
-    public static TenantContext fromTrustedClaims(String tenantId, String workspaceId,
-                                                  String appId, String environment,
-                                                  String subjectId) {
+    public static TenantContext fromTrustedClaims(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environment,
+            String subjectId) {
         return new TenantContext(tenantId, workspaceId, appId, environment, subjectId);
     }
 
-    public boolean sameScope(String tenantId, String workspaceId, String appId, String environment) {
+    public boolean sameScope(
+            String tenantId, String workspaceId, String appId, String environment) {
         return Objects.equals(this.tenantId, tenantId)
                 && Objects.equals(this.workspaceId, workspaceId)
                 && Objects.equals(this.appId, appId)
@@ -48,9 +57,23 @@ public final class TenantContext implements Serializable {
         return value;
     }
 
-    public String getTenantId() { return tenantId; }
-    public String getWorkspaceId() { return workspaceId; }
-    public String getAppId() { return appId; }
-    public String getEnvironment() { return environment; }
-    public String getSubjectId() { return subjectId; }
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public String getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public String getAppId() {
+        return appId;
+    }
+
+    public String getEnvironment() {
+        return environment;
+    }
+
+    public String getSubjectId() {
+        return subjectId;
+    }
 }

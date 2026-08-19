@@ -22,12 +22,15 @@ public class CredentialResolutionController {
 
     @PostMapping("/resolve")
     public ResponseEntity<CredentialScope> resolve(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String serviceAssertion,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String serviceAssertion,
             @RequestBody CredentialResolveRequest request) {
         if (!serviceAssertionVerifier.isTrusted(serviceAssertion)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return resolutionService.resolve(request).map(ResponseEntity::ok)
+        return resolutionService
+                .resolve(request)
+                .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
 }

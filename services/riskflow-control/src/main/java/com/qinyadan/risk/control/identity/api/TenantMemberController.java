@@ -27,9 +27,10 @@ public class TenantMemberController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                tenantMemberApplicationService.create(tenantId, request, operatorId, requestId, traceId)
-        );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        tenantMemberApplicationService.create(
+                                tenantId, request, operatorId, requestId, traceId));
     }
 
     @GetMapping("/{memberId}")
@@ -45,6 +46,7 @@ public class TenantMemberController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return tenantMemberApplicationService.activate(tenantId, memberId, operatorId, requestId, traceId);
+        return tenantMemberApplicationService.activate(
+                tenantId, memberId, operatorId, requestId, traceId);
     }
 }

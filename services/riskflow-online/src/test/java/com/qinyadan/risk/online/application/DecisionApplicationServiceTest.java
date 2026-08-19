@@ -1,32 +1,42 @@
 package com.qinyadan.risk.online.application;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.qinyadan.risk.contracts.decision.DecisionFact;
 import com.qinyadan.risk.contracts.decision.DecisionRequest;
 import com.qinyadan.risk.contracts.decision.DecisionResponse;
-import com.qinyadan.risk.contracts.decision.DecisionFact;
-import com.qinyadan.risk.online.runtime.RuntimeSnapshotStore;
 import com.qinyadan.risk.online.feature.FeatureUnavailableException;
 import com.qinyadan.risk.online.feature.OnlineFeatureAdapter;
-import org.junit.jupiter.api.Test;
-
+import com.qinyadan.risk.online.runtime.RuntimeSnapshotStore;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 class DecisionApplicationServiceTest {
     @Test
     void returnsTheFirstDecisionForTheSameTenantScopedRequest() {
         RuntimeSnapshotStore snapshots = new RuntimeSnapshotStore();
-        snapshots.prepare("tenant-a", "workspace-a", "app-a", "prod", "1",
-                java.util.List.of(new RuntimeSnapshotStore.RuntimeRuleSpec(
-                        "rule-1", "amount > 100", "HIGH", "REJECT", 100)));
+        snapshots.prepare(
+                "tenant-a",
+                "workspace-a",
+                "app-a",
+                "prod",
+                "1",
+                java.util.List.of(
+                        new RuntimeSnapshotStore.RuntimeRuleSpec(
+                                "rule-1", "amount > 100", "HIGH", "REJECT", 100)));
         snapshots.activate("tenant-a", "workspace-a", "app-a", "prod", "1");
         CountingIdempotencyStore idempotency = new CountingIdempotencyStore();
         CountingDecisionFactPublisher publisher = new CountingDecisionFactPublisher();
-        DecisionApplicationService service = new DecisionApplicationService(snapshots, idempotency, publisher,
-                (request, names, timeout) -> new OnlineFeatureAdapter.FeatureSnapshot(Map.of(), "request", 1));
+        DecisionApplicationService service =
+                new DecisionApplicationService(
+                        snapshots,
+                        idempotency,
+                        publisher,
+                        (request, names, timeout) ->
+                                new OnlineFeatureAdapter.FeatureSnapshot(Map.of(), "request", 1));
         DecisionRequest request = request("request-1", "decision-1");
 
         DecisionResponse first = service.decide(request);
@@ -42,16 +52,34 @@ class DecisionApplicationServiceTest {
     @Test
     void enrichesMissingRuleFeaturesFromTheOnlineAdapter() {
         RuntimeSnapshotStore snapshots = new RuntimeSnapshotStore();
-        snapshots.prepare("tenant-a", "workspace-a", "app-a", "prod", "1",
-                "FAIL_CLOSED", "REVIEW", 500,
-                java.util.List.of(new RuntimeSnapshotStore.RuntimeRuleSpec(
-                        "rule-velocity", "velocity > 3", "HIGH", "BLOCK", 100,
-                        java.util.List.of("velocity"))));
+        snapshots.prepare(
+                "tenant-a",
+                "workspace-a",
+                "app-a",
+                "prod",
+                "1",
+                "FAIL_CLOSED",
+                "REVIEW",
+                500,
+                java.util.List.of(
+                        new RuntimeSnapshotStore.RuntimeRuleSpec(
+                                "rule-velocity",
+                                "velocity > 3",
+                                "HIGH",
+                                "BLOCK",
+                                100,
+                                java.util.List.of("velocity"))));
         snapshots.activate("tenant-a", "workspace-a", "app-a", "prod", "1");
-        DecisionApplicationService service = new DecisionApplicationService(snapshots,
-                new CountingIdempotencyStore(), new CountingDecisionFactPublisher(),
-                (request, names, timeout) -> new OnlineFeatureAdapter.FeatureSnapshot(
-                        Map.of("velocity", 5), "feature-v7", System.currentTimeMillis()));
+        DecisionApplicationService service =
+                new DecisionApplicationService(
+                        snapshots,
+                        new CountingIdempotencyStore(),
+                        new CountingDecisionFactPublisher(),
+                        (request, names, timeout) ->
+                                new OnlineFeatureAdapter.FeatureSnapshot(
+                                        Map.of("velocity", 5),
+                                        "feature-v7",
+                                        System.currentTimeMillis()));
 
         DecisionResponse response = service.decide(request("request-feature", "decision-feature"));
 
@@ -63,18 +91,36 @@ class DecisionApplicationServiceTest {
     @Test
     void exposesFailOpenAsADegradedDecisionWhenFeatureStoreFails() {
         RuntimeSnapshotStore snapshots = new RuntimeSnapshotStore();
-        snapshots.prepare("tenant-a", "workspace-a", "app-a", "prod", "1",
-                "FAIL_OPEN", "REVIEW", 500,
-                java.util.List.of(new RuntimeSnapshotStore.RuntimeRuleSpec(
-                        "rule-velocity", "velocity > 3", "HIGH", "BLOCK", 100,
-                        java.util.List.of("velocity"))));
+        snapshots.prepare(
+                "tenant-a",
+                "workspace-a",
+                "app-a",
+                "prod",
+                "1",
+                "FAIL_OPEN",
+                "REVIEW",
+                500,
+                java.util.List.of(
+                        new RuntimeSnapshotStore.RuntimeRuleSpec(
+                                "rule-velocity",
+                                "velocity > 3",
+                                "HIGH",
+                                "BLOCK",
+                                100,
+                                java.util.List.of("velocity"))));
         snapshots.activate("tenant-a", "workspace-a", "app-a", "prod", "1");
         CountingDecisionFactPublisher publisher = new CountingDecisionFactPublisher();
-        DecisionApplicationService service = new DecisionApplicationService(snapshots,
-                new CountingIdempotencyStore(), publisher,
-                (request, names, timeout) -> { throw new FeatureUnavailableException("FEATURE_STORE_TIMEOUT"); });
+        DecisionApplicationService service =
+                new DecisionApplicationService(
+                        snapshots,
+                        new CountingIdempotencyStore(),
+                        publisher,
+                        (request, names, timeout) -> {
+                            throw new FeatureUnavailableException("FEATURE_STORE_TIMEOUT");
+                        });
 
-        DecisionResponse response = service.decide(request("request-fallback", "decision-fallback"));
+        DecisionResponse response =
+                service.decide(request("request-fallback", "decision-fallback"));
 
         assertEquals("ALLOW", response.action());
         assertEquals(true, response.degraded());
@@ -103,13 +149,24 @@ class DecisionApplicationServiceTest {
         private final AtomicInteger executions = new AtomicInteger();
 
         @Override
-        public DecisionResponse executeOnce(DecisionRequest request, Supplier<DecisionResponse> decision) {
-            String key = request.getTenantId() + ":" + request.getWorkspaceId() + ":" + request.getAppId()
-                    + ":" + request.getEnvironment() + ":" + request.getRequestId();
-            return values.computeIfAbsent(key, ignored -> {
-                executions.incrementAndGet();
-                return decision.get();
-            });
+        public DecisionResponse executeOnce(
+                DecisionRequest request, Supplier<DecisionResponse> decision) {
+            String key =
+                    request.getTenantId()
+                            + ":"
+                            + request.getWorkspaceId()
+                            + ":"
+                            + request.getAppId()
+                            + ":"
+                            + request.getEnvironment()
+                            + ":"
+                            + request.getRequestId();
+            return values.computeIfAbsent(
+                    key,
+                    ignored -> {
+                        executions.incrementAndGet();
+                        return decision.get();
+                    });
         }
     }
 

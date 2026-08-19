@@ -2,14 +2,11 @@ package com.qinyadan.risk.streaming.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qinyadan.risk.contracts.event.ActivityEvent;
+import java.io.IOException;
 import org.apache.flink.api.common.serialization.DeserializationSchema;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
 
-import java.io.IOException;
-
-/**
- * 活动事件 Kafka 反序列化器
- */
+/** 活动事件 Kafka 反序列化器 */
 public class ActivityEventDeserializer implements DeserializationSchema<ActivityEvent> {
 
     private static final long serialVersionUID = 1L;

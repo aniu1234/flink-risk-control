@@ -6,26 +6,31 @@ import com.qinyadan.risk.control.tenant.api.CreateApplicationRequest;
 import com.qinyadan.risk.control.tenant.infrastructure.ApplicationEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.ApplicationMapper;
 import com.qinyadan.risk.platform.id.RiskIds;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ApplicationApplicationService {
     private final WorkspaceApplicationService workspaceApplicationService;
     private final ApplicationMapper applicationMapper;
 
-    public ApplicationApplicationService(WorkspaceApplicationService workspaceApplicationService,
-                                         ApplicationMapper applicationMapper) {
+    public ApplicationApplicationService(
+            WorkspaceApplicationService workspaceApplicationService,
+            ApplicationMapper applicationMapper) {
         this.workspaceApplicationService = workspaceApplicationService;
         this.applicationMapper = applicationMapper;
     }
 
     @Transactional
-    public ApplicationView create(String tenantId, String workspaceId, CreateApplicationRequest request,
-                                  String operatorId, String requestId, String traceId) {
+    public ApplicationView create(
+            String tenantId,
+            String workspaceId,
+            CreateApplicationRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         workspaceApplicationService.get(tenantId, workspaceId);
         validate(request);
 
@@ -46,7 +51,8 @@ public class ApplicationApplicationService {
         entity.setSecurityOwnerUserId(request.securityOwnerUserId());
         entity.setContactEmail(request.contactEmail());
         entity.setContactPhone(request.contactPhone());
-        entity.setDataRetentionDays(request.dataRetentionDays() == null ? 90 : request.dataRetentionDays());
+        entity.setDataRetentionDays(
+                request.dataRetentionDays() == null ? 90 : request.dataRetentionDays());
         entity.setStatus("DRAFT");
         entity.setRowStatus("ACTIVE");
         entity.setCreatedAt(LocalDateTime.now());
@@ -64,14 +70,17 @@ public class ApplicationApplicationService {
 
     @Transactional(readOnly = true)
     public ApplicationView get(String tenantId, String workspaceId, String appId) {
-        ApplicationEntity entity = applicationMapper.selectOne(new LambdaQueryWrapper<ApplicationEntity>()
-                .eq(ApplicationEntity::getTenantId, tenantId)
-                .eq(ApplicationEntity::getWorkspaceId, workspaceId)
-                .eq(ApplicationEntity::getAppId, appId)
-                .eq(ApplicationEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        ApplicationEntity entity =
+                applicationMapper.selectOne(
+                        new LambdaQueryWrapper<ApplicationEntity>()
+                                .eq(ApplicationEntity::getTenantId, tenantId)
+                                .eq(ApplicationEntity::getWorkspaceId, workspaceId)
+                                .eq(ApplicationEntity::getAppId, appId)
+                                .eq(ApplicationEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (entity == null) {
-            throw new IllegalArgumentException("application not found in tenant workspace scope: " + appId);
+            throw new IllegalArgumentException(
+                    "application not found in tenant workspace scope: " + appId);
         }
         return toView(entity);
     }
@@ -79,12 +88,16 @@ public class ApplicationApplicationService {
     @Transactional(readOnly = true)
     public List<ApplicationView> list(String tenantId, String workspaceId) {
         workspaceApplicationService.get(tenantId, workspaceId);
-        return applicationMapper.selectList(new LambdaQueryWrapper<ApplicationEntity>()
-                        .eq(ApplicationEntity::getTenantId, tenantId)
-                        .eq(ApplicationEntity::getWorkspaceId, workspaceId)
-                        .eq(ApplicationEntity::getRowStatus, "ACTIVE")
-                        .orderByAsc(ApplicationEntity::getCreatedAt))
-                .stream().map(ApplicationApplicationService::toView).toList();
+        return applicationMapper
+                .selectList(
+                        new LambdaQueryWrapper<ApplicationEntity>()
+                                .eq(ApplicationEntity::getTenantId, tenantId)
+                                .eq(ApplicationEntity::getWorkspaceId, workspaceId)
+                                .eq(ApplicationEntity::getRowStatus, "ACTIVE")
+                                .orderByAsc(ApplicationEntity::getCreatedAt))
+                .stream()
+                .map(ApplicationApplicationService::toView)
+                .toList();
     }
 
     private static void validate(CreateApplicationRequest request) {
@@ -93,7 +106,8 @@ public class ApplicationApplicationService {
         }
         require(request.appCode(), "appCode");
         if (!request.appCode().matches("[a-z0-9][a-z0-9_-]{2,63}")) {
-            throw new IllegalArgumentException("appCode must contain lowercase letters, digits, '_' or '-'");
+            throw new IllegalArgumentException(
+                    "appCode must contain lowercase letters, digits, '_' or '-'");
         }
         require(request.appName(), "appName");
         if (request.dataRetentionDays() != null && request.dataRetentionDays() <= 0) {
@@ -113,11 +127,19 @@ public class ApplicationApplicationService {
 
     private static ApplicationView toView(ApplicationEntity entity) {
         return new ApplicationView(
-                entity.getAppId(), entity.getTenantId(), entity.getWorkspaceId(),
-                entity.getAppCode(), entity.getAppName(), entity.getAppType(),
-                entity.getTimezone(), entity.getDefaultSubjectType(), entity.getIndustry(),
-                entity.getSandbox(), entity.getDemo(), entity.getStatus(),
-                entity.getCreatedAt(), entity.getUpdatedAt()
-        );
+                entity.getAppId(),
+                entity.getTenantId(),
+                entity.getWorkspaceId(),
+                entity.getAppCode(),
+                entity.getAppName(),
+                entity.getAppType(),
+                entity.getTimezone(),
+                entity.getDefaultSubjectType(),
+                entity.getIndustry(),
+                entity.getSandbox(),
+                entity.getDemo(),
+                entity.getStatus(),
+                entity.getCreatedAt(),
+                entity.getUpdatedAt());
     }
 }

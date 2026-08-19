@@ -21,11 +21,11 @@ tenant(PENDING)
 
 请求头：
 
-| 请求头 | 必填 | 说明 |
-|---|---:|---|
-| `X-Request-Id` | 是 | 最长 64 字符的业务幂等键；一次入驻固定使用同一个值 |
-| `X-Operator-Id` | 否 | 平台操作人 ID，写入审计字段 |
-| `X-Trace-Id` | 否 | 链路追踪 ID |
+| 请求头          |     必填 | 说明                                                                                        |
+| --------------- | -------: | ------------------------------------------------------------------------------------------- |
+| `X-Request-Id`  |       是 | 最长 64 字符的业务幂等键；一次入驻固定使用同一个值                                          |
+| `X-Operator-Id` |       否 | 平台操作人 ID，写入审计字段                                                                 |
+| `X-Trace-Id`    |       否 | 链路追踪 ID                                                                                 |
 | `Authorization` | 部署决定 | OpenAPI 定义为 Bearer JWT；本地直连尚未实现平台级管理员鉴权，生产必须由网关限制为平台管理员 |
 
 最小请求只需提供租户和应用。省略 `workspace` 时创建 `default / Default Workspace`；省略 `environments` 时创建一个 `sandbox` 同步决策环境。
@@ -146,13 +146,13 @@ curl -i -X POST \
 
 ## 5. 代码结构与扩展约束
 
-| 层 | 入口 | 职责 |
-|---|---|---|
-| API | `tenant/api/TenantOnboardingController` | HTTP 状态、请求头和 DTO 边界 |
-| Application | `tenant/application/TenantOnboardingApplicationService` | 事务、幂等检查和四级资源编排 |
+| 层                    | 入口                                                         | 职责                               |
+| --------------------- | ------------------------------------------------------------ | ---------------------------------- |
+| API                   | `tenant/api/TenantOnboardingController`                      | HTTP 状态、请求头和 DTO 边界       |
+| Application           | `tenant/application/TenantOnboardingApplicationService`      | 事务、幂等检查和四级资源编排       |
 | Existing applications | `Tenant/Workspace/Application/EnvironmentApplicationService` | 单资源校验、租户作用域检查和持久化 |
-| Infrastructure | `OnboardingTaskMapper` | 只访问 `onboarding_task` |
-| Contract | `contracts/openapi/riskflow-control.yaml` | 对外 HTTP 契约 |
+| Infrastructure        | `OnboardingTaskMapper`                                       | 只访问 `onboarding_task`           |
+| Contract              | `contracts/openapi/riskflow-control.yaml`                    | 对外 HTTP 契约                     |
 
 扩展入驻步骤时遵守以下边界：
 

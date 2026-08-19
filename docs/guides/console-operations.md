@@ -12,20 +12,20 @@ tenantId / workspaceId / appId / environmentId
 
 ## 2. 当前能力状态
 
-| 模块 | 前端状态 | 数据状态 | 说明 |
-|---|---|---|---|
-| 控制台总览 | implemented | 实时 | 策略集、发布状态和当前成员可访问模块 |
-| 租户与应用管理 | implemented | 实时 | 使用 `/api/v1/me/scopes` 展示租户、工作空间、应用和环境拓扑 |
-| 成员与 RBAC | partially implemented | 实时 | 已展示当前成员和 DENY 优先的有效权限；成员目录与角色编排 UI planned |
-| 凭证管理 | implemented | 实时 | 列表、创建、轮换、吊销和一次性 Secret 展示 |
-| 策略中心 | implemented | 实时 | 策略集、规则、版本与表达式诊断 |
-| 发布中心 | implemented | 实时 | 发布单创建、校验、部署和 Runtime ACK |
-| 风险运营 | in progress | 后端 implemented | Risk Operations API 与生成类型已完成；列表、详情和案件操作 UI 为 `P0-OPS-B` |
-| 数据分析 | planned | 无查询接口 | 当前只展示产品信息架构，不展示伪实时指标 |
-| 用量与账单 | planned | 无查询接口 | 当前只展示配额和账单模型，不展示伪造金额 |
-| 开发者中心 | implemented | 当前作用域 | 提供在线决策请求、请求头和作用域示例 |
-| 通知与工单 | planned | 无查询接口 | 当前只展示消息和服务台信息架构 |
-| 平台运营后台 | partially implemented | 实时 | 当前租户生产入驻任务可查询和审批；跨租户运营总览 planned |
+| 模块           | 前端状态              | 数据状态         | 说明                                                                        |
+| -------------- | --------------------- | ---------------- | --------------------------------------------------------------------------- |
+| 控制台总览     | implemented           | 实时             | 策略集、发布状态和当前成员可访问模块                                        |
+| 租户与应用管理 | implemented           | 实时             | 使用 `/api/v1/me/scopes` 展示租户、工作空间、应用和环境拓扑                 |
+| 成员与 RBAC    | partially implemented | 实时             | 已展示当前成员和 DENY 优先的有效权限；成员目录与角色编排 UI planned         |
+| 凭证管理       | implemented           | 实时             | 列表、创建、轮换、吊销和一次性 Secret 展示                                  |
+| 策略中心       | implemented           | 实时             | 策略集、规则、版本与表达式诊断                                              |
+| 发布中心       | implemented           | 实时             | 发布单创建、校验、部署和 Runtime ACK                                        |
+| 风险运营       | in progress           | 后端 implemented | Risk Operations API 与生成类型已完成；列表、详情和案件操作 UI 为 `P0-OPS-B` |
+| 数据分析       | planned               | 无查询接口       | 当前只展示产品信息架构，不展示伪实时指标                                    |
+| 用量与账单     | planned               | 无查询接口       | 当前只展示配额和账单模型，不展示伪造金额                                    |
+| 开发者中心     | implemented           | 当前作用域       | 提供在线决策请求、请求头和作用域示例                                        |
+| 通知与工单     | planned               | 无查询接口       | 当前只展示消息和服务台信息架构                                              |
+| 平台运营后台   | partially implemented | 实时             | 当前租户生产入驻任务可查询和审批；跨租户运营总览 planned                    |
 
 实现状态以本表、[前端开发计划](../FRONTEND_DEVELOPMENT_PLAN.md)和对应验收记录为准。
 
@@ -79,12 +79,12 @@ tenantId / workspaceId / appId / environmentId
 
 进入“凭证管理”后可以执行以下操作：
 
-| 操作 | 权限 | 注意事项 |
-|---|---|---|
-| 查看凭证元数据 | `credential.read` | 列表不返回 Secret 或 Secret 哈希 |
-| 创建凭证 | `credential.write` | 必须填写原因；Secret 只展示一次 |
-| 轮换凭证 | `credential.rotate` | 新 Secret 只展示一次；调用方应完成双密钥切换 |
-| 吊销凭证 | `credential.revoke` | 永久失效，不能恢复 |
+| 操作           | 权限                | 注意事项                                     |
+| -------------- | ------------------- | -------------------------------------------- |
+| 查看凭证元数据 | `credential.read`   | 列表不返回 Secret 或 Secret 哈希             |
+| 创建凭证       | `credential.write`  | 必须填写原因；Secret 只展示一次              |
+| 轮换凭证       | `credential.rotate` | 新 Secret 只展示一次；调用方应完成双密钥切换 |
+| 吊销凭证       | `credential.revoke` | 永久失效，不能恢复                           |
 
 创建或轮换后的弹窗关闭前，必须把 `keyId` 和 `clientSecret` 保存到组织批准的 Secrets Manager/KMS。禁止保存到代码仓库、工单正文、聊天记录或浏览器长期存储。
 
@@ -113,15 +113,15 @@ tenantId / workspaceId / appId / environmentId
 
 ## 5. 页面状态约定
 
-| 状态 | 界面行为 |
-|---|---|
-| 加载中 | 展示骨架或表格 Loading，不用旧作用域数据填充 |
-| 空数据 | 展示“当前作用域暂无数据”和下一步操作 |
-| 403 | 展示缺少的权限，不重试写操作 |
-| 401 | 尝试刷新一次；失败后返回登录页 |
-| 409 | 展示状态冲突或幂等冲突，由用户刷新资源状态后决定下一步 |
-| 5xx/网络失败 | 保留当前页面并提供显式重试，不做无上限自动重试 |
-| planned | 明确标记“接口规划中”，不显示伪实时数字 |
+| 状态         | 界面行为                                               |
+| ------------ | ------------------------------------------------------ |
+| 加载中       | 展示骨架或表格 Loading，不用旧作用域数据填充           |
+| 空数据       | 展示“当前作用域暂无数据”和下一步操作                   |
+| 403          | 展示缺少的权限，不重试写操作                           |
+| 401          | 尝试刷新一次；失败后返回登录页                         |
+| 409          | 展示状态冲突或幂等冲突，由用户刷新资源状态后决定下一步 |
+| 5xx/网络失败 | 保留当前页面并提供显式重试，不做无上限自动重试         |
+| planned      | 明确标记“接口规划中”，不显示伪实时数字                 |
 
 ## 6. 常见问题
 
@@ -147,4 +147,3 @@ tenantId / workspaceId / appId / environmentId
 - OpenAPI 类型漂移门禁：[B6-02](../verification/B6-02-openapi-type-drift-gate.md)
 - 控制台能力面验收：[B6-03](../verification/B6-03-console-capability-surface.md)
 - 风险运营后端：[P0-OPS-A](../verification/P0-OPS-A-risk-operations-backend.md)
-

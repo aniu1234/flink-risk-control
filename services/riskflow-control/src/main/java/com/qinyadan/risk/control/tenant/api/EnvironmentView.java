@@ -18,6 +18,4 @@ public record EnvironmentView(
         String routingNamespace,
         String resourceRouteId,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
-) {
-}
+        LocalDateTime updatedAt) {}

@@ -6,23 +6,15 @@ import com.qinyadan.risk.contracts.event.ActivityEvent;
 import com.qinyadan.risk.contracts.event.Event;
 import com.qinyadan.risk.contracts.event.LoginEvent;
 import com.qinyadan.risk.contracts.event.OrderEvent;
+import java.io.IOException;
 import org.apache.flink.api.common.serialization.DeserializationSchema;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
-
-import java.io.IOException;
 
 /**
  * Kafka JSON 反序列化器 -> Event 对象
  *
- * JSON 格式示例 (LoginEvent):
- * {
- *   "userId": "user001",
- *   "eventId": "evt_001",
- *   "timestamp": 1710000000000,
- *   "eventType": "LOGIN",
- *   "ip": "192.168.1.1",
- *   "deviceId": "dev_001",
- *   "success": false
+ * <p>JSON 格式示例 (LoginEvent): { "userId": "user001", "eventId": "evt_001", "timestamp":
+ * 1710000000000, "eventType": "LOGIN", "ip": "192.168.1.1", "deviceId": "dev_001", "success": false
  * }
  */
 public class KafkaEventDeserializer implements DeserializationSchema<Event> {

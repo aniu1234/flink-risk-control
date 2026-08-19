@@ -10,7 +10,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-public class TemporalProductionOnboardingWorkflowGateway implements ProductionOnboardingWorkflowGateway {
+public class TemporalProductionOnboardingWorkflowGateway
+        implements ProductionOnboardingWorkflowGateway {
     private final WorkflowClient workflowClient;
     private final boolean enabled;
     private final String taskQueue;
@@ -18,8 +19,9 @@ public class TemporalProductionOnboardingWorkflowGateway implements ProductionOn
     public TemporalProductionOnboardingWorkflowGateway(
             WorkflowClient workflowClient,
             @Value("${riskflow.temporal.enabled:false}") boolean enabled,
-            @Value("${riskflow.temporal.production-onboarding-task-queue:riskflow-production-onboarding}")
-            String taskQueue) {
+            @Value(
+                            "${riskflow.temporal.production-onboarding-task-queue:riskflow-production-onboarding}")
+                    String taskQueue) {
         this.workflowClient = workflowClient;
         this.enabled = enabled;
         this.taskQueue = taskQueue;
@@ -33,9 +35,13 @@ public class TemporalProductionOnboardingWorkflowGateway implements ProductionOn
     @Override
     public String start(ProductionOnboardingCommand command) {
         String workflowId = "riskflow-production-onboarding-" + command.taskId();
-        ProductionOnboardingWorkflow workflow = workflowClient.newWorkflowStub(
-                ProductionOnboardingWorkflow.class,
-                WorkflowOptions.newBuilder().setWorkflowId(workflowId).setTaskQueue(taskQueue).build());
+        ProductionOnboardingWorkflow workflow =
+                workflowClient.newWorkflowStub(
+                        ProductionOnboardingWorkflow.class,
+                        WorkflowOptions.newBuilder()
+                                .setWorkflowId(workflowId)
+                                .setTaskQueue(taskQueue)
+                                .build());
         try {
             WorkflowClient.start(workflow::execute, command);
         } catch (WorkflowExecutionAlreadyStarted ignored) {

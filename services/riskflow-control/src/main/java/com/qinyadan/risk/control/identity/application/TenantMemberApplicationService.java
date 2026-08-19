@@ -10,10 +10,9 @@ import com.qinyadan.risk.control.identity.infrastructure.TenantMemberMapper;
 import com.qinyadan.risk.control.tenant.application.TenantApplicationService;
 import com.qinyadan.risk.control.tenant.application.WorkspaceApplicationService;
 import com.qinyadan.risk.platform.id.RiskIds;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
 
 @Service
 public class TenantMemberApplicationService {
@@ -22,10 +21,11 @@ public class TenantMemberApplicationService {
     private final PlatformUserMapper platformUserMapper;
     private final TenantMemberMapper tenantMemberMapper;
 
-    public TenantMemberApplicationService(TenantApplicationService tenantApplicationService,
-                                           WorkspaceApplicationService workspaceApplicationService,
-                                           PlatformUserMapper platformUserMapper,
-                                           TenantMemberMapper tenantMemberMapper) {
+    public TenantMemberApplicationService(
+            TenantApplicationService tenantApplicationService,
+            WorkspaceApplicationService workspaceApplicationService,
+            PlatformUserMapper platformUserMapper,
+            TenantMemberMapper tenantMemberMapper) {
         this.tenantApplicationService = tenantApplicationService;
         this.workspaceApplicationService = workspaceApplicationService;
         this.platformUserMapper = platformUserMapper;
@@ -33,28 +33,36 @@ public class TenantMemberApplicationService {
     }
 
     @Transactional
-    public MemberView create(String tenantId, CreateMemberRequest request,
-                             String operatorId, String requestId, String traceId) {
+    public MemberView create(
+            String tenantId,
+            CreateMemberRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         tenantApplicationService.get(tenantId);
         validate(request);
         if (request.workspaceId() != null && !request.workspaceId().isBlank()) {
             workspaceApplicationService.get(tenantId, request.workspaceId());
         }
 
-        PlatformUserEntity user = platformUserMapper.selectOne(new LambdaQueryWrapper<PlatformUserEntity>()
-                .eq(PlatformUserEntity::getEmail, request.email().trim())
-                .eq(PlatformUserEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        PlatformUserEntity user =
+                platformUserMapper.selectOne(
+                        new LambdaQueryWrapper<PlatformUserEntity>()
+                                .eq(PlatformUserEntity::getEmail, request.email().trim())
+                                .eq(PlatformUserEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (user == null) {
             user = createUser(request, operatorId, requestId, traceId);
             platformUserMapper.insert(user);
         }
 
-        TenantMemberEntity existing = tenantMemberMapper.selectOne(new LambdaQueryWrapper<TenantMemberEntity>()
-                .eq(TenantMemberEntity::getTenantId, tenantId)
-                .eq(TenantMemberEntity::getUserId, user.getUserId())
-                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        TenantMemberEntity existing =
+                tenantMemberMapper.selectOne(
+                        new LambdaQueryWrapper<TenantMemberEntity>()
+                                .eq(TenantMemberEntity::getTenantId, tenantId)
+                                .eq(TenantMemberEntity::getUserId, user.getUserId())
+                                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (existing != null) {
             throw new IllegalArgumentException("user is already a member of tenant: " + tenantId);
         }
@@ -64,7 +72,8 @@ public class TenantMemberApplicationService {
         member.setTenantId(tenantId);
         member.setUserId(user.getUserId());
         member.setWorkspaceId(request.workspaceId());
-        member.setMemberName(defaultValue(request.memberName(), user.getDisplayName(), request.email()));
+        member.setMemberName(
+                defaultValue(request.memberName(), user.getDisplayName(), request.email()));
         member.setMemberEmail(request.email().trim());
         member.setMemberType(defaultValue(request.memberType(), null, "HUMAN"));
         member.setStatus("PENDING");
@@ -87,11 +96,13 @@ public class TenantMemberApplicationService {
 
     @Transactional(readOnly = true)
     public MemberView get(String tenantId, String memberId) {
-        TenantMemberEntity member = tenantMemberMapper.selectOne(new LambdaQueryWrapper<TenantMemberEntity>()
-                .eq(TenantMemberEntity::getTenantId, tenantId)
-                .eq(TenantMemberEntity::getMemberId, memberId)
-                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        TenantMemberEntity member =
+                tenantMemberMapper.selectOne(
+                        new LambdaQueryWrapper<TenantMemberEntity>()
+                                .eq(TenantMemberEntity::getTenantId, tenantId)
+                                .eq(TenantMemberEntity::getMemberId, memberId)
+                                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (member == null) {
             throw new IllegalArgumentException("member not found in tenant scope: " + memberId);
         }
@@ -99,18 +110,21 @@ public class TenantMemberApplicationService {
     }
 
     @Transactional
-    public MemberView activate(String tenantId, String memberId,
-                               String operatorId, String requestId, String traceId) {
-        TenantMemberEntity member = tenantMemberMapper.selectOne(new LambdaQueryWrapper<TenantMemberEntity>()
-                .eq(TenantMemberEntity::getTenantId, tenantId)
-                .eq(TenantMemberEntity::getMemberId, memberId)
-                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+    public MemberView activate(
+            String tenantId, String memberId, String operatorId, String requestId, String traceId) {
+        TenantMemberEntity member =
+                tenantMemberMapper.selectOne(
+                        new LambdaQueryWrapper<TenantMemberEntity>()
+                                .eq(TenantMemberEntity::getTenantId, tenantId)
+                                .eq(TenantMemberEntity::getMemberId, memberId)
+                                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (member == null) {
             throw new IllegalArgumentException("member not found in tenant scope: " + memberId);
         }
         if ("DISABLED".equals(member.getStatus()) || "EXPIRED".equals(member.getStatus())) {
-            throw new IllegalStateException("member cannot be activated from status: " + member.getStatus());
+            throw new IllegalStateException(
+                    "member cannot be activated from status: " + member.getStatus());
         }
         if (!"ACTIVE".equals(member.getStatus())) {
             LocalDateTime now = LocalDateTime.now();
@@ -126,8 +140,8 @@ public class TenantMemberApplicationService {
         return toView(member);
     }
 
-    private static PlatformUserEntity createUser(CreateMemberRequest request, String operatorId,
-                                                  String requestId, String traceId) {
+    private static PlatformUserEntity createUser(
+            CreateMemberRequest request, String operatorId, String requestId, String traceId) {
         PlatformUserEntity user = new PlatformUserEntity();
         user.setUserId(RiskIds.userId());
         user.setTenantBindRequired(false);
@@ -171,9 +185,15 @@ public class TenantMemberApplicationService {
 
     private static MemberView toView(TenantMemberEntity member) {
         return new MemberView(
-                member.getMemberId(), member.getTenantId(), member.getUserId(),
-                member.getWorkspaceId(), member.getMemberName(), member.getMemberEmail(),
-                member.getMemberType(), member.getStatus(), member.getInvitedAt(), member.getJoinedAt()
-        );
+                member.getMemberId(),
+                member.getTenantId(),
+                member.getUserId(),
+                member.getWorkspaceId(),
+                member.getMemberName(),
+                member.getMemberEmail(),
+                member.getMemberType(),
+                member.getStatus(),
+                member.getInvitedAt(),
+                member.getJoinedAt());
     }
 }

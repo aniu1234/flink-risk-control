@@ -62,3 +62,10 @@
 - 不执行 `git reset --hard`、`git checkout --`、批量删除或覆盖用户变更。
 - 不把目标架构中的未实现能力伪装成已完成；文档必须区分 `implemented`、`in progress` 和 `planned`。
 - 每次结构迁移都要同步更新 Maven 聚合、启动命令、部署挂载、文档索引和开发计划。
+
+## 6. 代码格式化
+
+- 修改代码后执行 `./scripts/format.sh`，统一格式化 Java、Go、TypeScript、JSON、YAML 和 Markdown。
+- 提交前执行 `./scripts/format-check.sh`，只检查格式且不改写文件。
+- Java 使用 Spotless 和 google-java-format，Go 使用 gofmt，前端、契约、Node.js SDK 和文档使用 Prettier。
+- 功能提交不得夹带与本次改动无关的全仓库格式化结果；历史代码格式化应使用独立提交。

@@ -13,19 +13,18 @@ import com.qinyadan.risk.control.tenant.api.TenantView;
 import com.qinyadan.risk.control.tenant.application.TenantApplicationService;
 import com.qinyadan.risk.control.tenant.application.TenantLifecycleApplicationService;
 import com.qinyadan.risk.platform.context.TenantContext;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
-
 @Service
 @RequiredArgsConstructor
 public class PlatformTenantApplicationService {
-    private static final Set<String> STATUSES = Set.of(
-            "PENDING", "TRIAL", "ACTIVE", "PAUSED", "SUSPENDED", "RESTRICTED", "CLOSED");
+    private static final Set<String> STATUSES =
+            Set.of("PENDING", "TRIAL", "ACTIVE", "PAUSED", "SUSPENDED", "RESTRICTED", "CLOSED");
     private final PlatformTenantMapper tenantMapper;
     private final TenantApplicationService tenantApplicationService;
     private final TenantLifecycleApplicationService lifecycleApplicationService;
@@ -41,9 +40,13 @@ public class PlatformTenantApplicationService {
         STATUSES.forEach(value -> counts.put(value, 0L));
         tenantMapper.countByStatus().forEach(item -> counts.put(item.getStatus(), item.getTotal()));
         return new PlatformTenantPageView(
-                tenantMapper.selectPage(safeKeyword, safeStatus, offset, safePageSize)
-                        .stream().map(this::view).toList(),
-                tenantMapper.count(safeKeyword, safeStatus), safePage, safePageSize, counts);
+                tenantMapper.selectPage(safeKeyword, safeStatus, offset, safePageSize).stream()
+                        .map(this::view)
+                        .toList(),
+                tenantMapper.count(safeKeyword, safeStatus),
+                safePage,
+                safePageSize,
+                counts);
     }
 
     @Transactional(readOnly = true)
@@ -54,40 +57,76 @@ public class PlatformTenantApplicationService {
     }
 
     @Transactional
-    public PlatformTenantView create(CreateTenantRequest request, TenantContext actor,
-                                     String requestId, String traceId) {
+    public PlatformTenantView create(
+            CreateTenantRequest request, TenantContext actor, String requestId, String traceId) {
         if (actor == null) throw new IllegalArgumentException("trusted platform actor is required");
-        TenantView created = tenantApplicationService.create(
-                request, actor.getSubjectId(), required(requestId, "X-Request-Id"), traceId);
+        TenantView created =
+                tenantApplicationService.create(
+                        request,
+                        actor.getSubjectId(),
+                        required(requestId, "X-Request-Id"),
+                        traceId);
         return get(created.getTenantId());
     }
 
     @Transactional
-    public PlatformTenantLifecycleView lifecycle(String tenantId, PlatformTenantLifecycleRequest request,
-                                                 TenantContext actor, String requestId, String traceId) {
+    public PlatformTenantLifecycleView lifecycle(
+            String tenantId,
+            PlatformTenantLifecycleRequest request,
+            TenantContext actor,
+            String requestId,
+            String traceId) {
         if (request == null) throw new IllegalArgumentException("request must not be null");
-        TenantLifecycleTaskView task = lifecycleApplicationService.createForPlatform(
-                required(tenantId, "tenantId"),
-                new CreateTenantLifecycleRequest(request.operation(), request.reason()), actor,
-                required(requestId, "X-Request-Id"), traceId);
-        return new PlatformTenantLifecycleView(task.taskId(), task.tenantId(), task.operation(),
-                task.sourceStatus(), task.targetStatus(), task.status(), task.currentStepCode(), task.createdAt());
+        TenantLifecycleTaskView task =
+                lifecycleApplicationService.createForPlatform(
+                        required(tenantId, "tenantId"),
+                        new CreateTenantLifecycleRequest(request.operation(), request.reason()),
+                        actor,
+                        required(requestId, "X-Request-Id"),
+                        traceId);
+        return new PlatformTenantLifecycleView(
+                task.taskId(),
+                task.tenantId(),
+                task.operation(),
+                task.sourceStatus(),
+                task.targetStatus(),
+                task.status(),
+                task.currentStepCode(),
+                task.createdAt());
     }
 
     private PlatformTenantView view(PlatformTenantRecord item) {
-        return new PlatformTenantView(item.getTenantId(), item.getTenantCode(), item.getTenantName(),
-                item.getDisplayName(), item.getTenantType(), item.getTenantTier(), item.getIsolationLevel(),
-                item.getStatus(), item.getIndustry(), item.getRegion(), item.getTimezone(), item.getContactName(),
-                item.getContactEmail(), item.getContactPhone(), item.getWorkspaceCount(), item.getApplicationCount(),
-                item.getEnvironmentCount(), item.getMemberCount(), item.getTrialEndAt(), item.getActivatedAt(),
-                item.getCreatedAt(), item.getUpdatedAt());
+        return new PlatformTenantView(
+                item.getTenantId(),
+                item.getTenantCode(),
+                item.getTenantName(),
+                item.getDisplayName(),
+                item.getTenantType(),
+                item.getTenantTier(),
+                item.getIsolationLevel(),
+                item.getStatus(),
+                item.getIndustry(),
+                item.getRegion(),
+                item.getTimezone(),
+                item.getContactName(),
+                item.getContactEmail(),
+                item.getContactPhone(),
+                item.getWorkspaceCount(),
+                item.getApplicationCount(),
+                item.getEnvironmentCount(),
+                item.getMemberCount(),
+                item.getTrialEndAt(),
+                item.getActivatedAt(),
+                item.getCreatedAt(),
+                item.getUpdatedAt());
     }
 
     private String normalizeStatus(String status) {
         String value = normalize(status);
         if (value == null) return null;
         value = value.toUpperCase();
-        if (!STATUSES.contains(value)) throw new IllegalArgumentException("unsupported tenant status: " + status);
+        if (!STATUSES.contains(value))
+            throw new IllegalArgumentException("unsupported tenant status: " + status);
         return value;
     }
 
@@ -96,7 +135,8 @@ public class PlatformTenantApplicationService {
     }
 
     private String required(String value, String field) {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
+        if (value == null || value.isBlank())
+            throw new IllegalArgumentException(field + " must not be blank");
         return value.trim();
     }
 }

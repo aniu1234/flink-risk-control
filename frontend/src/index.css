@@ -1,2 +1,37 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-* { box-sizing: border-box; } html, body, #root { min-height: 100%; margin: 0; } body { color: #202623; font-family: 'Manrope', sans-serif; -webkit-font-smoothing: antialiased; } button, input { font: inherit; } ::-webkit-scrollbar { width: 7px; height: 7px; } ::-webkit-scrollbar-thumb { background: #aaa99f; border-radius: 10px; } .ant-btn-primary { background: #d96f2d; box-shadow: none; } .ant-btn-primary:hover { background: #bf5d22 !important; } .ant-card { border-radius: 18px; }
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+body {
+  color: #202623;
+  font-family: 'Manrope', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+}
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-thumb {
+  background: #aaa99f;
+  border-radius: 10px;
+}
+.ant-btn-primary {
+  background: #d96f2d;
+  box-shadow: none;
+}
+.ant-btn-primary:hover {
+  background: #bf5d22 !important;
+}
+.ant-card {
+  border-radius: 18px;
+}

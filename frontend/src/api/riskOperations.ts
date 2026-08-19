@@ -32,45 +32,38 @@ export const listRiskDecisions = (scope: Scope, filters: DecisionFilters, signal
   api.get<unknown, DecisionPageView>(`${riskOperationsPath(scope)}/decisions`, { params: filters, signal });
 
 export const getRiskDecision = (scope: Scope, decisionId: string, signal?: AbortSignal) =>
-  api.get<unknown, DecisionDetailView>(
-    `${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}`,
-    { signal },
-  );
+  api.get<unknown, DecisionDetailView>(`${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}`, {
+    signal,
+  });
 
 export const createRiskCase = (scope: Scope, decisionId: string, payload: CreateCaseRequest) =>
   api.post<unknown, RiskCaseView>(
-    `${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/cases`, payload,
+    `${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/cases`,
+    payload,
   );
 
 export const createManualFeedback = (scope: Scope, decisionId: string, payload: CreateFeedbackRequest) =>
-  api.post(
-    `${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/feedback`, payload,
-  );
+  api.post(`${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/feedback`, payload);
 
 export const createDecisionDisposition = (scope: Scope, decisionId: string, payload: CreateDispositionRequest) =>
-  api.post(
-    `${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/dispositions`, payload,
-  );
+  api.post(`${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/dispositions`, payload);
 
 export const addDecisionRiskTag = (scope: Scope, decisionId: string, tagName: string) =>
-  api.post<unknown, RiskTagView>(
-    `${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/tags`, { tagName },
-  );
+  api.post<unknown, RiskTagView>(`${riskOperationsPath(scope)}/decisions/${encodeURIComponent(decisionId)}/tags`, {
+    tagName,
+  });
 
 export const listRiskCases = (scope: Scope, filters: CaseFilters, signal?: AbortSignal) =>
   api.get<unknown, CasePageView>(`${riskOperationsPath(scope)}/cases`, { params: filters, signal });
 
 export const getRiskCase = (scope: Scope, caseId: string, signal?: AbortSignal) =>
-  api.get<unknown, RiskCaseDetailView>(
-    `${riskOperationsPath(scope)}/cases/${encodeURIComponent(caseId)}`, { signal },
-  );
+  api.get<unknown, RiskCaseDetailView>(`${riskOperationsPath(scope)}/cases/${encodeURIComponent(caseId)}`, { signal });
 
 export const transitionRiskCase = (scope: Scope, caseId: string, payload: TransitionCaseRequest) =>
   api.post<unknown, RiskCaseView>(
-    `${riskOperationsPath(scope)}/cases/${encodeURIComponent(caseId)}/transitions`, payload,
+    `${riskOperationsPath(scope)}/cases/${encodeURIComponent(caseId)}/transitions`,
+    payload,
   );
 
 export const addCaseRiskTag = (scope: Scope, caseId: string, tagName: string) =>
-  api.post<unknown, RiskTagView>(
-    `${riskOperationsPath(scope)}/cases/${encodeURIComponent(caseId)}/tags`, { tagName },
-  );
+  api.post<unknown, RiskTagView>(`${riskOperationsPath(scope)}/cases/${encodeURIComponent(caseId)}/tags`, { tagName });

@@ -1,29 +1,24 @@
 package com.qinyadan.risk.kernel.rule;
 
 import com.qinyadan.risk.contracts.decision.RiskLevel;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.yaml.snakeyaml.Yaml;
-
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.yaml.snakeyaml.Yaml;
 
-/**
- * 规则加载器
- * 从 YAML 配置文件加载规则并注册到规则引擎
- */
+/** 规则加载器 从 YAML 配置文件加载规则并注册到规则引擎 */
 public class RuleLoader {
     private static final Logger logger = LoggerFactory.getLogger(RuleLoader.class);
 
-    /**
-     * 从 classpath YAML 文件加载规则
-     */
+    /** 从 classpath YAML 文件加载规则 */
     public static List<RuleConfig> loadFromYaml(String classpathResource) {
         List<RuleConfig> rules = new ArrayList<>();
 
-        try (InputStream is = RuleLoader.class.getClassLoader().getResourceAsStream(classpathResource)) {
+        try (InputStream is =
+                RuleLoader.class.getClassLoader().getResourceAsStream(classpathResource)) {
             if (is == null) {
                 logger.warn("Rule config file not found: {}", classpathResource);
                 return rules;
@@ -53,9 +48,7 @@ public class RuleLoader {
         return rules;
     }
 
-    /**
-     * 解析单条规则配置
-     */
+    /** 解析单条规则配置 */
     @SuppressWarnings("unchecked")
     private static RuleConfig parseRuleConfig(Map<String, Object> item) {
         try {
@@ -88,9 +81,7 @@ public class RuleLoader {
         }
     }
 
-    /**
-     * 加载规则并注册到引擎
-     */
+    /** 加载规则并注册到引擎 */
     public static void loadAndRegister(AviatorRuleEngine engine, String classpathResource) {
         List<RuleConfig> rules = loadFromYaml(classpathResource);
         engine.registerRules(rules);

@@ -7,5 +7,5 @@ import com.qinyadan.risk.control.mapper.RiskResultMapper;
 import org.springframework.stereotype.Service;
 
 @Service
-public class RiskResultService extends ServiceImpl<RiskResultMapper, RiskResult> implements IService<RiskResult> {
-}
+public class RiskResultService extends ServiceImpl<RiskResultMapper, RiskResult>
+        implements IService<RiskResult> {}

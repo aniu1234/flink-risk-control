@@ -18,29 +18,38 @@ public class InternalTenantLifecycleActivityController {
 
     @PostMapping("/steps/{stepCode}/execute")
     public ResponseEntity<TenantLifecycleActivityResult> execute(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String assertion,
-            @PathVariable String taskId, @PathVariable String stepCode,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String assertion,
+            @PathVariable String taskId,
+            @PathVariable String stepCode,
             @RequestBody TenantLifecycleCommand command) {
-        if (!assertionVerifier.isTrusted(assertion)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!assertionVerifier.isTrusted(assertion))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(service.execute(taskId, stepCode, command));
     }
 
     @PostMapping("/steps/{stepCode}/compensate")
     public ResponseEntity<Void> compensate(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String assertion,
-            @PathVariable String taskId, @PathVariable String stepCode,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String assertion,
+            @PathVariable String taskId,
+            @PathVariable String stepCode,
             @RequestBody TenantLifecycleCommand command) {
-        if (!assertionVerifier.isTrusted(assertion)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!assertionVerifier.isTrusted(assertion))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         service.compensate(taskId, stepCode, command);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/fail")
     public ResponseEntity<Void> fail(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String assertion,
-            @PathVariable String taskId, @RequestParam String reason,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String assertion,
+            @PathVariable String taskId,
+            @RequestParam String reason,
             @RequestBody TenantLifecycleCommand command) {
-        if (!assertionVerifier.isTrusted(assertion)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!assertionVerifier.isTrusted(assertion))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         service.fail(taskId, command, reason);
         return ResponseEntity.noContent().build();
     }

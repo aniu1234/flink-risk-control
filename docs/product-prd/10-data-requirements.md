@@ -6,44 +6,44 @@
 
 本章使用 `docs/sql/riskflow_saas_mysql8_full_schema.sql` 中的物理表名作为数据库权威口径。产品概念可以使用“订阅、账单、成员角色”等业务名称，但落库、接口和技术设计统一采用以下表名；现有 `rule_config`、`risk_result` 仅作为兼容迁移对象，不再作为新功能的目标表。
 
-| 实体 | 关键字段 | 说明 |
-|---|---|---|
-| `tenant` | `id`、`code`、`name`、`status`、`region`、`timezone`、`isolation_level` | 租户主档 |
-| `platform_user` | `platform_user_id`、登录标识、身份源、状态 | 平台级身份账号，不直接承载租户权限 |
-| `tenant_member` | `tenant_id`、`platform_user_id`、状态、加入时间 | 用户与租户的多对多关系 |
-| `platform_role` / `platform_permission` | 权限命名空间、作用域、系统预置标记 | 平台侧角色和权限 |
-| `tenant_role` / `tenant_permission` / `tenant_member_role` | 成员、角色、应用和环境范围 | 租户内授权关系 |
-| `workspace` / `application` | `tenant_id`、编码、状态 | 租户业务资源层级 |
-| `app_environment` | 应用、环境、接入状态、资源路由 | DEV/TEST/PROD 隔离 |
-| `api_credential` | 归属、范围、密文/哈希、过期时间、状态 | API、OAuth、Kafka 凭证 |
-| `plan` / `plan_version` | 套餐、版本、状态 | 套餐版本化定义 |
-| `entitlement` | 功能编码、配额项、限制方式 | 功能和数值权益 |
-| `tenant_subscription` / `tenant_subscription_history` | 租户、套餐版本、周期、状态 | 租户订阅及变更历史 |
-| `tenant_entitlement` / `entitlement_snapshot` | 权益项、限制方式、快照版本、有效期 | 租户个性化权益和运行时快照 |
-| `tenant_runtime_profile` | 租户作用域、配置版本、资源路由、快照、校验和、状态 | 控制面编译给数据面的不可变运行档案 |
-| `config_release` | 目标作用域、旧/新版本、组件 ACK、发布状态 | 跟踪配置生效和回滚 |
-| `resource_route` | 隔离等级、Kafka/Flink/DB/Redis 路由、有效期 | 共享或专属资源选择依据 |
-| `usage_ledger` | 租户、指标、时间桶、数量、来源幂等键 | 不可变用量账本 |
-| `idempotency_record` | 租户、应用、环境、幂等键、原响应、过期时间 | 防止开放接口重复处理 |
-| `audit_log` | 主体、租户、资源、动作、前后值、结果 | 平台和租户全量审计 |
-| `support_session` | 工单、租户、授权人、范围、有效期 | 平台支持租户的受控会话 |
-| `lead` / `trial_application` | 来源、联系人、状态、负责人、转化租户 | 官网线索和试用申请 |
-| `tenant_invitation` | 租户、邀请人、接收标识、角色、到期时间、状态 | 成员邀请及接受流程 |
-| `identity_session` / `mfa_factor` / `auth_session` | 用户、设备、会话、认证方式、撤销状态 | 登录安全、令牌和全局会话管理 |
-| `onboarding_progress` | 租户、里程碑、完成时间、来源对象 | 首次激活和客户成功漏斗 |
-| `contract` / `billing_account` | 租户、主体、周期、币种、付款条款 | 商务合同和账单账户 |
-| `invoice` / `invoice_item` / `billing_adjustment` | 账期、状态、用量快照、金额、冲正 | 可追溯账单及修正 |
-| `event_ingest` / `decision_request` | 事件、请求、作用域、幂等键、接收状态 | 输入事实和在线/流式决策请求 |
-| `decision_fact` / `decision_rule_hit` | 决策、风险等级、动作、规则命中、解释版本 | 不可变决策事实和可解释明细 |
-| `decision_output` / `decision_disposition` | 输出通道、投递状态、业务执行回传 | 决策分发与业务处置结果 |
-| `webhook_endpoint` / `webhook_delivery` | 作用域、订阅事件、签名密钥、投递结果 | 回调配置、重试和重放 |
-| `api_request_log` | 请求、租户、应用、环境、接口、耗时、结果 | 开发者调用观察与问题定位 |
-| `notification` / `notification_delivery` | 类型、接收人、通道、去重键、投递状态 | 站内及多通道消息 |
-| `alert_rule` / `incident` | 指标、阈值、指纹、级别、状态、影响范围 | 告警聚合与故障管理 |
-| `support_ticket` / `ticket_comment` | 租户、分类、优先级、SLA、负责人、状态 | 客户服务闭环 |
-| `service_announcement` | 影响范围、发布时间、状态、内容版本 | 维护、故障和产品公告 |
-| `feature_flag` | 功能、目标套餐/租户/区域、有效期、状态 | 功能灰度和产品治理 |
-| `product_template` | 类型、场景、版本、发布状态、内容引用 | 规则、策略和场景模板 |
+| 实体                                                       | 关键字段                                                                | 说明                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
+| `tenant`                                                   | `id`、`code`、`name`、`status`、`region`、`timezone`、`isolation_level` | 租户主档                           |
+| `platform_user`                                            | `platform_user_id`、登录标识、身份源、状态                              | 平台级身份账号，不直接承载租户权限 |
+| `tenant_member`                                            | `tenant_id`、`platform_user_id`、状态、加入时间                         | 用户与租户的多对多关系             |
+| `platform_role` / `platform_permission`                    | 权限命名空间、作用域、系统预置标记                                      | 平台侧角色和权限                   |
+| `tenant_role` / `tenant_permission` / `tenant_member_role` | 成员、角色、应用和环境范围                                              | 租户内授权关系                     |
+| `workspace` / `application`                                | `tenant_id`、编码、状态                                                 | 租户业务资源层级                   |
+| `app_environment`                                          | 应用、环境、接入状态、资源路由                                          | DEV/TEST/PROD 隔离                 |
+| `api_credential`                                           | 归属、范围、密文/哈希、过期时间、状态                                   | API、OAuth、Kafka 凭证             |
+| `plan` / `plan_version`                                    | 套餐、版本、状态                                                        | 套餐版本化定义                     |
+| `entitlement`                                              | 功能编码、配额项、限制方式                                              | 功能和数值权益                     |
+| `tenant_subscription` / `tenant_subscription_history`      | 租户、套餐版本、周期、状态                                              | 租户订阅及变更历史                 |
+| `tenant_entitlement` / `entitlement_snapshot`              | 权益项、限制方式、快照版本、有效期                                      | 租户个性化权益和运行时快照         |
+| `tenant_runtime_profile`                                   | 租户作用域、配置版本、资源路由、快照、校验和、状态                      | 控制面编译给数据面的不可变运行档案 |
+| `config_release`                                           | 目标作用域、旧/新版本、组件 ACK、发布状态                               | 跟踪配置生效和回滚                 |
+| `resource_route`                                           | 隔离等级、Kafka/Flink/DB/Redis 路由、有效期                             | 共享或专属资源选择依据             |
+| `usage_ledger`                                             | 租户、指标、时间桶、数量、来源幂等键                                    | 不可变用量账本                     |
+| `idempotency_record`                                       | 租户、应用、环境、幂等键、原响应、过期时间                              | 防止开放接口重复处理               |
+| `audit_log`                                                | 主体、租户、资源、动作、前后值、结果                                    | 平台和租户全量审计                 |
+| `support_session`                                          | 工单、租户、授权人、范围、有效期                                        | 平台支持租户的受控会话             |
+| `lead` / `trial_application`                               | 来源、联系人、状态、负责人、转化租户                                    | 官网线索和试用申请                 |
+| `tenant_invitation`                                        | 租户、邀请人、接收标识、角色、到期时间、状态                            | 成员邀请及接受流程                 |
+| `identity_session` / `mfa_factor` / `auth_session`         | 用户、设备、会话、认证方式、撤销状态                                    | 登录安全、令牌和全局会话管理       |
+| `onboarding_progress`                                      | 租户、里程碑、完成时间、来源对象                                        | 首次激活和客户成功漏斗             |
+| `contract` / `billing_account`                             | 租户、主体、周期、币种、付款条款                                        | 商务合同和账单账户                 |
+| `invoice` / `invoice_item` / `billing_adjustment`          | 账期、状态、用量快照、金额、冲正                                        | 可追溯账单及修正                   |
+| `event_ingest` / `decision_request`                        | 事件、请求、作用域、幂等键、接收状态                                    | 输入事实和在线/流式决策请求        |
+| `decision_fact` / `decision_rule_hit`                      | 决策、风险等级、动作、规则命中、解释版本                                | 不可变决策事实和可解释明细         |
+| `decision_output` / `decision_disposition`                 | 输出通道、投递状态、业务执行回传                                        | 决策分发与业务处置结果             |
+| `webhook_endpoint` / `webhook_delivery`                    | 作用域、订阅事件、签名密钥、投递结果                                    | 回调配置、重试和重放               |
+| `api_request_log`                                          | 请求、租户、应用、环境、接口、耗时、结果                                | 开发者调用观察与问题定位           |
+| `notification` / `notification_delivery`                   | 类型、接收人、通道、去重键、投递状态                                    | 站内及多通道消息                   |
+| `alert_rule` / `incident`                                  | 指标、阈值、指纹、级别、状态、影响范围                                  | 告警聚合与故障管理                 |
+| `support_ticket` / `ticket_comment`                        | 租户、分类、优先级、SLA、负责人、状态                                   | 客户服务闭环                       |
+| `service_announcement`                                     | 影响范围、发布时间、状态、内容版本                                      | 维护、故障和产品公告               |
+| `feature_flag`                                             | 功能、目标套餐/租户/区域、有效期、状态                                  | 功能灰度和产品治理                 |
+| `product_template`                                         | 类型、场景、版本、发布状态、内容引用                                    | 规则、策略和场景模板               |
 
 ## 10.2 租户业务数据约束
 

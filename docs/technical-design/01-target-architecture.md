@@ -19,7 +19,7 @@ V1.0 采用“模块化控制面 + 独立在线决策服务 + Flink 流式数据
 
 ## 2. 系统上下文
 
-~~~mermaid
+```mermaid
 flowchart LR
     USER["平台与租户用户"] --> WEB["Ant Design Pro / 体验控制台 + 官网"]
     BIZ["租户业务系统"] --> GW["API Gateway"]
@@ -70,59 +70,59 @@ SaaS 平台按职责分为四类能力边界：
 | 基础治理 | identity, audit-governance, observability | 全量可观测，但按租户隔离聚合 |
 
 该分层与 [ADR-007](adr/ADR-007-saas-platform-architecture-and-tenant-lifecycle.md) 一致：平台能力与租户能力使用统一作用域模型衔接，但不共享权限视图。
-~~~
+```
 
 ## 3. 逻辑分层
 
-| 层级 | 组件 | 职责 |
-|---|---|---|
-| 体验层 | 官网、平台端、租户端、开发者中心 | 页面、交互、租户/应用/环境上下文 |
-| 边缘层 | WAF、API Gateway、Kafka 接入网关 | TLS、认证、限流、幂等、TenantContext 注入 |
-| 控制面 | IAM、Tenant、Entitlement、Application、Strategy、Release、RiskOps、Billing、Support | 管理权威配置和业务流程 |
-| 在线决策面 | Decision API、Feature Runtime、Rule Runtime、Decision Resolver | 在同步预算内返回决策 |
-| 流式数据面 | Kafka、Flink CEP、Rule Broadcast、Decision Sink | 识别跨事件序列并输出风险事实 |
-| 异步任务面 | Outbox Relay、Webhook、Notification、Export、Metering Aggregator | 重试、补偿、聚合和长任务 |
-| 数据底座 | MySQL、Redis、Kafka、ClickHouse、S3/Paimon | 事务事实、在线状态、事件流、实时分析和归档湖 |
-| 治理底座 | KMS、Audit、OpenTelemetry、Feature Flag | 安全、审计、统一观测和灰度 |
+| 层级       | 组件                                                                                | 职责                                         |
+| ---------- | ----------------------------------------------------------------------------------- | -------------------------------------------- |
+| 体验层     | 官网、平台端、租户端、开发者中心                                                    | 页面、交互、租户/应用/环境上下文             |
+| 边缘层     | WAF、API Gateway、Kafka 接入网关                                                    | TLS、认证、限流、幂等、TenantContext 注入    |
+| 控制面     | IAM、Tenant、Entitlement、Application、Strategy、Release、RiskOps、Billing、Support | 管理权威配置和业务流程                       |
+| 在线决策面 | Decision API、Feature Runtime、Rule Runtime、Decision Resolver                      | 在同步预算内返回决策                         |
+| 流式数据面 | Kafka、Flink CEP、Rule Broadcast、Decision Sink                                     | 识别跨事件序列并输出风险事实                 |
+| 异步任务面 | Outbox Relay、Webhook、Notification、Export、Metering Aggregator                    | 重试、补偿、聚合和长任务                     |
+| 数据底座   | MySQL、Redis、Kafka、ClickHouse、S3/Paimon                                          | 事务事实、在线状态、事件流、实时分析和归档湖 |
+| 治理底座   | KMS、Audit、OpenTelemetry、Feature Flag                                             | 安全、审计、统一观测和灰度                   |
 
 ## 4. 控制面模块
 
 控制面先作为一个 Spring Boot 部署单元，但代码、数据库访问和事件以领域模块隔离。
 
-| 模块 | 权威数据 | 对外能力 | 禁止行为 |
-|---|---|---|---|
-| identity | 用户、身份源、会话、MFA | 登录回调、账户安全 | 不保存租户角色 |
-| tenant-iam | 租户、成员、角色、邀请 | 租户与授权管理 | 不判断套餐权益 |
-| entitlement | 套餐、订阅、权益、配额 | 权益查询、订阅变更 | 不直接改运行时 |
-| application | 工作空间、应用、环境、凭证 | 接入资源管理 | 不保存规则内容 |
-| strategy | 策略、规则、版本、测试 | 草稿、校验、回放 | 不直接推送 Flink |
-| release | 发布单、快照、ACK、运行档案 | 发布、灰度、回滚 | 不修改规则草稿 |
-| risk-ops | 风险、审核、处置、反馈 | 检索、标注、审核 | 不修改历史决策 |
-| metering-billing | 用量、账单、冲正 | 用量查询、账单生成 | 不参与实时决策 |
-| notification-support | 消息、告警、工单、支持会话 | 投递与客户服务 | 不绕过授权读明文 |
-| audit-governance | 审计、数据请求、功能开关 | 审计检索、数据治理 | 审计不可被普通业务删除 |
+| 模块                 | 权威数据                    | 对外能力           | 禁止行为               |
+| -------------------- | --------------------------- | ------------------ | ---------------------- |
+| identity             | 用户、身份源、会话、MFA     | 登录回调、账户安全 | 不保存租户角色         |
+| tenant-iam           | 租户、成员、角色、邀请      | 租户与授权管理     | 不判断套餐权益         |
+| entitlement          | 套餐、订阅、权益、配额      | 权益查询、订阅变更 | 不直接改运行时         |
+| application          | 工作空间、应用、环境、凭证  | 接入资源管理       | 不保存规则内容         |
+| strategy             | 策略、规则、版本、测试      | 草稿、校验、回放   | 不直接推送 Flink       |
+| release              | 发布单、快照、ACK、运行档案 | 发布、灰度、回滚   | 不修改规则草稿         |
+| risk-ops             | 风险、审核、处置、反馈      | 检索、标注、审核   | 不修改历史决策         |
+| metering-billing     | 用量、账单、冲正            | 用量查询、账单生成 | 不参与实时决策         |
+| notification-support | 消息、告警、工单、支持会话  | 投递与客户服务     | 不绕过授权读明文       |
+| audit-governance     | 审计、数据请求、功能开关    | 审计检索、数据治理 | 审计不可被普通业务删除 |
 
 模块间通过应用服务或领域事件交互；禁止跨模块 Mapper/Repository 直接写入其他模块表。
 
 ## 5. 部署单元
 
-| 部署单元 | 状态 | 扩展方式 | 数据依赖 |
-|---|---|---|---|
-| risk-web-frontend | 无状态 | CDN + 水平扩展 | Control Plane API |
-| risk-api-gateway | 无状态 | 水平扩展 | Redis 限流、IAM 公钥 |
-| risk-control-plane | 轻状态 | 水平扩展 | MySQL、Redis、Kafka |
-| risk-online-decision | 无状态/本地缓存 | 按 QPS 水平扩展 | Redis Feature、Kafka |
-| risk-config-distributor | 无状态 | 主备/水平扩展 | MySQL Outbox、Kafka |
-| risk-async-worker | 无状态 | 按队列积压扩展 | Kafka、MySQL、对象存储 |
-| flink-shared-pool-* | 有状态 | Slot/并行度/资源池扩展 | Kafka、State Backend |
-| flink-dedicated-* | 有状态 | 企业租户独立扩展 | 专属 Topic 与 State |
-| risk-analytics | 读多写多/列式 | 按查询和摄入水平扩展 | ClickHouse、S3/Paimon |
-| temporal-worker | 无状态 | 按工作流任务扩展 | Temporal、MySQL、Kafka |
-| observability stack | 平台服务 | 按数据量扩展 | 日志、指标、追踪存储 |
+| 部署单元                | 状态            | 扩展方式               | 数据依赖               |
+| ----------------------- | --------------- | ---------------------- | ---------------------- |
+| risk-web-frontend       | 无状态          | CDN + 水平扩展         | Control Plane API      |
+| risk-api-gateway        | 无状态          | 水平扩展               | Redis 限流、IAM 公钥   |
+| risk-control-plane      | 轻状态          | 水平扩展               | MySQL、Redis、Kafka    |
+| risk-online-decision    | 无状态/本地缓存 | 按 QPS 水平扩展        | Redis Feature、Kafka   |
+| risk-config-distributor | 无状态          | 主备/水平扩展          | MySQL Outbox、Kafka    |
+| risk-async-worker       | 无状态          | 按队列积压扩展         | Kafka、MySQL、对象存储 |
+| flink-shared-pool-\*    | 有状态          | Slot/并行度/资源池扩展 | Kafka、State Backend   |
+| flink-dedicated-\*      | 有状态          | 企业租户独立扩展       | 专属 Topic 与 State    |
+| risk-analytics          | 读多写多/列式   | 按查询和摄入水平扩展   | ClickHouse、S3/Paimon  |
+| temporal-worker         | 无状态          | 按工作流任务扩展       | Temporal、MySQL、Kafka |
+| observability stack     | 平台服务        | 按数据量扩展           | 日志、指标、追踪存储   |
 
 ## 6. 核心同步链路
 
-~~~mermaid
+```mermaid
 sequenceDiagram
     participant B as Business
     participant G as Gateway
@@ -141,13 +141,13 @@ sequenceDiagram
     D-->>G: DecisionResponse
     G-->>B: action / reason / versions
     D-->>K: DecisionFact + UsageEvent
-~~~
+```
 
 同步响应不等待 MySQL 风险明细、Webhook 或统计聚合。异步留痕失败进入 Kafka 重试，不重新执行租户业务动作。
 
 ## 7. 核心异步链路
 
-~~~mermaid
+```mermaid
 sequenceDiagram
     participant P as Tenant Producer
     participant I as Ingest Gateway
@@ -164,7 +164,7 @@ sequenceDiagram
     F->>K: DecisionFact
     K->>S: Persist / Cache / Webhook
     S->>C: Risk record and delivery status
-~~~
+```
 
 ## 8. 一致性边界
 
@@ -177,15 +177,15 @@ sequenceDiagram
 
 ## 9. 高可用与降级
 
-| 故障 | 目标行为 |
-|---|---|
-| 控制面不可用 | 数据面继续使用最后稳定 RuntimeProfile |
-| MySQL 短时不可用 | 禁止新管理写入；在线决策不依赖实时 MySQL |
-| Redis Feature 不可用 | 按场景执行 VERIFY_ONLY/FAIL_OPEN/FAIL_CLOSED |
-| Kafka 不可用 | 同步响应按策略继续；事实进入本地有界缓冲或失败告警 |
-| 规则快照加载失败 | 保持旧版本，不切换空快照 |
-| 单租户流量异常 | 租户限流/熔断，不拖垮共享池 |
-| 单 Sink 失败 | 标记 DELIVERY_PARTIAL 并异步补偿 |
+| 故障                 | 目标行为                                           |
+| -------------------- | -------------------------------------------------- |
+| 控制面不可用         | 数据面继续使用最后稳定 RuntimeProfile              |
+| MySQL 短时不可用     | 禁止新管理写入；在线决策不依赖实时 MySQL           |
+| Redis Feature 不可用 | 按场景执行 VERIFY_ONLY/FAIL_OPEN/FAIL_CLOSED       |
+| Kafka 不可用         | 同步响应按策略继续；事实进入本地有界缓冲或失败告警 |
+| 规则快照加载失败     | 保持旧版本，不切换空快照                           |
+| 单租户流量异常       | 租户限流/熔断，不拖垮共享池                        |
+| 单 Sink 失败         | 标记 DELIVERY_PARTIAL 并异步补偿                   |
 
 ## 10. 关键技术决策
 
@@ -230,17 +230,17 @@ sequenceDiagram
 
 架构中所有关键对象都必须有唯一的权威写入方。其他模块只能通过 API、事件或只读投影使用数据，禁止跨模块直接修改业务表。
 
-| 对象 | 权威模块 | 主要存储 | 其他模块的使用方式 |
-|---|---|---|---|
-| `TenantContext` | `tenant-iam` | MySQL | Gateway 鉴权后生成可信上下文 |
-| `ResourceRoute` | `tenant-iam` / `application` | MySQL + Redis | Gateway、Online Decision、Flink 读取路由快照 |
-| `Strategy` / `Rule` | `strategy` | MySQL | 通过 Release 编译为运行时快照 |
-| `RuntimeProfile` | `release` | MySQL + 对象存储 + Redis | Online Decision、Flink 只读加载 |
-| `DecisionRequest` | Online Decision | 请求日志/追踪 | 以 `decisionId` 贯穿全链路 |
-| `DecisionFact` | Fact Writer | MySQL + ClickHouse | Online Decision/Flink 通过事件发布 |
-| `RuleHit` | Risk Ops | MySQL + ClickHouse | 命中、处置、复核使用 |
-| `UsageEvent` | Metering & Billing | Kafka + MySQL + ClickHouse | 计量、配额、账单使用 |
-| `WebhookDelivery` | Notification Support | MySQL + Kafka | Temporal/Worker 执行投递与重试 |
+| 对象                | 权威模块                     | 主要存储                   | 其他模块的使用方式                           |
+| ------------------- | ---------------------------- | -------------------------- | -------------------------------------------- |
+| `TenantContext`     | `tenant-iam`                 | MySQL                      | Gateway 鉴权后生成可信上下文                 |
+| `ResourceRoute`     | `tenant-iam` / `application` | MySQL + Redis              | Gateway、Online Decision、Flink 读取路由快照 |
+| `Strategy` / `Rule` | `strategy`                   | MySQL                      | 通过 Release 编译为运行时快照                |
+| `RuntimeProfile`    | `release`                    | MySQL + 对象存储 + Redis   | Online Decision、Flink 只读加载              |
+| `DecisionRequest`   | Online Decision              | 请求日志/追踪              | 以 `decisionId` 贯穿全链路                   |
+| `DecisionFact`      | Fact Writer                  | MySQL + ClickHouse         | Online Decision/Flink 通过事件发布           |
+| `RuleHit`           | Risk Ops                     | MySQL + ClickHouse         | 命中、处置、复核使用                         |
+| `UsageEvent`        | Metering & Billing           | Kafka + MySQL + ClickHouse | 计量、配额、账单使用                         |
+| `WebhookDelivery`   | Notification Support         | MySQL + Kafka              | Temporal/Worker 执行投递与重试               |
 
 核心约束如下：
 
@@ -279,16 +279,16 @@ stateDiagram-v2
 
 状态语义：
 
-| 状态 | 语义 | 可重试性 |
-|---|---|---|
-| `RECEIVED` | 已接收请求，尚未建立可信上下文 | 可重试 |
-| `AUTHORIZED` | 已完成租户、应用、环境和权限校验 | 不重复执行授权副作用 |
-| `IDEMPOTENCY_CHECKED` | 已判断是否为重复请求 | 使用原结果返回 |
-| `SNAPSHOT_READY` | 已确定唯一运行时快照版本 | 快照版本不可漂移 |
-| `FEATURES_READY` | 特征读取完成，包含新鲜度和缺失标记 | 按特征策略重试或降级 |
-| `EVALUATED` | 规则执行完成，形成可解释结果 | 规则执行不产生外部副作用 |
-| `FACT_PUBLISHED` | 决策事实已进入可靠事件链路 | 消费端幂等收敛 |
-| `DEGRADED` | 按租户配置返回受控降级结果 | 必须记录原因和指标 |
+| 状态                  | 语义                               | 可重试性                 |
+| --------------------- | ---------------------------------- | ------------------------ |
+| `RECEIVED`            | 已接收请求，尚未建立可信上下文     | 可重试                   |
+| `AUTHORIZED`          | 已完成租户、应用、环境和权限校验   | 不重复执行授权副作用     |
+| `IDEMPOTENCY_CHECKED` | 已判断是否为重复请求               | 使用原结果返回           |
+| `SNAPSHOT_READY`      | 已确定唯一运行时快照版本           | 快照版本不可漂移         |
+| `FEATURES_READY`      | 特征读取完成，包含新鲜度和缺失标记 | 按特征策略重试或降级     |
+| `EVALUATED`           | 规则执行完成，形成可解释结果       | 规则执行不产生外部副作用 |
+| `FACT_PUBLISHED`      | 决策事实已进入可靠事件链路         | 消费端幂等收敛           |
+| `DEGRADED`            | 按租户配置返回受控降级结果         | 必须记录原因和指标       |
 
 在线接口只有在 `DecisionResponse` 生成后才返回业务结果；事实发布失败时，默认返回可识别的 `503`，只有显式配置的降级策略才允许返回降级结果。不能出现“接口返回成功但事实永久丢失”的隐式成功。
 
@@ -318,15 +318,15 @@ Flink 负责窗口、状态、时间语义和高吞吐计算；在线服务负�
 
 事件主题采用“业务域.动作.版本”命名，版本升级通过新主题或兼容 schema 完成，不覆盖旧事件语义。
 
-| Topic | 生产者 | 主要消费者 | 分区键 | 幂等键 |
-|---|---|---|---|---|
-| `risk.event.ingest.v1` | Ingest Gateway | Flink Jobs | `tenantId + subjectId` | `eventId` |
-| `risk.config.release.v1` | Release Outbox | Config Distributor、Flink | `tenantId + appId` | `releaseId` |
-| `risk.decision.fact.v1` | Online Decision、Flink | Fact Writer、Risk Ops、Metering | `tenantId + subjectId` | `decisionId` |
-| `risk.usage.event.v1` | Fact Writer | Metering、Analytics | `tenantId + appId` | `usageEventId` |
-| `risk.notification.delivery.v1` | Risk Ops、Notification Support | Temporal Worker | `tenantId + deliveryId` | `deliveryId` |
-| `risk.replay.request.v1` | Risk Ops | Replay Worker/Flink | `tenantId + replayId` | `replayId` |
-| `risk.*.dlq.v1` | 各失败消费者 | DLQ Operator | 原分区键 | 原事件 ID |
+| Topic                           | 生产者                         | 主要消费者                      | 分区键                  | 幂等键         |
+| ------------------------------- | ------------------------------ | ------------------------------- | ----------------------- | -------------- |
+| `risk.event.ingest.v1`          | Ingest Gateway                 | Flink Jobs                      | `tenantId + subjectId`  | `eventId`      |
+| `risk.config.release.v1`        | Release Outbox                 | Config Distributor、Flink       | `tenantId + appId`      | `releaseId`    |
+| `risk.decision.fact.v1`         | Online Decision、Flink         | Fact Writer、Risk Ops、Metering | `tenantId + subjectId`  | `decisionId`   |
+| `risk.usage.event.v1`           | Fact Writer                    | Metering、Analytics             | `tenantId + appId`      | `usageEventId` |
+| `risk.notification.delivery.v1` | Risk Ops、Notification Support | Temporal Worker                 | `tenantId + deliveryId` | `deliveryId`   |
+| `risk.replay.request.v1`        | Risk Ops                       | Replay Worker/Flink             | `tenantId + replayId`   | `replayId`     |
+| `risk.*.dlq.v1`                 | 各失败消费者                   | DLQ Operator                    | 原分区键                | 原事件 ID      |
 
 消费组按职责隔离，禁止一个消费组同时承担事实落库、通知投递和计量扣费。每个消费者必须具备：
 
@@ -355,27 +355,27 @@ flowchart TD
 
 资源隔离分三级：
 
-| 级别 | 适用场景 | 隔离方式 |
-|---|---|---|
-| `SHARED` | 默认租户 | 逻辑隔离、分区键、配额和限流 |
-| `ENHANCED` | 高吞吐或高优先级租户 | 独立 Kafka 分区配额、独立 Flink slot group、独立 Redis 前缀 |
-| `DEDICATED` | 合规、专属 SLA 或超大租户 | 独立 Topic/Runtime/State/Redis，必要时独立数据库 |
+| 级别        | 适用场景                  | 隔离方式                                                    |
+| ----------- | ------------------------- | ----------------------------------------------------------- |
+| `SHARED`    | 默认租户                  | 逻辑隔离、分区键、配额和限流                                |
+| `ENHANCED`  | 高吞吐或高优先级租户      | 独立 Kafka 分区配额、独立 Flink slot group、独立 Redis 前缀 |
+| `DEDICATED` | 合规、专属 SLA 或超大租户 | 独立 Topic/Runtime/State/Redis，必要时独立数据库            |
 
 租户迁移必须是可回滚流程：`PREPARE -> SNAPSHOT_COPY -> DUAL_READ -> DUAL_WRITE -> CUTOVER -> OBSERVE -> COMPLETE`。切换期间以 `routeVersion` 做 fencing，旧路由发现版本过期后拒绝写入，避免同一租户出现双主事实。
 
 ## 16. 故障、重试与补偿矩阵
 
-| 故障点 | 在线行为 | 异步行为 | 补偿与告警 |
-|---|---|---|---|
-| 鉴权服务不可用 | 使用短期有效密钥缓存；超时拒绝新请求 | 拒绝未建立可信上下文的事件 | 告警并记录租户维度失败率 |
-| Runtime Snapshot 不可用 | 使用上一版本或按策略返回降级；禁止临时查 MySQL | Flink 暂停受影响租户分区或进入重试 | Snapshot Distributor 重试并触发回滚 |
-| Redis 特征读取失败 | 按特征新鲜度策略降级，不把空值当正常值 | Flink 使用状态后端/上一次有效值 | 记录 `feature_degraded` 指标 |
-| Kafka 不可写 | 默认 `503`；已落 Outbox 的请求异步补发 | 暂停 checkpoint/消费提交，避免确认丢失 | 监控 lag、Outbox backlog 和 DLQ |
-| MySQL 事实写入失败 | Kafka 保留事件，接口不承诺事实已落库 | Fact Writer 重试，超过阈值告警 | 通过事件重放修复投影 |
-| ClickHouse 不可用 | 不影响在线结果和 MySQL 事实 | 暂停分析投影消费，保留 Kafka offset | 恢复后按 offset 补投影 |
-| Webhook/外部通知失败 | 不阻塞决策响应 | Temporal 管理退避、超时、熔断和人工重试 | 持久化 delivery 状态和最终失败原因 |
-| Flink Job 重启 | 依赖 checkpoint/savepoint 恢复状态 | Kafka offset 与状态一致恢复 | 校验 checkpoint、watermark 和重复率 |
-| 跨租户访问 | 直接拒绝，不进入业务执行 | 事件进入 reject topic，不进入 Flink 状态 | 安全审计，必要时冻结调用方 |
+| 故障点                  | 在线行为                                       | 异步行为                                 | 补偿与告警                          |
+| ----------------------- | ---------------------------------------------- | ---------------------------------------- | ----------------------------------- |
+| 鉴权服务不可用          | 使用短期有效密钥缓存；超时拒绝新请求           | 拒绝未建立可信上下文的事件               | 告警并记录租户维度失败率            |
+| Runtime Snapshot 不可用 | 使用上一版本或按策略返回降级；禁止临时查 MySQL | Flink 暂停受影响租户分区或进入重试       | Snapshot Distributor 重试并触发回滚 |
+| Redis 特征读取失败      | 按特征新鲜度策略降级，不把空值当正常值         | Flink 使用状态后端/上一次有效值          | 记录 `feature_degraded` 指标        |
+| Kafka 不可写            | 默认 `503`；已落 Outbox 的请求异步补发         | 暂停 checkpoint/消费提交，避免确认丢失   | 监控 lag、Outbox backlog 和 DLQ     |
+| MySQL 事实写入失败      | Kafka 保留事件，接口不承诺事实已落库           | Fact Writer 重试，超过阈值告警           | 通过事件重放修复投影                |
+| ClickHouse 不可用       | 不影响在线结果和 MySQL 事实                    | 暂停分析投影消费，保留 Kafka offset      | 恢复后按 offset 补投影              |
+| Webhook/外部通知失败    | 不阻塞决策响应                                 | Temporal 管理退避、超时、熔断和人工重试  | 持久化 delivery 状态和最终失败原因  |
+| Flink Job 重启          | 依赖 checkpoint/savepoint 恢复状态             | Kafka offset 与状态一致恢复              | 校验 checkpoint、watermark 和重复率 |
+| 跨租户访问              | 直接拒绝，不进入业务执行                       | 事件进入 reject topic，不进入 Flink 状态 | 安全审计，必要时冻结调用方          |
 
 重试只适用于瞬态故障；参数错误、权限失败、schema 不兼容、租户越界等确定性失败必须快速失败，不能通过无限重试掩盖问题。
 

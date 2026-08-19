@@ -21,7 +21,7 @@ SubjectScope = TenantScope + subjectType + subjectId
 
 ## 2. TenantContext
 
-~~~text
+```text
 TenantContext
 - tenantId
 - workspaceId
@@ -36,19 +36,19 @@ TenantContext
 - requestId
 - supportSessionId?
 - issuedAt / expiresAt
-~~~
+```
 
 ### 2.1 上下文生成
 
-| 入口 | 可信来源 | 处理方式 |
-|---|---|---|
-| 租户 Web | 登录令牌中的 tenant/membership | 网关校验后注入 |
-| 平台 Web | 平台令牌中的 platform roles | 生成 PlatformContext，不伪造 TenantContext |
-| Decision API | API Key/OAuth Client 绑定关系 | 服务端解析 tenant/app/env |
-| Kafka 接入 | SASL Principal/接入凭证 | 接入网关生成可信事件信封 |
-| 异步任务 | 持久化任务记录 | 调度器恢复作用域，不继承线程残留 |
-| Webhook 重试 | delivery 记录 | 使用原始租户作用域和 endpoint 绑定 |
-| 支持会话 | 平台身份 + 租户授权票据 | 生成限时、只读、全审计上下文 |
+| 入口         | 可信来源                       | 处理方式                                   |
+| ------------ | ------------------------------ | ------------------------------------------ |
+| 租户 Web     | 登录令牌中的 tenant/membership | 网关校验后注入                             |
+| 平台 Web     | 平台令牌中的 platform roles    | 生成 PlatformContext，不伪造 TenantContext |
+| Decision API | API Key/OAuth Client 绑定关系  | 服务端解析 tenant/app/env                  |
+| Kafka 接入   | SASL Principal/接入凭证        | 接入网关生成可信事件信封                   |
+| 异步任务     | 持久化任务记录                 | 调度器恢复作用域，不继承线程残留           |
+| Webhook 重试 | delivery 记录                  | 使用原始租户作用域和 endpoint 绑定         |
+| 支持会话     | 平台身份 + 租户授权票据        | 生成限时、只读、全审计上下文               |
 
 请求 Body 中的 tenantId 只用于一致性校验，不能覆盖凭证绑定值。
 
@@ -62,19 +62,19 @@ TenantContext
 
 ## 3. 分层隔离策略
 
-| 层级 | V1.0 强制措施 | 二次防线 |
-|---|---|---|
-| 网关 | 凭证绑定 Scope、状态和权限 | Body/Header 一致性校验 |
-| 服务 | 方法级权限、资源归属校验 | 平台/租户权限命名空间分离 |
-| MySQL | tenant_id 首列条件与组合索引 | MyBatis 拦截器 + Repository 显式 Scope |
-| Redis | rf:{tenant}:{app}:{env}: 前缀 | 封装 KeyBuilder，禁止裸 Key |
-| Kafka | ACL + 可信 EventEnvelope | 消费端 Scope/Topic 路由复核 |
-| Flink Keyed State | Scope + subject 组合 Key | Serializer 版本与状态测试 |
-| Broadcast State | RuntimeScope → Snapshot | 版本、签名和 tenant 校验 |
-| 对象存储 | tenants/{tenantId}/... | 短期签名 URL + 下载再鉴权 |
-| 搜索/分析 | 租户分区键 | 查询服务强制过滤 |
-| 导出 | 任务绑定租户与筛选快照 | 文件路径隔离、一次性下载 |
-| 监控 | 租户安全聚合 | 高基数数据进入日志/分析存储 |
+| 层级              | V1.0 强制措施                 | 二次防线                               |
+| ----------------- | ----------------------------- | -------------------------------------- |
+| 网关              | 凭证绑定 Scope、状态和权限    | Body/Header 一致性校验                 |
+| 服务              | 方法级权限、资源归属校验      | 平台/租户权限命名空间分离              |
+| MySQL             | tenant_id 首列条件与组合索引  | MyBatis 拦截器 + Repository 显式 Scope |
+| Redis             | rf:{tenant}:{app}:{env}: 前缀 | 封装 KeyBuilder，禁止裸 Key            |
+| Kafka             | ACL + 可信 EventEnvelope      | 消费端 Scope/Topic 路由复核            |
+| Flink Keyed State | Scope + subject 组合 Key      | Serializer 版本与状态测试              |
+| Broadcast State   | RuntimeScope → Snapshot       | 版本、签名和 tenant 校验               |
+| 对象存储          | tenants/{tenantId}/...        | 短期签名 URL + 下载再鉴权              |
+| 搜索/分析         | 租户分区键                    | 查询服务强制过滤                       |
+| 导出              | 任务绑定租户与筛选快照        | 文件路径隔离、一次性下载               |
+| 监控              | 租户安全聚合                  | 高基数数据进入日志/分析存储            |
 
 ## 4. 数据库隔离
 
@@ -92,13 +92,13 @@ V1.0 使用共享 MySQL 集群和共享 Schema：
 
 示例索引：
 
-~~~sql
+```sql
 UNIQUE KEY uk_rule_scope_version
   (tenant_id, app_id, environment, rule_code, version);
 
 KEY idx_risk_scope_time
   (tenant_id, app_id, environment, decision_time, id);
-~~~
+```
 
 ### 4.2 企业专属租户
 
@@ -118,9 +118,9 @@ ResourceRoute 决定 DB Route、Redis Route、Kafka Route 和 Flink Pool。业�
 
 统一 KeyBuilder：
 
-~~~text
+```text
 rf:{tenantId}:{appId}:{env}:{domain}:{resource}
-~~~
+```
 
 示例：
 
@@ -141,11 +141,11 @@ rf:{tenantId}:{appId}:{env}:{domain}:{resource}
 
 ### 6.1 Topic 策略
 
-| 隔离级别 | 输入 Topic | 输出 Topic |
-|---|---|---|
-| 共享 | rf.events.{scene}.v1 | rf.decisions.v1 |
-| 增强 | rf.tenant.{tenant}.events.v1 | rf.tenant.{tenant}.decisions.v1 |
-| 专属 | 专属集群/命名空间 | 专属集群/命名空间 |
+| 隔离级别 | 输入 Topic                   | 输出 Topic                      |
+| -------- | ---------------------------- | ------------------------------- |
+| 共享     | rf.events.{scene}.v1         | rf.decisions.v1                 |
+| 增强     | rf.tenant.{tenant}.events.v1 | rf.tenant.{tenant}.decisions.v1 |
+| 专属     | 专属集群/命名空间            | 专属集群/命名空间               |
 
 共享 Topic 的 Message Key：
 
@@ -153,7 +153,7 @@ tenantId|appId|environment|subjectType|subjectId
 
 ### 6.2 可信事件信封
 
-~~~json
+```json
 {
   "schemaVersion": "1.0",
   "tenantId": "t_01",
@@ -169,7 +169,7 @@ tenantId|appId|environment|subjectType|subjectId
   "traceId": "trace_01",
   "attributes": {}
 }
-~~~
+```
 
 tenantId/appId/environment 由接入网关注入。直接 Kafka 接入也必须通过 ACL 和受控 Producer SDK 生成可信信封。
 
@@ -177,7 +177,7 @@ tenantId/appId/environment 由接入网关注入。直接 Kafka 接入也必须�
 
 现状 keyBy(userId) 必须改为 TenantSubjectKey：
 
-~~~text
+```text
 TenantSubjectKey {
   tenantId,
   appId,
@@ -185,7 +185,7 @@ TenantSubjectKey {
   subjectType,
   subjectId
 }
-~~~
+```
 
 - CEP State、去重 State、计数 State 和定时器都使用该 Key。
 - 状态序列化器固定字段顺序并设置 schemaVersion。
@@ -220,4 +220,3 @@ TenantSubjectKey {
 - WebSocket/SSE 在切换租户后继续推送旧租户数据。
 
 所有用例必须返回无权限或资源不存在，并生成安全审计。
-

@@ -1,36 +1,31 @@
 package com.qinyadan.risk.control.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qinyadan.risk.control.entity.RiskResult;
 import com.qinyadan.risk.control.entity.Rule;
 import com.qinyadan.risk.control.service.RiskResultService;
 import com.qinyadan.risk.control.service.RuleService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/stats")
 public class StatsController {
 
-    @Autowired
-    private RuleService ruleService;
+    @Autowired private RuleService ruleService;
 
-    @Autowired
-    private RiskResultService riskResultService;
+    @Autowired private RiskResultService riskResultService;
 
-    /**
-     * 首页概览统计
-     */
+    /** 首页概览统计 */
     @GetMapping("/overview")
     public Map<String, Object> getOverview() {
         Map<String, Object> stats = new HashMap<>();
@@ -55,11 +50,11 @@ public class StatsController {
 
         // 规则类型分布
         List<Rule> allRules = ruleService.list();
-        Map<String, Long> ruleTypeDistribution = allRules.stream()
-                .collect(Collectors.groupingBy(
-                        r -> inferRuleType(r.getName()),
-                        Collectors.counting()
-                ));
+        Map<String, Long> ruleTypeDistribution =
+                allRules.stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        r -> inferRuleType(r.getName()), Collectors.counting()));
 
         // 风险等级分布
         Map<String, Long> riskLevelDistribution = new LinkedHashMap<>();
@@ -77,11 +72,11 @@ public class StatsController {
         }
 
         // 事件类型分布
-        Map<String, Long> eventTypeDistribution = todayResults.stream()
-                .collect(Collectors.groupingBy(
-                        RiskResult::getEventType,
-                        Collectors.counting()
-                ));
+        Map<String, Long> eventTypeDistribution =
+                todayResults.stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        RiskResult::getEventType, Collectors.counting()));
 
         stats.put("totalRules", totalRules);
         stats.put("enabledRules", enabledRules);
@@ -94,9 +89,7 @@ public class StatsController {
         return stats;
     }
 
-    /**
-     * 近7天风险趋势
-     */
+    /** 近7天风险趋势 */
     @GetMapping("/trend")
     public Map<String, Object> getTrend() {
         Map<String, Object> trend = new HashMap<>();
@@ -128,9 +121,7 @@ public class StatsController {
         return trend;
     }
 
-    /**
-     * 规则命中排行（今日）
-     */
+    /** 规则命中排行（今日） */
     @GetMapping("/top-rules")
     public Map<String, Object> getTopRules() {
         Map<String, Object> result = new HashMap<>();
@@ -150,38 +141,39 @@ public class StatsController {
         }
 
         // 排序取 Top 10
-        List<Map<String, Object>> topRules = ruleHitCount.entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                .limit(10)
-                .map(entry -> {
-                    Map<String, Object> item = new HashMap<>();
-                    item.put("ruleName", entry.getKey());
-                    item.put("hitCount", entry.getValue());
-                    return item;
-                })
-                .collect(Collectors.toList());
+        List<Map<String, Object>> topRules =
+                ruleHitCount.entrySet().stream()
+                        .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                        .limit(10)
+                        .map(
+                                entry -> {
+                                    Map<String, Object> item = new HashMap<>();
+                                    item.put("ruleName", entry.getKey());
+                                    item.put("hitCount", entry.getValue());
+                                    return item;
+                                })
+                        .collect(Collectors.toList());
 
         result.put("topRules", topRules);
         return result;
     }
 
-    /**
-     * 从规则名称推断规则类型
-     */
+    /** 从规则名称推断规则类型 */
     private String inferRuleType(String name) {
         if (name == null) return "OTHER";
         if (name.contains("登录") || name.contains("login") || name.contains("Login")) return "LOGIN";
         if (name.contains("订单") || name.contains("order") || name.contains("Order")) return "ORDER";
-        if (name.contains("活动") || name.contains("activity") || name.contains("Activity")
-                || name.contains("优惠券") || name.contains("coupon")) return "ACTIVITY";
+        if (name.contains("活动")
+                || name.contains("activity")
+                || name.contains("Activity")
+                || name.contains("优惠券")
+                || name.contains("coupon")) return "ACTIVITY";
         return "OTHER";
     }
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /**
-     * 从 details JSON 提取 matchedRuleName
-     */
+    /** 从 details JSON 提取 matchedRuleName */
     private String extractRuleName(String details) {
         if (details == null || details.isEmpty()) return null;
         try {

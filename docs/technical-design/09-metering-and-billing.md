@@ -15,17 +15,17 @@
 
 ## 2. 计量指标
 
-| metric_code | 单位 | 计量时点 |
-|---|---|---|
-| decision.sync.request | 次 | 在线请求被接受 |
-| event.ingested | 条 | 异步事件可靠接收 |
-| decision.stream.output | 条 | 流式判定事实产生 |
-| feature.online.read | 千次 | 在线特征批量读取 |
-| model.invocation | 次 | 实际发起模型调用 |
-| rule.active.count | 规则/月 | 日峰值或合同口径 |
-| data.hot.storage | GB-day | 每日快照 |
-| webhook.delivery | 次 | 首次及重试按合同口径 |
-| dedicated.compute | 实例小时 | 专属资源运行时间 |
+| metric_code            | 单位     | 计量时点             |
+| ---------------------- | -------- | -------------------- |
+| decision.sync.request  | 次       | 在线请求被接受       |
+| event.ingested         | 条       | 异步事件可靠接收     |
+| decision.stream.output | 条       | 流式判定事实产生     |
+| feature.online.read    | 千次     | 在线特征批量读取     |
+| model.invocation       | 次       | 实际发起模型调用     |
+| rule.active.count      | 规则/月  | 日峰值或合同口径     |
+| data.hot.storage       | GB-day   | 每日快照             |
+| webhook.delivery       | 次       | 首次及重试按合同口径 |
+| dedicated.compute      | 实例小时 | 专属资源运行时间     |
 
 同一业务动作只选择一个主要计费指标，避免同步请求、判定输出被重复收费。内部重试默认不增加客户计费用量。
 
@@ -45,10 +45,10 @@ flowchart LR
 
 Redis 配额键：
 
-~~~text
+```text
 rf:{tenantId}:quota:{metricCode}:{period}
 rf:{tenantId}:{appId}:{env}:rate:{apiCode}
-~~~
+```
 
 配额脚本原子执行额度读取、扣减、阈值判断和短期去重。Redis 不是账单事实源；故障恢复后由账本重新校准。
 
@@ -65,7 +65,7 @@ rf:{tenantId}:{appId}:{env}:rate:{apiCode}
 
 用量事件：
 
-~~~json
+```json
 {
   "usageEventId": "use_01...",
   "tenantId": "ten_01...",
@@ -81,7 +81,7 @@ rf:{tenantId}:{appId}:{env}:rate:{apiCode}
     "serviceTier": "shared"
   }
 }
-~~~
+```
 
 `usage_ledger` 仅追加，`usageEventId` 唯一。更正通过 REVERSAL 和 ADJUSTMENT 流水，不更新原记录。计量消费者允许重复消息，但写账必须幂等。
 
@@ -130,14 +130,14 @@ V1 可只生成用量与账单草稿，不直接接支付；支付、发票通�
 
 每日执行：
 
-| 核对 | 目标 |
-|---|---|
-| 网关接受请求 vs decision facts | 发现事实丢失 |
-| Kafka offset vs usage ledger | 发现消费缺口/重复 |
-| decision facts vs decision usage | 发现少计或多计 |
-| 配额计数 vs ledger aggregate | 校准 Redis |
-| 月聚合 vs bill lines | 验证账单 |
-| 专属实例时长 vs compute usage | 验证资源费 |
+| 核对                             | 目标              |
+| -------------------------------- | ----------------- |
+| 网关接受请求 vs decision facts   | 发现事实丢失      |
+| Kafka offset vs usage ledger     | 发现消费缺口/重复 |
+| decision facts vs decision usage | 发现少计或多计    |
+| 配额计数 vs ledger aggregate     | 校准 Redis        |
+| 月聚合 vs bill lines             | 验证账单          |
+| 专属实例时长 vs compute usage    | 验证资源费        |
 
 差异超过阈值创建 `reconciliation_issue`，包含范围、差异、疑似原因、处理人和调整流水，不能直接改原账。
 
@@ -194,7 +194,7 @@ V1 可只生成用量与账单草稿，不直接接支付；支付、发票通�
 
 示例 `billing.settlement.result`：
 
-~~~json
+```json
 {
   "eventId": "bevt_01...",
   "eventType": "billing.settlement.result",
@@ -206,7 +206,7 @@ V1 可只生成用量与账单草稿，不直接接支付；支付、发票通�
   "billingEventId": "bevent_01...",
   "status": "PAID",
   "amount": {
-    "value": 1280.00,
+    "value": 1280.0,
     "currency": "CNY"
   },
   "settledAt": "2026-08-17T02:00:00.000Z",
@@ -216,7 +216,7 @@ V1 可只生成用量与账单草稿，不直接接支付；支付、发票通�
   "occurredAt": "2026-08-17T02:00:30.000Z",
   "traceId": "trace_..."
 }
-~~~
+```
 
 ### 10.2 状态和回执
 
@@ -402,7 +402,7 @@ CREATE TABLE reconciliation_issue (
 
 ### 14.1 通用 Envelope
 
-~~~json
+```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/schemas/risk.billing.event.envelope.json",
@@ -456,11 +456,11 @@ CREATE TABLE reconciliation_issue (
   },
   "additionalProperties": false
 }
-~~~
+```
 
 ### 14.2 `billing.settlement.result`
 
-~~~json
+```json
 {
   "allOf": [
     { "$ref": "https://example.com/schemas/risk.billing.event.envelope.json" },
@@ -480,7 +480,7 @@ CREATE TABLE reconciliation_issue (
     }
   ]
 }
-~~~
+```
 
 ### 14.3 `risk.incident.v1` 生命周期 Envelope（附）
 
@@ -494,7 +494,15 @@ CREATE TABLE reconciliation_issue (
     "eventId": { "type": "string", "pattern": "^inc_[0-9a-zA-Z_-]{8,64}$" },
     "eventType": {
       "type": "string",
-      "enum": ["incident.opened", "incident.acknowledged", "incident.mitigating", "incident.root_cause_found", "incident.resolved", "incident.verified", "incident.closed"]
+      "enum": [
+        "incident.opened",
+        "incident.acknowledged",
+        "incident.mitigating",
+        "incident.root_cause_found",
+        "incident.resolved",
+        "incident.verified",
+        "incident.closed"
+      ]
     },
     "schemaVersion": { "type": "integer", "minimum": 1 },
     "tenantId": { "type": "string", "minLength": 3 },

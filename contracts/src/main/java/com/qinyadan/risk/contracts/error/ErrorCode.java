@@ -1,8 +1,6 @@
 package com.qinyadan.risk.contracts.error;
 
-/**
- * Cross-module error codes. Values are stable API and event contract fields.
- */
+/** Cross-module error codes. Values are stable API and event contract fields. */
 public enum ErrorCode {
     TENANT_CONTEXT_MISSING,
     TENANT_SCOPE_MISMATCH,

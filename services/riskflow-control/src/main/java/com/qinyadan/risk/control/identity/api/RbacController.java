@@ -18,8 +18,9 @@ public class RbacController {
     private final RbacApplicationService rbacApplicationService;
     private final RbacBindingApplicationService rbacBindingApplicationService;
 
-    public RbacController(RbacApplicationService rbacApplicationService,
-                          RbacBindingApplicationService rbacBindingApplicationService) {
+    public RbacController(
+            RbacApplicationService rbacApplicationService,
+            RbacBindingApplicationService rbacBindingApplicationService) {
         this.rbacApplicationService = rbacApplicationService;
         this.rbacBindingApplicationService = rbacBindingApplicationService;
     }
@@ -31,9 +32,10 @@ public class RbacController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                rbacApplicationService.createRole(tenantId, request, operatorId, requestId, traceId)
-        );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        rbacApplicationService.createRole(
+                                tenantId, request, operatorId, requestId, traceId));
     }
 
     @PostMapping("/permissions")
@@ -43,9 +45,10 @@ public class RbacController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                rbacApplicationService.createPermission(tenantId, request, operatorId, requestId, traceId)
-        );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        rbacApplicationService.createPermission(
+                                tenantId, request, operatorId, requestId, traceId));
     }
 
     @GetMapping("/roles/{roleId}")
@@ -61,7 +64,8 @@ public class RbacController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        rbacBindingApplicationService.bindPermission(tenantId, roleId, permissionId, operatorId, requestId, traceId);
+        rbacBindingApplicationService.bindPermission(
+                tenantId, roleId, permissionId, operatorId, requestId, traceId);
         return ResponseEntity.noContent().build();
     }
 
@@ -75,8 +79,7 @@ public class RbacController {
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         rbacBindingApplicationService.bindMemberRole(
-                tenantId, memberId, roleId, request, operatorId, requestId, traceId
-        );
+                tenantId, memberId, roleId, request, operatorId, requestId, traceId);
         return ResponseEntity.noContent().build();
     }
 }

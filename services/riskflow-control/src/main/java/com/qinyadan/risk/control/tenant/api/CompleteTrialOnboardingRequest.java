@@ -11,6 +11,4 @@ public record CompleteTrialOnboardingRequest(
         String planCode,
         String planVersion,
         String credentialName,
-        List<String> credentialScopes
-) {
-}
+        List<String> credentialScopes) {}

@@ -23,7 +23,7 @@ public class TemporalClientConfiguration {
     WorkflowClient temporalWorkflowClient(
             WorkflowServiceStubs serviceStubs,
             @Value("${riskflow.temporal.namespace:default}") String namespace) {
-        return WorkflowClient.newInstance(serviceStubs,
-                WorkflowClientOptions.newBuilder().setNamespace(namespace).build());
+        return WorkflowClient.newInstance(
+                serviceStubs, WorkflowClientOptions.newBuilder().setNamespace(namespace).build());
     }
 }

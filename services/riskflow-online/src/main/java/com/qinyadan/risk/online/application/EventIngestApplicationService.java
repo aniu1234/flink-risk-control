@@ -17,13 +17,17 @@ public class EventIngestApplicationService {
     }
 
     public EventIngestReceipt find(CredentialScope scope, String eventId) {
-        if (eventId == null || eventId.isBlank()) throw new IllegalArgumentException("eventId must not be blank");
+        if (eventId == null || eventId.isBlank())
+            throw new IllegalArgumentException("eventId must not be blank");
         return gateway.find(scope, eventId);
     }
 
     public EventIngestReceipt replay(String eventId, EventEnvelope event) {
-        if (eventId == null || eventId.isBlank()) throw new IllegalArgumentException("eventId must not be blank");
-        if (event.getEventId() != null && !event.getEventId().isBlank() && !eventId.equals(event.getEventId())) {
+        if (eventId == null || eventId.isBlank())
+            throw new IllegalArgumentException("eventId must not be blank");
+        if (event.getEventId() != null
+                && !event.getEventId().isBlank()
+                && !eventId.equals(event.getEventId())) {
             throw new IllegalArgumentException("path eventId does not match request eventId");
         }
         event.setEventId(eventId);

@@ -10,17 +10,16 @@ import com.qinyadan.risk.control.decision.infrastructure.DecisionRequestMapper;
 import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventEntity;
 import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventMapper;
 import com.qinyadan.risk.platform.id.RiskIds;
-import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.Objects;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -54,12 +53,14 @@ public class DecisionFactOutboxApplicationService {
         return receipt(request, fact, false, false);
     }
 
-    private DecisionFactPublishReceipt recoverOrDuplicate(DecisionRequestEntity request, DecisionFact fact) {
+    private DecisionFactPublishReceipt recoverOrDuplicate(
+            DecisionRequestEntity request, DecisionFact fact) {
         assertSameRequest(request, fact);
         OutboxEventEntity existingOutbox = findRequestOutbox(fact);
         if (existingOutbox != null) {
             if (!Objects.equals(existingOutbox.getAggregateId(), fact.getDecisionId())) {
-                throw new DecisionFactConflictException("requestId is already linked to another decisionId");
+                throw new DecisionFactConflictException(
+                        "requestId is already linked to another decisionId");
             }
             return receipt(request, fact, true, false);
         }
@@ -106,8 +107,13 @@ public class DecisionFactOutboxApplicationService {
         outbox.setAggregateId(fact.getDecisionId());
         outbox.setEventType(EVENT_TYPE);
         outbox.setEventPayloadJson(json(fact));
-        outbox.setEventKey(String.join("|", fact.getTenantId(), fact.getAppId(),
-                fact.getEnvironment(), fact.getDecisionId()));
+        outbox.setEventKey(
+                String.join(
+                        "|",
+                        fact.getTenantId(),
+                        fact.getAppId(),
+                        fact.getEnvironment(),
+                        fact.getDecisionId()));
         outbox.setTopicHint(TOPIC);
         outbox.setStatus("READY");
         outbox.setSendCount(0);
@@ -123,35 +129,46 @@ public class DecisionFactOutboxApplicationService {
     }
 
     private DecisionRequestEntity findRequest(DecisionFact fact) {
-        return requestMapper.selectOne(new LambdaQueryWrapper<DecisionRequestEntity>()
-                .eq(DecisionRequestEntity::getTenantId, fact.getTenantId())
-                .eq(DecisionRequestEntity::getAppId, fact.getAppId())
-                .eq(DecisionRequestEntity::getEnvironmentId, fact.getEnvironment())
-                .eq(DecisionRequestEntity::getRequestId, fact.getRequestId())
-                .last("LIMIT 1"));
+        return requestMapper.selectOne(
+                new LambdaQueryWrapper<DecisionRequestEntity>()
+                        .eq(DecisionRequestEntity::getTenantId, fact.getTenantId())
+                        .eq(DecisionRequestEntity::getAppId, fact.getAppId())
+                        .eq(DecisionRequestEntity::getEnvironmentId, fact.getEnvironment())
+                        .eq(DecisionRequestEntity::getRequestId, fact.getRequestId())
+                        .last("LIMIT 1"));
     }
 
     private OutboxEventEntity findRequestOutbox(DecisionFact fact) {
-        return outboxMapper.selectOne(new LambdaQueryWrapper<OutboxEventEntity>()
-                .eq(OutboxEventEntity::getTenantId, fact.getTenantId())
-                .eq(OutboxEventEntity::getAggregateType, AGGREGATE_TYPE)
-                .eq(OutboxEventEntity::getEventType, EVENT_TYPE)
-                .eq(OutboxEventEntity::getRequestId, fact.getRequestId())
-                .last("LIMIT 1"));
+        return outboxMapper.selectOne(
+                new LambdaQueryWrapper<OutboxEventEntity>()
+                        .eq(OutboxEventEntity::getTenantId, fact.getTenantId())
+                        .eq(OutboxEventEntity::getAggregateType, AGGREGATE_TYPE)
+                        .eq(OutboxEventEntity::getEventType, EVENT_TYPE)
+                        .eq(OutboxEventEntity::getRequestId, fact.getRequestId())
+                        .last("LIMIT 1"));
     }
 
     private static void assertSameRequest(DecisionRequestEntity request, DecisionFact fact) {
         if (!Objects.equals(request.getWorkspaceId(), fact.getWorkspaceId())
                 || !Objects.equals(request.getEventId(), fact.getEventId())) {
-            throw new DecisionFactConflictException("requestId payload does not match the accepted request");
+            throw new DecisionFactConflictException(
+                    "requestId payload does not match the accepted request");
         }
     }
 
-    private static DecisionFactPublishReceipt receipt(DecisionRequestEntity request, DecisionFact fact,
-                                                        boolean duplicate, boolean compensated) {
+    private static DecisionFactPublishReceipt receipt(
+            DecisionRequestEntity request,
+            DecisionFact fact,
+            boolean duplicate,
+            boolean compensated) {
         long acceptedAt = request.getReceivedAt().toInstant(ZoneOffset.UTC).toEpochMilli();
-        return new DecisionFactPublishReceipt(request.getDecisionRequestId(), fact.getRequestId(),
-                fact.getDecisionId(), duplicate, compensated, acceptedAt);
+        return new DecisionFactPublishReceipt(
+                request.getDecisionRequestId(),
+                fact.getRequestId(),
+                fact.getDecisionId(),
+                duplicate,
+                compensated,
+                acceptedAt);
     }
 
     private String json(DecisionFact fact) {
@@ -164,8 +181,10 @@ public class DecisionFactOutboxApplicationService {
 
     private static String hash(String value) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of()
+                    .formatHex(
+                            MessageDigest.getInstance("SHA-256")
+                                    .digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception failure) {
             throw new IllegalStateException("SHA-256 unavailable", failure);
         }

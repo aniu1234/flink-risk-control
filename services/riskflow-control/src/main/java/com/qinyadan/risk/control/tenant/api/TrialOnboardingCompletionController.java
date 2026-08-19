@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class TrialOnboardingCompletionController {
     private final TrialOnboardingCompletionApplicationService applicationService;
 
-    public TrialOnboardingCompletionController(TrialOnboardingCompletionApplicationService applicationService) {
+    public TrialOnboardingCompletionController(
+            TrialOnboardingCompletionApplicationService applicationService) {
         this.applicationService = applicationService;
     }
 
@@ -25,7 +26,7 @@ public class TrialOnboardingCompletionController {
             @RequestHeader("X-Request-Id") String requestId,
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return ResponseEntity.ok(applicationService.complete(
-                taskId, request, operatorId, requestId, traceId));
+        return ResponseEntity.ok(
+                applicationService.complete(taskId, request, operatorId, requestId, traceId));
     }
 }

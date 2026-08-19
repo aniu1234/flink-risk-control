@@ -1,7 +1,6 @@
 package com.qinyadan.risk.online.feature;
 
 import com.qinyadan.risk.contracts.decision.DecisionRequest;
-
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -13,8 +12,10 @@ public interface OnlineFeatureAdapter {
 
     record FeatureSnapshot(Map<String, Object> features, String version, long updatedAt) {
         public FeatureSnapshot {
-            features = features == null ? Map.of()
-                    : Collections.unmodifiableMap(new LinkedHashMap<>(features));
+            features =
+                    features == null
+                            ? Map.of()
+                            : Collections.unmodifiableMap(new LinkedHashMap<>(features));
         }
     }
 }

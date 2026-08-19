@@ -10,5 +10,4 @@ public record PlatformTenantLifecycleView(
         String targetStatus,
         String status,
         String currentStepCode,
-        LocalDateTime createdAt
-) { }
+        LocalDateTime createdAt) {}

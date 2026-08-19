@@ -4,17 +4,15 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 基础事件类
- */
+/** 基础事件类 */
 public abstract class Event implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    protected String userId;           // 用户ID
-    protected String eventId;          // 事件ID
-    protected long timestamp;          // 时间戳
-    protected String eventType;        // 事件类型
-    protected Map<String, Object> attributes;  // 事件属性
+    protected String userId; // 用户ID
+    protected String eventId; // 事件ID
+    protected long timestamp; // 时间戳
+    protected String eventType; // 事件类型
+    protected Map<String, Object> attributes; // 事件属性
 
     public Event() {
         this.attributes = new HashMap<>();
@@ -74,12 +72,20 @@ public abstract class Event implements Serializable {
 
     @Override
     public String toString() {
-        return "Event{" +
-                "userId='" + userId + '\'' +
-                ", eventId='" + eventId + '\'' +
-                ", timestamp=" + timestamp +
-                ", eventType='" + eventType + '\'' +
-                ", attributes=" + attributes +
-                '}';
+        return "Event{"
+                + "userId='"
+                + userId
+                + '\''
+                + ", eventId='"
+                + eventId
+                + '\''
+                + ", timestamp="
+                + timestamp
+                + ", eventType='"
+                + eventType
+                + '\''
+                + ", attributes="
+                + attributes
+                + '}';
     }
 }

@@ -11,8 +11,7 @@ public record CredentialScope(
         String credentialType,
         List<String> scopes,
         Integer rateLimitPerMinute,
-        Integer rateLimitPerHour
-) {
+        Integer rateLimitPerHour) {
     public CredentialScope {
         scopes = scopes == null ? List.of() : List.copyOf(scopes);
     }

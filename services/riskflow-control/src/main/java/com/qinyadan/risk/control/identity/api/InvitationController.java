@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -27,9 +26,10 @@ public class InvitationController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                invitationApplicationService.create(tenantId, memberId, request,
-                        operatorId, requestId, traceId));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        invitationApplicationService.create(
+                                tenantId, memberId, request, operatorId, requestId, traceId));
     }
 
     @PostMapping("/api/v1/auth/invitations/accept")

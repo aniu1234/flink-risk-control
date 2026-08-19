@@ -4,16 +4,16 @@ import com.qinyadan.risk.platform.context.TenantContext;
 import com.qinyadan.risk.platform.context.TenantContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.web.servlet.HandlerInterceptor;
-import org.springframework.web.servlet.HandlerMapping;
-
 import java.io.IOException;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
 
 public final class TrustedScopeInterceptor implements HandlerInterceptor {
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+    public boolean preHandle(
+            HttpServletRequest request, HttpServletResponse response, Object handler)
             throws IOException {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
         Map<String, String> variables = pathVariables(request);
@@ -21,7 +21,8 @@ public final class TrustedScopeInterceptor implements HandlerInterceptor {
 
         TenantContext context = TenantContextHolder.get();
         if (context == null) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "trusted tenant context is required");
+            response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED, "trusted tenant context is required");
             return false;
         }
         if (!matches(variables, "tenantId", context.getTenantId())
@@ -41,8 +42,10 @@ public final class TrustedScopeInterceptor implements HandlerInterceptor {
     }
 
     private static boolean containsScope(Map<String, String> variables) {
-        return variables.containsKey("tenantId") || variables.containsKey("workspaceId")
-                || variables.containsKey("appId") || variables.containsKey("environmentId")
+        return variables.containsKey("tenantId")
+                || variables.containsKey("workspaceId")
+                || variables.containsKey("appId")
+                || variables.containsKey("environmentId")
                 || variables.containsKey("environment");
     }
 

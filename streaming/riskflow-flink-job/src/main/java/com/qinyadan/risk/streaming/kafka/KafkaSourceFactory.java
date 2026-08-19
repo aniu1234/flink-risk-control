@@ -10,9 +10,9 @@ import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsIni
 /**
  * KafkaSource 工厂类 - Flink 2.x 新 API
  *
- * 使用方式:
- *   KafkaSource<LoginEvent> loginSource = KafkaSourceFactory.createLoginSource("localhost:9092");
- *   DataStream<LoginEvent> loginStream = env.fromSource(loginSource, WatermarkStrategy.noWatermarks(), "login-source");
+ * <p>使用方式: KafkaSource<LoginEvent> loginSource =
+ * KafkaSourceFactory.createLoginSource("localhost:9092"); DataStream<LoginEvent> loginStream =
+ * env.fromSource(loginSource, WatermarkStrategy.noWatermarks(), "login-source");
  */
 public class KafkaSourceFactory {
 
@@ -21,9 +21,7 @@ public class KafkaSourceFactory {
     private static final String ACTIVITY_TOPIC = "activity-events";
     private static final String GROUP_ID = "flink-risk-control-group";
 
-    /**
-     * 创建登录事件 KafkaSource
-     */
+    /** 创建登录事件 KafkaSource */
     public static KafkaSource<LoginEvent> createLoginSource(String bootstrapServers) {
         return KafkaSource.<LoginEvent>builder()
                 .setBootstrapServers(bootstrapServers)
@@ -34,9 +32,7 @@ public class KafkaSourceFactory {
                 .build();
     }
 
-    /**
-     * 创建订单事件 KafkaSource
-     */
+    /** 创建订单事件 KafkaSource */
     public static KafkaSource<OrderEvent> createOrderSource(String bootstrapServers) {
         return KafkaSource.<OrderEvent>builder()
                 .setBootstrapServers(bootstrapServers)
@@ -47,9 +43,7 @@ public class KafkaSourceFactory {
                 .build();
     }
 
-    /**
-     * 创建活动事件 KafkaSource
-     */
+    /** 创建活动事件 KafkaSource */
     public static KafkaSource<ActivityEvent> createActivitySource(String bootstrapServers) {
         return KafkaSource.<ActivityEvent>builder()
                 .setBootstrapServers(bootstrapServers)
@@ -60,10 +54,7 @@ public class KafkaSourceFactory {
                 .build();
     }
 
-    /**
-     * 创建所有事件类型的统一 KafkaSource（单 Topic 多事件类型）
-     * 返回 DataStream<Event> 基类
-     */
+    /** 创建所有事件类型的统一 KafkaSource（单 Topic 多事件类型） 返回 DataStream<Event> 基类 */
     public static KafkaSource<Event> createUnifiedSource(String bootstrapServers) {
         return KafkaSource.<Event>builder()
                 .setBootstrapServers(bootstrapServers)

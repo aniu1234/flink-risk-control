@@ -18,14 +18,13 @@ import com.qinyadan.risk.control.tenant.application.EnvironmentApplicationServic
 import com.qinyadan.risk.control.tenant.application.WorkspaceApplicationService;
 import com.qinyadan.risk.kernel.compiler.AviatorRuleCompiler;
 import com.qinyadan.risk.platform.id.RiskIds;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class StrategyApplicationService {
@@ -37,12 +36,13 @@ public class StrategyApplicationService {
     private final EnvironmentApplicationService environmentApplicationService;
     private final AviatorRuleCompiler ruleCompiler = new AviatorRuleCompiler();
 
-    public StrategyApplicationService(RuleSetMapper ruleSetMapper,
-                                      RuleDefinitionMapper ruleDefinitionMapper,
-                                      RuleVersionMapper ruleVersionMapper,
-                                      WorkspaceApplicationService workspaceApplicationService,
-                                      ApplicationApplicationService applicationApplicationService,
-                                      EnvironmentApplicationService environmentApplicationService) {
+    public StrategyApplicationService(
+            RuleSetMapper ruleSetMapper,
+            RuleDefinitionMapper ruleDefinitionMapper,
+            RuleVersionMapper ruleVersionMapper,
+            WorkspaceApplicationService workspaceApplicationService,
+            ApplicationApplicationService applicationApplicationService,
+            EnvironmentApplicationService environmentApplicationService) {
         this.ruleSetMapper = ruleSetMapper;
         this.ruleDefinitionMapper = ruleDefinitionMapper;
         this.ruleVersionMapper = ruleVersionMapper;
@@ -52,9 +52,15 @@ public class StrategyApplicationService {
     }
 
     @Transactional
-    public RuleSetView createRuleSet(String tenantId, String workspaceId, String appId,
-                                     String environmentId, CreateRuleSetRequest request,
-                                     String operatorId, String requestId, String traceId) {
+    public RuleSetView createRuleSet(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            CreateRuleSetRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         validateScope(tenantId, workspaceId, appId, environmentId);
         require(request == null ? null : request.ruleSetCode(), "ruleSetCode");
         require(request == null ? null : request.ruleSetName(), "ruleSetName");
@@ -66,14 +72,16 @@ public class StrategyApplicationService {
         if (!purpose.matches("BLOCK|VERIFY|RISK_SCORE")) {
             throw new IllegalArgumentException("purpose is invalid");
         }
-        if (ruleSetMapper.selectOne(new LambdaQueryWrapper<RuleSetEntity>()
-                .eq(RuleSetEntity::getTenantId, tenantId)
-                .eq(RuleSetEntity::getWorkspaceId, workspaceId)
-                .eq(RuleSetEntity::getAppId, appId)
-                .eq(RuleSetEntity::getEnvironmentId, environmentId)
-                .eq(RuleSetEntity::getRuleSetCode, request.ruleSetCode().trim())
-                .eq(RuleSetEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1")) != null) {
+        if (ruleSetMapper.selectOne(
+                        new LambdaQueryWrapper<RuleSetEntity>()
+                                .eq(RuleSetEntity::getTenantId, tenantId)
+                                .eq(RuleSetEntity::getWorkspaceId, workspaceId)
+                                .eq(RuleSetEntity::getAppId, appId)
+                                .eq(RuleSetEntity::getEnvironmentId, environmentId)
+                                .eq(RuleSetEntity::getRuleSetCode, request.ruleSetCode().trim())
+                                .eq(RuleSetEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"))
+                != null) {
             throw new IllegalArgumentException("ruleSetCode already exists in scope");
         }
 
@@ -98,9 +106,16 @@ public class StrategyApplicationService {
     }
 
     @Transactional
-    public RuleView createRule(String tenantId, String workspaceId, String appId,
-                               String environmentId, String ruleSetId, CreateRuleRequest request,
-                               String operatorId, String requestId, String traceId) {
+    public RuleView createRule(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId,
+            CreateRuleRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         RuleSetEntity set = requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
         require(request == null ? null : request.ruleCode(), "ruleCode");
         require(request == null ? null : request.ruleName(), "ruleName");
@@ -117,7 +132,8 @@ public class StrategyApplicationService {
         entity.setRuleType(request.ruleType().trim());
         entity.setActionRecommendation(defaultValue(request.actionRecommendation(), "REVIEW"));
         entity.setPriority(request.priority() == null ? 100 : request.priority());
-        entity.setRiskScoreWeight(request.riskScoreWeight() == null ? 0 : request.riskScoreWeight());
+        entity.setRiskScoreWeight(
+                request.riskScoreWeight() == null ? 0 : request.riskScoreWeight());
         entity.setStatus("DRAFT");
         entity.setCurrentVersionNo(0L);
         entity.setActiveVersionNo(0L);
@@ -126,26 +142,37 @@ public class StrategyApplicationService {
         entity.setRowStatus("ACTIVE");
         fillAudit(entity, operatorId, requestId, traceId);
         ruleDefinitionMapper.insert(entity);
-        set.setDraftVersionNo(Math.max(set.getDraftVersionNo() == null ? 0L : set.getDraftVersionNo(), 0L));
+        set.setDraftVersionNo(
+                Math.max(set.getDraftVersionNo() == null ? 0L : set.getDraftVersionNo(), 0L));
         ruleSetMapper.updateById(set);
         return toView(entity);
     }
 
     @Transactional
-    public RuleVersionView createVersion(String tenantId, String workspaceId, String appId,
-                                         String environmentId, String ruleSetId, String ruleId,
-                                         CreateRuleVersionRequest request, String operatorId,
-                                         String requestId, String traceId) {
+    public RuleVersionView createVersion(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId,
+            String ruleId,
+            CreateRuleVersionRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
         RuleDefinitionEntity rule = requireRule(tenantId, appId, environmentId, ruleSetId, ruleId);
         require(request == null ? null : request.dslText(), "dslText");
         String language = defaultValue(request.dslLanguage(), "AVIATOR").toUpperCase();
-        if (!"AVIATOR".equals(language)) throw new IllegalArgumentException("only AVIATOR is supported by current compiler");
-        RuleVersionEntity latest = ruleVersionMapper.selectOne(new LambdaQueryWrapper<RuleVersionEntity>()
-                .eq(RuleVersionEntity::getRuleId, ruleId)
-                .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
-                .orderByDesc(RuleVersionEntity::getVersionNo)
-                .last("LIMIT 1"));
+        if (!"AVIATOR".equals(language))
+            throw new IllegalArgumentException("only AVIATOR is supported by current compiler");
+        RuleVersionEntity latest =
+                ruleVersionMapper.selectOne(
+                        new LambdaQueryWrapper<RuleVersionEntity>()
+                                .eq(RuleVersionEntity::getRuleId, ruleId)
+                                .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
+                                .orderByDesc(RuleVersionEntity::getVersionNo)
+                                .last("LIMIT 1"));
         long versionNo = latest == null ? 1L : latest.getVersionNo() + 1L;
         RuleVersionEntity version = new RuleVersionEntity();
         version.setRuleVersionId(RiskIds.ruleVersionId());
@@ -174,17 +201,26 @@ public class StrategyApplicationService {
     }
 
     @Transactional
-    public RuleVersionView validateVersion(String tenantId, String workspaceId, String appId,
-                                           String environmentId, String ruleSetId, String ruleId,
-                                           long versionNo, String operatorId,
-                                           String requestId, String traceId) {
+    public RuleVersionView validateVersion(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId,
+            String ruleId,
+            long versionNo,
+            String operatorId,
+            String requestId,
+            String traceId) {
         requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
         RuleDefinitionEntity rule = requireRule(tenantId, appId, environmentId, ruleSetId, ruleId);
-        RuleVersionEntity version = ruleVersionMapper.selectOne(new LambdaQueryWrapper<RuleVersionEntity>()
-                .eq(RuleVersionEntity::getRuleId, ruleId)
-                .eq(RuleVersionEntity::getVersionNo, versionNo)
-                .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        RuleVersionEntity version =
+                ruleVersionMapper.selectOne(
+                        new LambdaQueryWrapper<RuleVersionEntity>()
+                                .eq(RuleVersionEntity::getRuleId, ruleId)
+                                .eq(RuleVersionEntity::getVersionNo, versionNo)
+                                .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (version == null) throw new IllegalArgumentException("rule version not found");
         ruleCompiler.compile(ruleId + ":" + versionNo, version.getDslText());
         String checksum = sha256(version.getDslLanguage() + "\n" + version.getDslText());
@@ -208,115 +244,171 @@ public class StrategyApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public List<RuleSetView> listRuleSets(String tenantId, String workspaceId, String appId,
-                                          String environmentId) {
+    public List<RuleSetView> listRuleSets(
+            String tenantId, String workspaceId, String appId, String environmentId) {
         validateScope(tenantId, workspaceId, appId, environmentId);
-        return ruleSetMapper.selectList(new LambdaQueryWrapper<RuleSetEntity>()
-                        .eq(RuleSetEntity::getTenantId, tenantId)
-                        .eq(RuleSetEntity::getWorkspaceId, workspaceId)
-                        .eq(RuleSetEntity::getAppId, appId)
-                        .eq(RuleSetEntity::getEnvironmentId, environmentId)
-                        .eq(RuleSetEntity::getRowStatus, "ACTIVE")
-                        .orderByDesc(RuleSetEntity::getCreatedAt))
-                .stream().map(StrategyApplicationService::toView).toList();
+        return ruleSetMapper
+                .selectList(
+                        new LambdaQueryWrapper<RuleSetEntity>()
+                                .eq(RuleSetEntity::getTenantId, tenantId)
+                                .eq(RuleSetEntity::getWorkspaceId, workspaceId)
+                                .eq(RuleSetEntity::getAppId, appId)
+                                .eq(RuleSetEntity::getEnvironmentId, environmentId)
+                                .eq(RuleSetEntity::getRowStatus, "ACTIVE")
+                                .orderByDesc(RuleSetEntity::getCreatedAt))
+                .stream()
+                .map(StrategyApplicationService::toView)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<RuleView> listRules(String tenantId, String workspaceId, String appId,
-                                    String environmentId, String ruleSetId) {
+    public List<RuleView> listRules(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId) {
         requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
-        return ruleDefinitionMapper.selectList(new LambdaQueryWrapper<RuleDefinitionEntity>()
-                        .eq(RuleDefinitionEntity::getTenantId, tenantId)
-                        .eq(RuleDefinitionEntity::getAppId, appId)
-                        .eq(RuleDefinitionEntity::getEnvironmentId, environmentId)
-                        .eq(RuleDefinitionEntity::getRuleSetId, ruleSetId)
-                        .eq(RuleDefinitionEntity::getRowStatus, "ACTIVE")
-                        .orderByAsc(RuleDefinitionEntity::getPriority)
-                        .orderByDesc(RuleDefinitionEntity::getCreatedAt))
-                .stream().map(StrategyApplicationService::toView).toList();
+        return ruleDefinitionMapper
+                .selectList(
+                        new LambdaQueryWrapper<RuleDefinitionEntity>()
+                                .eq(RuleDefinitionEntity::getTenantId, tenantId)
+                                .eq(RuleDefinitionEntity::getAppId, appId)
+                                .eq(RuleDefinitionEntity::getEnvironmentId, environmentId)
+                                .eq(RuleDefinitionEntity::getRuleSetId, ruleSetId)
+                                .eq(RuleDefinitionEntity::getRowStatus, "ACTIVE")
+                                .orderByAsc(RuleDefinitionEntity::getPriority)
+                                .orderByDesc(RuleDefinitionEntity::getCreatedAt))
+                .stream()
+                .map(StrategyApplicationService::toView)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<RuleVersionView> listVersions(String tenantId, String workspaceId, String appId,
-                                              String environmentId, String ruleSetId, String ruleId) {
+    public List<RuleVersionView> listVersions(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId,
+            String ruleId) {
         requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
         requireRule(tenantId, appId, environmentId, ruleSetId, ruleId);
-        return ruleVersionMapper.selectList(new LambdaQueryWrapper<RuleVersionEntity>()
-                        .eq(RuleVersionEntity::getTenantId, tenantId)
-                        .eq(RuleVersionEntity::getAppId, appId)
-                        .eq(RuleVersionEntity::getEnvironmentId, environmentId)
-                        .eq(RuleVersionEntity::getRuleId, ruleId)
-                        .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
-                        .orderByDesc(RuleVersionEntity::getVersionNo))
-                .stream().map(StrategyApplicationService::toView).toList();
+        return ruleVersionMapper
+                .selectList(
+                        new LambdaQueryWrapper<RuleVersionEntity>()
+                                .eq(RuleVersionEntity::getTenantId, tenantId)
+                                .eq(RuleVersionEntity::getAppId, appId)
+                                .eq(RuleVersionEntity::getEnvironmentId, environmentId)
+                                .eq(RuleVersionEntity::getRuleId, ruleId)
+                                .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
+                                .orderByDesc(RuleVersionEntity::getVersionNo))
+                .stream()
+                .map(StrategyApplicationService::toView)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public RuleSetView getRuleSet(String tenantId, String workspaceId, String appId,
-                                  String environmentId, String ruleSetId) {
+    public RuleSetView getRuleSet(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId) {
         return toView(requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId));
     }
 
-    private void validateScope(String tenantId, String workspaceId, String appId, String environmentId) {
+    private void validateScope(
+            String tenantId, String workspaceId, String appId, String environmentId) {
         workspaceApplicationService.get(tenantId, workspaceId);
         applicationApplicationService.get(tenantId, workspaceId, appId);
         environmentApplicationService.get(tenantId, workspaceId, appId, environmentId);
     }
 
-    private RuleSetEntity requireRuleSet(String tenantId, String workspaceId, String appId,
-                                         String environmentId, String ruleSetId) {
+    private RuleSetEntity requireRuleSet(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId) {
         validateScope(tenantId, workspaceId, appId, environmentId);
-        RuleSetEntity entity = ruleSetMapper.selectOne(new LambdaQueryWrapper<RuleSetEntity>()
-                .eq(RuleSetEntity::getTenantId, tenantId)
-                .eq(RuleSetEntity::getWorkspaceId, workspaceId)
-                .eq(RuleSetEntity::getAppId, appId)
-                .eq(RuleSetEntity::getEnvironmentId, environmentId)
-                .eq(RuleSetEntity::getRuleSetId, ruleSetId)
-                .eq(RuleSetEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (entity == null) throw new IllegalArgumentException("rule set not found in scope: " + ruleSetId);
+        RuleSetEntity entity =
+                ruleSetMapper.selectOne(
+                        new LambdaQueryWrapper<RuleSetEntity>()
+                                .eq(RuleSetEntity::getTenantId, tenantId)
+                                .eq(RuleSetEntity::getWorkspaceId, workspaceId)
+                                .eq(RuleSetEntity::getAppId, appId)
+                                .eq(RuleSetEntity::getEnvironmentId, environmentId)
+                                .eq(RuleSetEntity::getRuleSetId, ruleSetId)
+                                .eq(RuleSetEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (entity == null)
+            throw new IllegalArgumentException("rule set not found in scope: " + ruleSetId);
         return entity;
     }
 
-    private RuleDefinitionEntity requireRule(String tenantId, String appId, String environmentId,
-                                              String ruleSetId, String ruleId) {
-        RuleDefinitionEntity entity = ruleDefinitionMapper.selectOne(new LambdaQueryWrapper<RuleDefinitionEntity>()
-                .eq(RuleDefinitionEntity::getTenantId, tenantId)
-                .eq(RuleDefinitionEntity::getAppId, appId)
-                .eq(RuleDefinitionEntity::getEnvironmentId, environmentId)
-                .eq(RuleDefinitionEntity::getRuleSetId, ruleSetId)
-                .eq(RuleDefinitionEntity::getRuleId, ruleId)
-                .eq(RuleDefinitionEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (entity == null) throw new IllegalArgumentException("rule not found in scope: " + ruleId);
+    private RuleDefinitionEntity requireRule(
+            String tenantId, String appId, String environmentId, String ruleSetId, String ruleId) {
+        RuleDefinitionEntity entity =
+                ruleDefinitionMapper.selectOne(
+                        new LambdaQueryWrapper<RuleDefinitionEntity>()
+                                .eq(RuleDefinitionEntity::getTenantId, tenantId)
+                                .eq(RuleDefinitionEntity::getAppId, appId)
+                                .eq(RuleDefinitionEntity::getEnvironmentId, environmentId)
+                                .eq(RuleDefinitionEntity::getRuleSetId, ruleSetId)
+                                .eq(RuleDefinitionEntity::getRuleId, ruleId)
+                                .eq(RuleDefinitionEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (entity == null)
+            throw new IllegalArgumentException("rule not found in scope: " + ruleId);
         return entity;
     }
 
     private static void require(String value, String field) {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
+        if (value == null || value.isBlank())
+            throw new IllegalArgumentException(field + " must not be blank");
     }
 
     private static String defaultValue(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value.trim();
     }
 
-    private static void fillAudit(Object entity, String operatorId, String requestId, String traceId) {
+    private static void fillAudit(
+            Object entity, String operatorId, String requestId, String traceId) {
         LocalDateTime now = LocalDateTime.now();
         if (entity instanceof RuleSetEntity value) {
-            value.setCreatedAt(now); value.setUpdatedAt(now); value.setCreatedBy(operatorId); value.setUpdatedBy(operatorId);
-            value.setRowVersion(1L); value.setRowStatus("ACTIVE"); value.setRequestId(requestId); value.setTraceId(traceId);
+            value.setCreatedAt(now);
+            value.setUpdatedAt(now);
+            value.setCreatedBy(operatorId);
+            value.setUpdatedBy(operatorId);
+            value.setRowVersion(1L);
+            value.setRowStatus("ACTIVE");
+            value.setRequestId(requestId);
+            value.setTraceId(traceId);
         } else if (entity instanceof RuleDefinitionEntity value) {
-            value.setCreatedAt(now); value.setUpdatedAt(now); value.setCreatedBy(operatorId); value.setUpdatedBy(operatorId);
-            value.setRowVersion(1L); value.setRequestId(requestId); value.setTraceId(traceId);
+            value.setCreatedAt(now);
+            value.setUpdatedAt(now);
+            value.setCreatedBy(operatorId);
+            value.setUpdatedBy(operatorId);
+            value.setRowVersion(1L);
+            value.setRequestId(requestId);
+            value.setTraceId(traceId);
         } else if (entity instanceof RuleVersionEntity value) {
-            value.setCreatedAt(now); value.setUpdatedAt(now); value.setCreatedBy(operatorId); value.setUpdatedBy(operatorId);
-            value.setRowVersion(1L); value.setRequestId(requestId); value.setTraceId(traceId);
+            value.setCreatedAt(now);
+            value.setUpdatedAt(now);
+            value.setCreatedBy(operatorId);
+            value.setUpdatedBy(operatorId);
+            value.setRowVersion(1L);
+            value.setRequestId(requestId);
+            value.setTraceId(traceId);
         }
     }
 
     private static String sha256(String value) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            byte[] digest =
+                    MessageDigest.getInstance("SHA-256")
+                            .digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder result = new StringBuilder();
             for (byte item : digest) result.append(String.format("%02x", item));
             return result.toString();
@@ -326,21 +418,56 @@ public class StrategyApplicationService {
     }
 
     private static RuleSetView toView(RuleSetEntity value) {
-        return new RuleSetView(value.getRuleSetId(), value.getTenantId(), value.getWorkspaceId(), value.getAppId(),
-                value.getEnvironmentId(), value.getRuleSetCode(), value.getRuleSetName(), value.getScenario(),
-                value.getPurpose(), value.getStatus(), value.getActiveVersionNo(), value.getDraftVersionNo(), value.getCreatedAt());
+        return new RuleSetView(
+                value.getRuleSetId(),
+                value.getTenantId(),
+                value.getWorkspaceId(),
+                value.getAppId(),
+                value.getEnvironmentId(),
+                value.getRuleSetCode(),
+                value.getRuleSetName(),
+                value.getScenario(),
+                value.getPurpose(),
+                value.getStatus(),
+                value.getActiveVersionNo(),
+                value.getDraftVersionNo(),
+                value.getCreatedAt());
     }
 
     private static RuleView toView(RuleDefinitionEntity value) {
-        return new RuleView(value.getRuleId(), value.getRuleSetId(), value.getTenantId(), value.getAppId(),
-                value.getEnvironmentId(), value.getRuleCode(), value.getRuleName(), value.getRuleCategory(),
-                value.getRuleType(), value.getActionRecommendation(), value.getPriority(), value.getRiskScoreWeight(),
-                value.getStatus(), value.getCurrentVersionNo(), value.getActiveVersionNo(), value.getCreatedAt());
+        return new RuleView(
+                value.getRuleId(),
+                value.getRuleSetId(),
+                value.getTenantId(),
+                value.getAppId(),
+                value.getEnvironmentId(),
+                value.getRuleCode(),
+                value.getRuleName(),
+                value.getRuleCategory(),
+                value.getRuleType(),
+                value.getActionRecommendation(),
+                value.getPriority(),
+                value.getRiskScoreWeight(),
+                value.getStatus(),
+                value.getCurrentVersionNo(),
+                value.getActiveVersionNo(),
+                value.getCreatedAt());
     }
 
     private static RuleVersionView toView(RuleVersionEntity value) {
-        return new RuleVersionView(value.getRuleVersionId(), value.getRuleId(), value.getTenantId(), value.getAppId(),
-                value.getEnvironmentId(), value.getVersionNo(), value.getDslLanguage(), value.getDslText(),
-                value.getCompiledChecksum(), value.getStatus(), value.getApprovedBy(), value.getApprovedAt(), value.getCreatedAt());
+        return new RuleVersionView(
+                value.getRuleVersionId(),
+                value.getRuleId(),
+                value.getTenantId(),
+                value.getAppId(),
+                value.getEnvironmentId(),
+                value.getVersionNo(),
+                value.getDslLanguage(),
+                value.getDslText(),
+                value.getCompiledChecksum(),
+                value.getStatus(),
+                value.getApprovedBy(),
+                value.getApprovedAt(),
+                value.getCreatedAt());
     }
 }

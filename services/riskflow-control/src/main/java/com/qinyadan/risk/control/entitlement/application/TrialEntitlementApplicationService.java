@@ -13,11 +13,10 @@ import com.qinyadan.risk.control.entitlement.infrastructure.PlanMapper;
 import com.qinyadan.risk.control.entitlement.infrastructure.TenantSubscriptionEntity;
 import com.qinyadan.risk.control.entitlement.infrastructure.TenantSubscriptionMapper;
 import com.qinyadan.risk.platform.id.RiskIds;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TrialEntitlementApplicationService {
@@ -26,10 +25,11 @@ public class TrialEntitlementApplicationService {
     private final EntitlementSnapshotMapper snapshotMapper;
     private final ObjectMapper objectMapper;
 
-    public TrialEntitlementApplicationService(PlanMapper planMapper,
-                                              TenantSubscriptionMapper subscriptionMapper,
-                                              EntitlementSnapshotMapper snapshotMapper,
-                                              ObjectMapper objectMapper) {
+    public TrialEntitlementApplicationService(
+            PlanMapper planMapper,
+            TenantSubscriptionMapper subscriptionMapper,
+            EntitlementSnapshotMapper snapshotMapper,
+            ObjectMapper objectMapper) {
         this.planMapper = planMapper;
         this.subscriptionMapper = subscriptionMapper;
         this.snapshotMapper = snapshotMapper;
@@ -37,27 +37,39 @@ public class TrialEntitlementApplicationService {
     }
 
     @Transactional
-    public TrialEntitlementView createTrial(String tenantId, String planCode, String planVersion,
-                                            String operatorId, String requestId, String traceId) {
+    public TrialEntitlementView createTrial(
+            String tenantId,
+            String planCode,
+            String planVersion,
+            String operatorId,
+            String requestId,
+            String traceId) {
         require(tenantId, "tenantId");
         String effectivePlanCode = defaultValue(planCode, "trial");
         String effectivePlanVersion = defaultValue(planVersion, "v1");
-        PlanEntity plan = planMapper.selectOne(new LambdaQueryWrapper<PlanEntity>()
-                .eq(PlanEntity::getPlanCode, effectivePlanCode)
-                .eq(PlanEntity::getPlanVersion, effectivePlanVersion)
-                .eq(PlanEntity::getStatus, "ACTIVE")
-                .eq(PlanEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        PlanEntity plan =
+                planMapper.selectOne(
+                        new LambdaQueryWrapper<PlanEntity>()
+                                .eq(PlanEntity::getPlanCode, effectivePlanCode)
+                                .eq(PlanEntity::getPlanVersion, effectivePlanVersion)
+                                .eq(PlanEntity::getStatus, "ACTIVE")
+                                .eq(PlanEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (plan == null) {
-            throw new IllegalArgumentException("active trial plan not found: "
-                    + effectivePlanCode + ":" + effectivePlanVersion);
+            throw new IllegalArgumentException(
+                    "active trial plan not found: "
+                            + effectivePlanCode
+                            + ":"
+                            + effectivePlanVersion);
         }
-        TenantSubscriptionEntity existing = subscriptionMapper.selectOne(
-                new LambdaQueryWrapper<TenantSubscriptionEntity>()
-                        .eq(TenantSubscriptionEntity::getTenantId, tenantId)
-                        .eq(TenantSubscriptionEntity::getRowStatus, "ACTIVE")
-                        .last("LIMIT 1"));
-        if (existing != null) throw new IllegalStateException("tenant already has an active subscription");
+        TenantSubscriptionEntity existing =
+                subscriptionMapper.selectOne(
+                        new LambdaQueryWrapper<TenantSubscriptionEntity>()
+                                .eq(TenantSubscriptionEntity::getTenantId, tenantId)
+                                .eq(TenantSubscriptionEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (existing != null)
+            throw new IllegalStateException("tenant already has an active subscription");
 
         LocalDateTime now = LocalDateTime.now();
         int trialDays = plan.getTrialDays() == null ? 14 : plan.getTrialDays();
@@ -118,12 +130,21 @@ public class TrialEntitlementApplicationService {
         if (snapshotMapper.insert(snapshot) != 1) {
             throw new IllegalStateException("trial entitlement snapshot was not persisted");
         }
-        return new TrialEntitlementView(subscriptionId, snapshotId, tenantId,
-                plan.getPlanCode(), plan.getPlanVersion(), "TRIAL",
-                plan.getIncludedDecisions(), plan.getIncludedEvents(), now, trialEnd);
+        return new TrialEntitlementView(
+                subscriptionId,
+                snapshotId,
+                tenantId,
+                plan.getPlanCode(),
+                plan.getPlanVersion(),
+                "TRIAL",
+                plan.getIncludedDecisions(),
+                plan.getIncludedEvents(),
+                now,
+                trialEnd);
     }
 
-    private String snapshotJson(PlanEntity plan, LocalDateTime effectiveFrom, LocalDateTime effectiveTo) {
+    private String snapshotJson(
+            PlanEntity plan, LocalDateTime effectiveFrom, LocalDateTime effectiveTo) {
         ObjectNode snapshot = objectMapper.createObjectNode();
         snapshot.put("planCode", plan.getPlanCode());
         snapshot.put("planVersion", plan.getPlanVersion());
@@ -136,7 +157,8 @@ public class TrialEntitlementApplicationService {
         try {
             return objectMapper.writeValueAsString(snapshot);
         } catch (JsonProcessingException exception) {
-            throw new IllegalStateException("trial entitlement snapshot cannot be serialized", exception);
+            throw new IllegalStateException(
+                    "trial entitlement snapshot cannot be serialized", exception);
         }
     }
 
@@ -160,7 +182,8 @@ public class TrialEntitlementApplicationService {
     }
 
     private static void require(String value, String field) {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
+        if (value == null || value.isBlank())
+            throw new IllegalArgumentException(field + " must not be blank");
     }
 
     private static String defaultValue(String value, String fallback) {

@@ -22,6 +22,7 @@ public class DecisionController {
     public DecisionResponse decide(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody DecisionRequest request) {
-        return decisionApplicationService.decide(authenticationService.authenticate(authorization, request));
+        return decisionApplicationService.decide(
+                authenticationService.authenticate(authorization, request));
     }
 }

@@ -2,20 +2,18 @@ package com.qinyadan.risk.contracts.event;
 
 import java.math.BigDecimal;
 
-/**
- * 下单事件
- */
+/** 下单事件 */
 public class OrderEvent extends Event {
     private static final long serialVersionUID = 1L;
 
-    private String orderId;            // 订单ID
-    private BigDecimal amount;         // 订单金额
-    private String productId;          // 商品ID
-    private String productName;        // 商品名称
-    private int quantity;              // 购买数量
-    private String paymentMethod;      // 支付方式
-    private String deliveryAddress;    // 收货地址
-    private long processTime;          // 处理时间
+    private String orderId; // 订单ID
+    private BigDecimal amount; // 订单金额
+    private String productId; // 商品ID
+    private String productName; // 商品名称
+    private int quantity; // 购买数量
+    private String paymentMethod; // 支付方式
+    private String deliveryAddress; // 收货地址
+    private long processTime; // 处理时间
 
     public OrderEvent() {
         super();
@@ -98,15 +96,28 @@ public class OrderEvent extends Event {
 
     @Override
     public String toString() {
-        return "OrderEvent{" +
-                "userId='" + userId + '\'' +
-                ", eventId='" + eventId + '\'' +
-                ", timestamp=" + timestamp +
-                ", orderId='" + orderId + '\'' +
-                ", amount=" + amount +
-                ", productId='" + productId + '\'' +
-                ", quantity=" + quantity +
-                ", paymentMethod='" + paymentMethod + '\'' +
-                '}';
+        return "OrderEvent{"
+                + "userId='"
+                + userId
+                + '\''
+                + ", eventId='"
+                + eventId
+                + '\''
+                + ", timestamp="
+                + timestamp
+                + ", orderId='"
+                + orderId
+                + '\''
+                + ", amount="
+                + amount
+                + ", productId='"
+                + productId
+                + '\''
+                + ", quantity="
+                + quantity
+                + ", paymentMethod='"
+                + paymentMethod
+                + '\''
+                + '}';
     }
 }

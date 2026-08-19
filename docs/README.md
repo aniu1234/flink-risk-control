@@ -4,16 +4,17 @@
 
 ## 主文档入口
 
-| 入口 | 定位 | 适用场景 |
-|---|---|---|
-| [产品 PRD](product-prd/README.md) | 产品范围、用户、场景、功能、验收和路线 | 产品评审、需求分析、验收准备 |
-| [技术方案](technical-design/README.md) | 目标 SaaS 架构、领域模型、安全、部署、测试和 ADR | 架构设计、研发实施、技术评审 |
-| [研发执行计划](DEVELOPMENT_PLAN.md) | 带任务 ID、状态、产物和验收标准的唯一执行看板 | 迭代排期、任务执行、版本验收 |
-| [开发与接入指南](guides/README.md) | 已实现能力的开发边界、接口和端到端示例 | 后端开发、租户接入、联调 |
-| [控制台使用指南](guides/console-operations.md) | 控制台模块、权限、作用域和操作说明 | 租户成员、风险运营、平台人员 |
-| [开发者快速接入](guides/developer-quickstart.md) | 入驻、凭证和在线决策最短链路 | SDK/API 接入、环境联调 |
-| [初始 Flink 架构说明](ARCHITECTURE.md) | Flink 兼容运行时的链路和本地调试资料 | Flink 排障、兼容维护 |
-| [部署说明](DEPLOY.md) | 当前 Flink Job 的打包、依赖和提交方式 | 本地/测试环境部署 |
+| 入口                                                                       | 定位                                             | 适用场景                      |
+| -------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------- |
+| [产品 PRD](product-prd/README.md)                                          | 产品范围、用户、场景、功能、验收和路线           | 产品评审、需求分析、验收准备  |
+| [技术方案](technical-design/README.md)                                     | 目标 SaaS 架构、领域模型、安全、部署、测试和 ADR | 架构设计、研发实施、技术评审  |
+| [Java 数据模型规范](technical-design/30-java-data-modeling-conventions.md) | record、定向 Lombok、Entity 与契约边界           | Java 建模、代码评审、契约演进 |
+| [研发执行计划](DEVELOPMENT_PLAN.md)                                        | 带任务 ID、状态、产物和验收标准的唯一执行看板    | 迭代排期、任务执行、版本验收  |
+| [开发与接入指南](guides/README.md)                                         | 已实现能力的开发边界、接口和端到端示例           | 后端开发、租户接入、联调      |
+| [控制台使用指南](guides/console-operations.md)                             | 控制台模块、权限、作用域和操作说明               | 租户成员、风险运营、平台人员  |
+| [开发者快速接入](guides/developer-quickstart.md)                           | 入驻、凭证和在线决策最短链路                     | SDK/API 接入、环境联调        |
+| [初始 Flink 架构说明](ARCHITECTURE.md)                                     | Flink 兼容运行时的链路和本地调试资料             | Flink 排障、兼容维护          |
+| [部署说明](DEPLOY.md)                                                      | 当前 Flink Job 的打包、依赖和提交方式            | 本地/测试环境部署             |
 
 ## 目录边界
 
@@ -30,11 +31,11 @@ docs/
 
 ## 数据库脚本口径
 
-| 入口 | 定位 | 使用方式 |
-|---|---|---|
-| [数据库入口](../db/README.md) | 初始化、迁移、回滚、种子和验收记录 | 所有新环境与数据库变更 |
-| [完整 Schema](../db/schema/riskflow_saas_mysql8_full_schema.sql) | V1 SaaS MySQL 8 完整模型 | 领域设计、初始化和评审 |
-| [初始化目录](../db/init/00-riskflow-schema.sql) | Docker 空库初始化入口 | 本地和测试环境启动 |
+| 入口                                                             | 定位                               | 使用方式               |
+| ---------------------------------------------------------------- | ---------------------------------- | ---------------------- |
+| [数据库入口](../db/README.md)                                    | 初始化、迁移、回滚、种子和验收记录 | 所有新环境与数据库变更 |
+| [完整 Schema](../db/schema/riskflow_saas_mysql8_full_schema.sql) | V1 SaaS MySQL 8 完整模型           | 领域设计、初始化和评审 |
+| [初始化目录](../db/init/00-riskflow-schema.sql)                  | Docker 空库初始化入口              | 本地和测试环境启动     |
 
 `docs/sql/` 仅保留历史兼容资料。产品和技术文档引用数据库表时，以 `db/schema/` 为准；迁移和回滚必须进入 `db/migrations/` 与 `db/rollback/`。
 

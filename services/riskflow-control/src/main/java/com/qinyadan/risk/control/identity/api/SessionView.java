@@ -12,6 +12,4 @@ public record SessionView(
         String tenantId,
         String workspaceId,
         String appId,
-        String environment
-) {
-}
+        String environment) {}

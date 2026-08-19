@@ -1,13 +1,12 @@
 package com.qinyadan.risk.kernel.runtime;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.qinyadan.risk.contracts.decision.RiskLevel;
 import com.qinyadan.risk.kernel.rule.AviatorRuleEngine;
 import com.qinyadan.risk.kernel.rule.RuleConfig;
-import org.junit.jupiter.api.Test;
-
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 class AviatorRuleRuntimeTest {
 
@@ -25,8 +24,8 @@ class AviatorRuleRuntimeTest {
         AviatorRuleEngine engine = new AviatorRuleEngine(16, 60);
         engine.registerRule(rule);
 
-        DecisionExplanation explanation = new AviatorRuleRuntime(engine)
-                .evaluate(Map.of("score", 95));
+        DecisionExplanation explanation =
+                new AviatorRuleRuntime(engine).evaluate(Map.of("score", 95));
 
         assertEquals(RiskLevel.HIGH, explanation.getRiskLevel());
         assertEquals(80, explanation.getRiskScore());

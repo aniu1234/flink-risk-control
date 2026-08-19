@@ -1,27 +1,26 @@
 package com.qinyadan.risk.online.application;
 
+import com.qinyadan.risk.contracts.decision.DecisionFact;
 import com.qinyadan.risk.contracts.decision.DecisionRequest;
 import com.qinyadan.risk.contracts.decision.DecisionResponse;
-import com.qinyadan.risk.contracts.decision.DecisionFact;
 import com.qinyadan.risk.contracts.decision.RiskLevel;
+import com.qinyadan.risk.online.feature.FeatureUnavailableException;
+import com.qinyadan.risk.online.feature.OnlineFeatureAdapter;
+import com.qinyadan.risk.online.quota.application.QuotaEnforcer;
 import com.qinyadan.risk.online.runtime.RuntimeRule;
 import com.qinyadan.risk.online.runtime.RuntimeSnapshot;
 import com.qinyadan.risk.online.runtime.RuntimeSnapshotStore;
-import com.qinyadan.risk.online.feature.FeatureUnavailableException;
-import com.qinyadan.risk.online.feature.OnlineFeatureAdapter;
 import com.qinyadan.risk.platform.id.RiskIds;
-import com.qinyadan.risk.online.quota.application.QuotaEnforcer;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 @Service
 public class DecisionApplicationService {
@@ -31,19 +30,26 @@ public class DecisionApplicationService {
     private final OnlineFeatureAdapter featureAdapter;
     private final QuotaEnforcer quotaEnforcer;
 
-    public DecisionApplicationService(RuntimeSnapshotStore snapshotStore,
-                                      DecisionIdempotencyStore idempotencyStore,
-                                      DecisionFactPublisher factPublisher,
-                                      OnlineFeatureAdapter featureAdapter) {
-        this(snapshotStore, idempotencyStore, factPublisher, featureAdapter, (request, policy) -> { });
+    public DecisionApplicationService(
+            RuntimeSnapshotStore snapshotStore,
+            DecisionIdempotencyStore idempotencyStore,
+            DecisionFactPublisher factPublisher,
+            OnlineFeatureAdapter featureAdapter) {
+        this(
+                snapshotStore,
+                idempotencyStore,
+                factPublisher,
+                featureAdapter,
+                (request, policy) -> {});
     }
 
     @Autowired
-    public DecisionApplicationService(RuntimeSnapshotStore snapshotStore,
-                                      DecisionIdempotencyStore idempotencyStore,
-                                      DecisionFactPublisher factPublisher,
-                                      OnlineFeatureAdapter featureAdapter,
-                                      QuotaEnforcer quotaEnforcer) {
+    public DecisionApplicationService(
+            RuntimeSnapshotStore snapshotStore,
+            DecisionIdempotencyStore idempotencyStore,
+            DecisionFactPublisher factPublisher,
+            OnlineFeatureAdapter featureAdapter,
+            QuotaEnforcer quotaEnforcer) {
         this.snapshotStore = snapshotStore;
         this.idempotencyStore = idempotencyStore;
         this.factPublisher = factPublisher;
@@ -58,8 +64,13 @@ public class DecisionApplicationService {
     }
 
     private DecisionResponse evaluateAndPublish(DecisionRequest request) {
-        RuntimeSnapshot snapshot = snapshotStore.require(request.getTenantId(), request.getWorkspaceId(),
-                request.getAppId(), request.getEnvironment(), request.getRuntimeProfileVersion());
+        RuntimeSnapshot snapshot =
+                snapshotStore.require(
+                        request.getTenantId(),
+                        request.getWorkspaceId(),
+                        request.getAppId(),
+                        request.getEnvironment(),
+                        request.getRuntimeProfileVersion());
         quotaEnforcer.consume(request, snapshot.getQuotaPolicy());
         DecisionResponse response = evaluate(request, snapshot);
         factPublisher.publish(fact(request, response));
@@ -68,7 +79,8 @@ public class DecisionApplicationService {
 
     private DecisionResponse evaluate(DecisionRequest request, RuntimeSnapshot snapshot) {
         long startedNanos = System.nanoTime();
-        long deadlineNanos = startedNanos + TimeUnit.MILLISECONDS.toNanos(snapshot.getDecisionTimeoutMs());
+        long deadlineNanos =
+                startedNanos + TimeUnit.MILLISECONDS.toNanos(snapshot.getDecisionTimeoutMs());
         String eventId = RiskIds.eventId();
         Map<String, Object> context = new LinkedHashMap<>();
         context.putAll(request.getFeatures());
@@ -81,43 +93,84 @@ public class DecisionApplicationService {
             Set<String> requiredFeatures = new LinkedHashSet<>();
             snapshot.getRules().forEach(rule -> requiredFeatures.addAll(rule.getFeatureRefs()));
             if (!context.keySet().containsAll(requiredFeatures)) {
-                var onlineFeatures = featureAdapter.fetch(request, requiredFeatures, remainingMillis(deadlineNanos));
+                var onlineFeatures =
+                        featureAdapter.fetch(
+                                request, requiredFeatures, remainingMillis(deadlineNanos));
                 context.putAll(onlineFeatures.features());
                 featureVersion = onlineFeatures.version();
             }
             ensureBudget(deadlineNanos);
 
-            List<RuntimeRule> matched = snapshot.getRules().stream()
-                    .filter(rule -> rule.getCompiledRule().matches(context))
-                    .sorted(Comparator.comparingInt((RuntimeRule rule) -> rule.getRiskLevel().getScore())
-                            .thenComparingInt(RuntimeRule::getWeight).reversed())
-                    .toList();
+            List<RuntimeRule> matched =
+                    snapshot.getRules().stream()
+                            .filter(rule -> rule.getCompiledRule().matches(context))
+                            .sorted(
+                                    Comparator.comparingInt(
+                                                    (RuntimeRule rule) ->
+                                                            rule.getRiskLevel().getScore())
+                                            .thenComparingInt(RuntimeRule::getWeight)
+                                            .reversed())
+                            .toList();
             ensureBudget(deadlineNanos);
             RuntimeRule top = matched.isEmpty() ? null : matched.get(0);
             RiskLevel level = top == null ? RiskLevel.LOW : top.getRiskLevel();
             String action = top == null ? "ALLOW" : top.getAction();
             int score = top == null ? 0 : level.getScore();
-            List<String> matchedIds = new ArrayList<>(matched.stream().map(RuntimeRule::getRuleId).toList());
-            return response(request, snapshot, eventId, level, score, action, matchedIds,
-                    false, null, featureVersion, startedNanos);
+            List<String> matchedIds =
+                    new ArrayList<>(matched.stream().map(RuntimeRule::getRuleId).toList());
+            return response(
+                    request,
+                    snapshot,
+                    eventId,
+                    level,
+                    score,
+                    action,
+                    matchedIds,
+                    false,
+                    null,
+                    featureVersion,
+                    startedNanos);
         } catch (FeatureUnavailableException unavailable) {
-            return fallback(request, snapshot, eventId, unavailable.reasonCode(), featureVersion, startedNanos);
+            return fallback(
+                    request,
+                    snapshot,
+                    eventId,
+                    unavailable.reasonCode(),
+                    featureVersion,
+                    startedNanos);
         } catch (DecisionBudgetExceeded timeout) {
-            return fallback(request, snapshot, eventId, "DECISION_TIMEOUT", featureVersion, startedNanos);
+            return fallback(
+                    request, snapshot, eventId, "DECISION_TIMEOUT", featureVersion, startedNanos);
         }
     }
 
-    private static DecisionResponse fallback(DecisionRequest request, RuntimeSnapshot snapshot, String eventId,
-                                             String reason, String featureVersion, long startedNanos) {
-        String action = switch (snapshot.getFailPolicy()) {
-            case "FAIL_OPEN" -> "ALLOW";
-            case "FAIL_CLOSED" -> "BLOCK";
-            case "STATIC_ACTION" -> snapshot.getStaticFailAction();
-            default -> throw new IllegalStateException("runtime fail policy is invalid");
-        };
+    private static DecisionResponse fallback(
+            DecisionRequest request,
+            RuntimeSnapshot snapshot,
+            String eventId,
+            String reason,
+            String featureVersion,
+            long startedNanos) {
+        String action =
+                switch (snapshot.getFailPolicy()) {
+                    case "FAIL_OPEN" -> "ALLOW";
+                    case "FAIL_CLOSED" -> "BLOCK";
+                    case "STATIC_ACTION" -> snapshot.getStaticFailAction();
+                    default -> throw new IllegalStateException("runtime fail policy is invalid");
+                };
         RiskLevel level = fallbackLevel(action);
-        return response(request, snapshot, eventId, level, level.getScore(), action, List.of(),
-                true, reason, featureVersion, startedNanos);
+        return response(
+                request,
+                snapshot,
+                eventId,
+                level,
+                level.getScore(),
+                action,
+                List.of(),
+                true,
+                reason,
+                featureVersion,
+                startedNanos);
     }
 
     private static RiskLevel fallbackLevel(String action) {
@@ -130,14 +183,36 @@ public class DecisionApplicationService {
         };
     }
 
-    private static DecisionResponse response(DecisionRequest request, RuntimeSnapshot snapshot, String eventId,
-                                             RiskLevel level, int score, String action, List<String> matchedIds,
-                                             boolean degraded, String reason, String featureVersion,
-                                             long startedNanos) {
-        return new DecisionResponse(request.getRequestId(), request.getDecisionId(), eventId,
-                request.getTenantId(), request.getWorkspaceId(), request.getAppId(), request.getEnvironment(),
-                request.getSubjectId(), snapshot.getRuntimeProfileVersion(), level, score, action,
-                matchedIds, degraded, reason, featureVersion, elapsedMillis(startedNanos),
+    private static DecisionResponse response(
+            DecisionRequest request,
+            RuntimeSnapshot snapshot,
+            String eventId,
+            RiskLevel level,
+            int score,
+            String action,
+            List<String> matchedIds,
+            boolean degraded,
+            String reason,
+            String featureVersion,
+            long startedNanos) {
+        return new DecisionResponse(
+                request.getRequestId(),
+                request.getDecisionId(),
+                eventId,
+                request.getTenantId(),
+                request.getWorkspaceId(),
+                request.getAppId(),
+                request.getEnvironment(),
+                request.getSubjectId(),
+                snapshot.getRuntimeProfileVersion(),
+                level,
+                score,
+                action,
+                matchedIds,
+                degraded,
+                reason,
+                featureVersion,
+                elapsedMillis(startedNanos),
                 System.currentTimeMillis());
     }
 
@@ -155,7 +230,7 @@ public class DecisionApplicationService {
         return Math.max(0L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos));
     }
 
-    private static final class DecisionBudgetExceeded extends RuntimeException { }
+    private static final class DecisionBudgetExceeded extends RuntimeException {}
 
     private static DecisionFact fact(DecisionRequest request, DecisionResponse response) {
         DecisionFact fact = new DecisionFact();
@@ -182,7 +257,8 @@ public class DecisionApplicationService {
         explanation.put("eventType", request.getEventType());
         explanation.put("matchedRuleCount", response.matchedRuleIds().size());
         explanation.put("degraded", response.degraded());
-        if (response.fallbackReason() != null) explanation.put("fallbackReason", response.fallbackReason());
+        if (response.fallbackReason() != null)
+            explanation.put("fallbackReason", response.fallbackReason());
         fact.setExplanation(explanation);
         fact.validate();
         return fact;

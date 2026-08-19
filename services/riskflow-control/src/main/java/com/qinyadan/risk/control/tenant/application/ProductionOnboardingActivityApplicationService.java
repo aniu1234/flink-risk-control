@@ -13,22 +13,22 @@ import com.qinyadan.risk.control.tenant.infrastructure.OnboardingStepMapper;
 import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskMapper;
 import com.qinyadan.risk.control.tenant.infrastructure.ProductionOnboardingResourceAdapter;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProductionOnboardingActivityApplicationService {
-    private static final Map<String, Transition> TRANSITIONS = Map.of(
-            "RESOURCE_ROUTING", new Transition("RUNTIME_PROFILE", new BigDecimal("45.00")),
-            "RUNTIME_PROFILE", new Transition("INITIAL_RELEASE", new BigDecimal("60.00")),
-            "INITIAL_RELEASE", new Transition("RUNTIME_ACK", new BigDecimal("75.00")),
-            "RUNTIME_ACK", new Transition("OPEN_TRAFFIC", new BigDecimal("90.00")),
-            "OPEN_TRAFFIC", new Transition(null, new BigDecimal("100.00")));
+    private static final Map<String, Transition> TRANSITIONS =
+            Map.of(
+                    "RESOURCE_ROUTING", new Transition("RUNTIME_PROFILE", new BigDecimal("45.00")),
+                    "RUNTIME_PROFILE", new Transition("INITIAL_RELEASE", new BigDecimal("60.00")),
+                    "INITIAL_RELEASE", new Transition("RUNTIME_ACK", new BigDecimal("75.00")),
+                    "RUNTIME_ACK", new Transition("OPEN_TRAFFIC", new BigDecimal("90.00")),
+                    "OPEN_TRAFFIC", new Transition(null, new BigDecimal("100.00")));
 
     private final OnboardingTaskMapper taskMapper;
     private final OnboardingStepMapper stepMapper;
@@ -53,28 +53,34 @@ public class ProductionOnboardingActivityApplicationService {
     }
 
     @Transactional
-    public ProductionOnboardingActivityResult execute(ProductionOnboardingCommand command, String stepCode) {
+    public ProductionOnboardingActivityResult execute(
+            ProductionOnboardingCommand command, String stepCode) {
         validate(command, stepCode);
         OnboardingTaskEntity task = requireTask(command);
         OnboardingStepEntity step = requireStep(command, stepCode);
         if ("DONE".equals(step.getStepStatus())) {
-            return new ProductionOnboardingActivityResult(command.taskId(), stepCode, "DONE", null,
-                    step.getActualOutputJson());
+            return new ProductionOnboardingActivityResult(
+                    command.taskId(), stepCode, "DONE", null, step.getActualOutputJson());
         }
         if (!"IN_PROGRESS".equals(task.getStatus())) {
-            throw new IllegalStateException("production onboarding task is not executable: " + task.getStatus());
+            throw new IllegalStateException(
+                    "production onboarding task is not executable: " + task.getStatus());
         }
         start(step, command);
-        String resourceId = switch (stepCode) {
-            case "RESOURCE_ROUTING" -> resourceAdapter.assignRoute(command);
-            case "RUNTIME_PROFILE" -> resourceAdapter.buildRuntimeProfile(command);
-            case "INITIAL_RELEASE" -> deploy(command);
-            case "RUNTIME_ACK" -> awaitAck(command);
-            case "OPEN_TRAFFIC" -> resourceAdapter.activate(command);
-            default -> throw new IllegalArgumentException("unsupported production onboarding step: " + stepCode);
-        };
+        String resourceId =
+                switch (stepCode) {
+                    case "RESOURCE_ROUTING" -> resourceAdapter.assignRoute(command);
+                    case "RUNTIME_PROFILE" -> resourceAdapter.buildRuntimeProfile(command);
+                    case "INITIAL_RELEASE" -> deploy(command);
+                    case "RUNTIME_ACK" -> awaitAck(command);
+                    case "OPEN_TRAFFIC" -> resourceAdapter.activate(command);
+                    default ->
+                            throw new IllegalArgumentException(
+                                    "unsupported production onboarding step: " + stepCode);
+                };
         complete(task, step, command, stepCode, resourceId);
-        return new ProductionOnboardingActivityResult(command.taskId(), stepCode, "DONE", resourceId, null);
+        return new ProductionOnboardingActivityResult(
+                command.taskId(), stepCode, "DONE", resourceId, null);
     }
 
     @Transactional
@@ -102,12 +108,17 @@ public class ProductionOnboardingActivityApplicationService {
         task.setUpdatedBy(command.operatorId());
         task.setRowVersion(task.getRowVersion() + 1L);
         taskMapper.updateById(task);
-        for (OnboardingStepEntity step : stepMapper.selectList(new LambdaQueryWrapper<OnboardingStepEntity>()
-                .eq(OnboardingStepEntity::getTenantId, command.tenantId())
-                .eq(OnboardingStepEntity::getTaskId, command.taskId())
-                .in(OnboardingStepEntity::getStepStatus, List.of("PENDING", "RUNNING")))) {
+        for (OnboardingStepEntity step :
+                stepMapper.selectList(
+                        new LambdaQueryWrapper<OnboardingStepEntity>()
+                                .eq(OnboardingStepEntity::getTenantId, command.tenantId())
+                                .eq(OnboardingStepEntity::getTaskId, command.taskId())
+                                .in(
+                                        OnboardingStepEntity::getStepStatus,
+                                        List.of("PENDING", "RUNNING")))) {
             step.setStepStatus("RUNNING".equals(step.getStepStatus()) ? "BLOCKED" : "SKIPPED");
-            step.setBlockingReason("BLOCKED".equals(step.getStepStatus()) ? safeReason(reason) : null);
+            step.setBlockingReason(
+                    "BLOCKED".equals(step.getStepStatus()) ? safeReason(reason) : null);
             step.setDoneAt(now);
             step.setUpdatedAt(now);
             step.setUpdatedBy(command.operatorId());
@@ -119,9 +130,15 @@ public class ProductionOnboardingActivityApplicationService {
     private String deploy(ProductionOnboardingCommand command) {
         String status = resourceAdapter.releaseStatus(command);
         if ("APPROVED".equals(status)) {
-            releaseService.deploy(command.tenantId(), command.workspaceId(), command.appId(),
-                    command.environmentId(), command.releaseId(), command.operatorId(),
-                    command.requestId(), command.traceId());
+            releaseService.deploy(
+                    command.tenantId(),
+                    command.workspaceId(),
+                    command.appId(),
+                    command.environmentId(),
+                    command.releaseId(),
+                    command.operatorId(),
+                    command.requestId(),
+                    command.traceId());
         } else if (!"DEPLOYING".equals(status) && !"ACTIVE".equals(status)) {
             throw new IllegalStateException("initial release cannot deploy from status: " + status);
         }
@@ -131,13 +148,18 @@ public class ProductionOnboardingActivityApplicationService {
     private String awaitAck(ProductionOnboardingCommand command) {
         String status = resourceAdapter.releaseStatus(command);
         if (!"ACTIVE".equals(status)) {
-            throw new ProductionOnboardingPendingException("runtime ACK is pending for release " + command.releaseId());
+            throw new ProductionOnboardingPendingException(
+                    "runtime ACK is pending for release " + command.releaseId());
         }
         return command.releaseId();
     }
 
-    private void complete(OnboardingTaskEntity task, OnboardingStepEntity step,
-                          ProductionOnboardingCommand command, String stepCode, String resourceId) {
+    private void complete(
+            OnboardingTaskEntity task,
+            OnboardingStepEntity step,
+            ProductionOnboardingCommand command,
+            String stepCode,
+            String resourceId) {
         LocalDateTime now = LocalDateTime.now();
         step.setStepStatus("DONE");
         step.setActualOutputJson(json(Map.of("resourceId", resourceId == null ? "" : resourceId)));
@@ -176,21 +198,28 @@ public class ProductionOnboardingActivityApplicationService {
         stepMapper.updateById(step);
     }
 
-    private void updateProgress(ProductionOnboardingCommand command, String code, String status,
-                                BigDecimal percent, String blocker) {
-        OnboardingProgressEntity progress = progressMapper.selectOne(
-                new LambdaQueryWrapper<OnboardingProgressEntity>()
-                        .eq(OnboardingProgressEntity::getTenantId, command.tenantId())
-                        .eq(OnboardingProgressEntity::getTaskId, command.taskId())
-                        .eq(OnboardingProgressEntity::getMilestoneCode, code)
-                        .eq(OnboardingProgressEntity::getRowStatus, "ACTIVE")
-                        .last("LIMIT 1"));
-        if (progress == null) throw new IllegalStateException("onboarding progress not found: " + code);
+    private void updateProgress(
+            ProductionOnboardingCommand command,
+            String code,
+            String status,
+            BigDecimal percent,
+            String blocker) {
+        OnboardingProgressEntity progress =
+                progressMapper.selectOne(
+                        new LambdaQueryWrapper<OnboardingProgressEntity>()
+                                .eq(OnboardingProgressEntity::getTenantId, command.tenantId())
+                                .eq(OnboardingProgressEntity::getTaskId, command.taskId())
+                                .eq(OnboardingProgressEntity::getMilestoneCode, code)
+                                .eq(OnboardingProgressEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (progress == null)
+            throw new IllegalStateException("onboarding progress not found: " + code);
         LocalDateTime now = LocalDateTime.now();
         progress.setMilestoneStatus(status);
         progress.setProgressPercent(percent);
         progress.setBlockerReason(blocker);
-        if ("IN_PROGRESS".equals(status) && progress.getStartedAt() == null) progress.setStartedAt(now);
+        if ("IN_PROGRESS".equals(status) && progress.getStartedAt() == null)
+            progress.setStartedAt(now);
         if ("DONE".equals(status)) progress.setCompletedAt(now);
         progress.setUpdatedAt(now);
         progress.setUpdatedBy(command.operatorId());
@@ -199,35 +228,45 @@ public class ProductionOnboardingActivityApplicationService {
     }
 
     private OnboardingTaskEntity requireTask(ProductionOnboardingCommand command) {
-        OnboardingTaskEntity task = taskMapper.selectOne(new LambdaQueryWrapper<OnboardingTaskEntity>()
-                .eq(OnboardingTaskEntity::getTaskId, command.taskId())
-                .eq(OnboardingTaskEntity::getTenantId, command.tenantId())
-                .eq(OnboardingTaskEntity::getRelatedAppId, command.appId())
-                .eq(OnboardingTaskEntity::getTaskType, "PRODUCTION_ONLINE")
-                .eq(OnboardingTaskEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (task == null) throw new IllegalArgumentException("production onboarding task not found");
+        OnboardingTaskEntity task =
+                taskMapper.selectOne(
+                        new LambdaQueryWrapper<OnboardingTaskEntity>()
+                                .eq(OnboardingTaskEntity::getTaskId, command.taskId())
+                                .eq(OnboardingTaskEntity::getTenantId, command.tenantId())
+                                .eq(OnboardingTaskEntity::getRelatedAppId, command.appId())
+                                .eq(OnboardingTaskEntity::getTaskType, "PRODUCTION_ONLINE")
+                                .eq(OnboardingTaskEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (task == null)
+            throw new IllegalArgumentException("production onboarding task not found");
         return task;
     }
 
     private OnboardingStepEntity requireStep(ProductionOnboardingCommand command, String code) {
-        OnboardingStepEntity step = stepMapper.selectOne(new LambdaQueryWrapper<OnboardingStepEntity>()
-                .eq(OnboardingStepEntity::getTenantId, command.tenantId())
-                .eq(OnboardingStepEntity::getTaskId, command.taskId())
-                .eq(OnboardingStepEntity::getStepCode, code)
-                .eq(OnboardingStepEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        OnboardingStepEntity step =
+                stepMapper.selectOne(
+                        new LambdaQueryWrapper<OnboardingStepEntity>()
+                                .eq(OnboardingStepEntity::getTenantId, command.tenantId())
+                                .eq(OnboardingStepEntity::getTaskId, command.taskId())
+                                .eq(OnboardingStepEntity::getStepCode, code)
+                                .eq(OnboardingStepEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (step == null) throw new IllegalStateException("onboarding step not found: " + code);
         return step;
     }
 
     private static void validate(ProductionOnboardingCommand command, String stepCode) {
-        if (command == null || command.taskId() == null || command.tenantId() == null
-                || command.workspaceId() == null || command.appId() == null
-                || command.environmentId() == null || command.releaseId() == null) {
+        if (command == null
+                || command.taskId() == null
+                || command.tenantId() == null
+                || command.workspaceId() == null
+                || command.appId() == null
+                || command.environmentId() == null
+                || command.releaseId() == null) {
             throw new IllegalArgumentException("complete production onboarding scope is required");
         }
-        if (!TRANSITIONS.containsKey(stepCode)) throw new IllegalArgumentException("unsupported stepCode");
+        if (!TRANSITIONS.containsKey(stepCode))
+            throw new IllegalArgumentException("unsupported stepCode");
     }
 
     private String json(Object value) {
@@ -243,6 +282,5 @@ public class ProductionOnboardingActivityApplicationService {
         return reason.length() <= 255 ? reason : reason.substring(0, 255);
     }
 
-    private record Transition(String nextStep, BigDecimal percent) {
-    }
+    private record Transition(String nextStep, BigDecimal percent) {}
 }

@@ -1,15 +1,15 @@
 package com.qinyadan.risk.control.identity.infrastructure;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 
-import java.time.LocalDateTime;
-
 @Mapper
 public interface AccountRecoveryCodeMapper extends BaseMapper<AccountRecoveryCodeEntity> {
-    @Update("""
+    @Update(
+            """
             UPDATE account_recovery_code
                SET consumed_at = #{now}, row_status = 'ARCHIVED', updated_at = #{now},
                    updated_by = #{userId}, request_id = #{requestId}, trace_id = #{traceId},
@@ -20,13 +20,15 @@ public interface AccountRecoveryCodeMapper extends BaseMapper<AccountRecoveryCod
                AND expires_at > #{now}
                AND row_status = 'ACTIVE'
             """)
-    int consume(@Param("userId") String userId,
-                @Param("codeHash") String codeHash,
-                @Param("now") LocalDateTime now,
-                @Param("requestId") String requestId,
-                @Param("traceId") String traceId);
+    int consume(
+            @Param("userId") String userId,
+            @Param("codeHash") String codeHash,
+            @Param("now") LocalDateTime now,
+            @Param("requestId") String requestId,
+            @Param("traceId") String traceId);
 
-    @Update("""
+    @Update(
+            """
             UPDATE account_recovery_code
                SET row_status = 'ARCHIVED', updated_at = #{now}, updated_by = #{userId},
                    row_version = row_version + 1

@@ -3,17 +3,9 @@ package com.qinyadan.risk.control.identity.api;
 import java.util.List;
 
 public record AvailableScopesView(
-        String userId,
-        ScopeSelection currentScope,
-        List<TenantScope> tenants
-) {
+        String userId, ScopeSelection currentScope, List<TenantScope> tenants) {
     public record ScopeSelection(
-            String tenantId,
-            String workspaceId,
-            String appId,
-            String environmentId
-    ) {
-    }
+            String tenantId, String workspaceId, String appId, String environmentId) {}
 
     public record TenantScope(
             String tenantId,
@@ -21,33 +13,22 @@ public record AvailableScopesView(
             String tenantName,
             String status,
             String memberId,
-            List<WorkspaceScope> workspaces
-    ) {
-    }
+            List<WorkspaceScope> workspaces) {}
 
     public record WorkspaceScope(
             String workspaceId,
             String workspaceCode,
             String workspaceName,
             boolean defaultWorkspace,
-            List<ApplicationScope> applications
-    ) {
-    }
+            List<ApplicationScope> applications) {}
 
     public record ApplicationScope(
             String appId,
             String appCode,
             String appName,
             String status,
-            List<EnvironmentScope> environments
-    ) {
-    }
+            List<EnvironmentScope> environments) {}
 
     public record EnvironmentScope(
-            String environmentId,
-            String environment,
-            String status,
-            boolean current
-    ) {
-    }
+            String environmentId, String environment, String status, boolean current) {}
 }

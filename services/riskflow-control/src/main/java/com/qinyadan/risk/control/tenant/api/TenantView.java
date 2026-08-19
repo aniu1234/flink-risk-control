@@ -18,10 +18,21 @@ public class TenantView {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public TenantView(String tenantId, String tenantCode, String tenantName, String displayName,
-                      String tenantType, String tenantTier, String isolationLevel, String status,
-                      String region, String timezone, String contactName, String contactEmail,
-                      LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public TenantView(
+            String tenantId,
+            String tenantCode,
+            String tenantName,
+            String displayName,
+            String tenantType,
+            String tenantTier,
+            String isolationLevel,
+            String status,
+            String region,
+            String timezone,
+            String contactName,
+            String contactEmail,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt) {
         this.tenantId = tenantId;
         this.tenantCode = tenantCode;
         this.tenantName = tenantName;
@@ -38,18 +49,59 @@ public class TenantView {
         this.updatedAt = updatedAt;
     }
 
-    public String getTenantId() { return tenantId; }
-    public String getTenantCode() { return tenantCode; }
-    public String getTenantName() { return tenantName; }
-    public String getDisplayName() { return displayName; }
-    public String getTenantType() { return tenantType; }
-    public String getTenantTier() { return tenantTier; }
-    public String getIsolationLevel() { return isolationLevel; }
-    public String getStatus() { return status; }
-    public String getRegion() { return region; }
-    public String getTimezone() { return timezone; }
-    public String getContactName() { return contactName; }
-    public String getContactEmail() { return contactEmail; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public String getTenantCode() {
+        return tenantCode;
+    }
+
+    public String getTenantName() {
+        return tenantName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public String getTenantType() {
+        return tenantType;
+    }
+
+    public String getTenantTier() {
+        return tenantTier;
+    }
+
+    public String getIsolationLevel() {
+        return isolationLevel;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public String getTimezone() {
+        return timezone;
+    }
+
+    public String getContactName() {
+        return contactName;
+    }
+
+    public String getContactEmail() {
+        return contactEmail;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
 }

@@ -4,22 +4,18 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qinyadan.risk.control.entity.RiskResult;
 import com.qinyadan.risk.control.service.RiskResultService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.HashMap;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/risks")
 public class RiskResultController {
 
-    @Autowired
-    private RiskResultService riskResultService;
+    @Autowired private RiskResultService riskResultService;
 
-    /**
-     * 分页查询风险记录
-     */
+    /** 分页查询风险记录 */
     @GetMapping
     public Map<String, Object> getRiskResults(
             @RequestParam(name = "page", defaultValue = "1") int page,
@@ -54,9 +50,7 @@ public class RiskResultController {
         return response;
     }
 
-    /**
-     * 获取单条风险记录
-     */
+    /** 获取单条风险记录 */
     @GetMapping("/{id}")
     public RiskResult getRiskResult(@PathVariable Long id) {
         return riskResultService.getById(id);

@@ -18,19 +18,28 @@ public class TemporalTenantLifecycleWorkflowGateway implements TenantLifecycleWo
     public TemporalTenantLifecycleWorkflowGateway(
             WorkflowClient workflowClient,
             @Value("${riskflow.temporal.enabled:false}") boolean enabled,
-            @Value("${riskflow.temporal.tenant-lifecycle-task-queue:riskflow-tenant-lifecycle}") String taskQueue) {
+            @Value("${riskflow.temporal.tenant-lifecycle-task-queue:riskflow-tenant-lifecycle}")
+                    String taskQueue) {
         this.workflowClient = workflowClient;
         this.enabled = enabled;
         this.taskQueue = taskQueue;
     }
 
-    @Override public boolean enabled() { return enabled; }
+    @Override
+    public boolean enabled() {
+        return enabled;
+    }
 
     @Override
     public String start(TenantLifecycleCommand command) {
         String workflowId = "riskflow-tenant-lifecycle-" + command.taskId();
-        TenantLifecycleWorkflow workflow = workflowClient.newWorkflowStub(TenantLifecycleWorkflow.class,
-                WorkflowOptions.newBuilder().setWorkflowId(workflowId).setTaskQueue(taskQueue).build());
+        TenantLifecycleWorkflow workflow =
+                workflowClient.newWorkflowStub(
+                        TenantLifecycleWorkflow.class,
+                        WorkflowOptions.newBuilder()
+                                .setWorkflowId(workflowId)
+                                .setTaskQueue(taskQueue)
+                                .build());
         try {
             WorkflowClient.start(workflow::execute, command);
         } catch (WorkflowExecutionAlreadyStarted ignored) {

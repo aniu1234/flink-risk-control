@@ -17,15 +17,19 @@ public class PlatformPermissionInterceptor implements HandlerInterceptor {
     }
 
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+    public boolean preHandle(
+            HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
         if (!(handler instanceof HandlerMethod method)) return true;
-        RequirePlatformPermission required = method.getMethodAnnotation(RequirePlatformPermission.class);
-        if (required == null) required = method.getBeanType().getAnnotation(RequirePlatformPermission.class);
+        RequirePlatformPermission required =
+                method.getMethodAnnotation(RequirePlatformPermission.class);
+        if (required == null)
+            required = method.getBeanType().getAnnotation(RequirePlatformPermission.class);
         if (required == null) return true;
         TenantContext context = TenantContextHolder.get();
         if (context == null) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "trusted platform identity is required");
+            response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED, "trusted platform identity is required");
             return false;
         }
         if (!authorizer.isAllowed(context, required.value())) {

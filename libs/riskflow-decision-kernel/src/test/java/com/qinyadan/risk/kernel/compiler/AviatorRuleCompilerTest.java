@@ -1,12 +1,11 @@
 package com.qinyadan.risk.kernel.compiler;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Map;
+import org.junit.jupiter.api.Test;
 
 class AviatorRuleCompilerTest {
 
@@ -22,7 +21,6 @@ class AviatorRuleCompilerTest {
 
     @Test
     void rejectsAnInvalidExpression() {
-        assertThrows(IllegalArgumentException.class,
-                () -> compiler.compile("broken", "score >="));
+        assertThrows(IllegalArgumentException.class, () -> compiler.compile("broken", "score >="));
     }
 }

@@ -5,5 +5,4 @@ import com.qinyadan.risk.control.entity.Rule;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface RuleMapper extends BaseMapper<Rule> {
-}
+public interface RuleMapper extends BaseMapper<Rule> {}

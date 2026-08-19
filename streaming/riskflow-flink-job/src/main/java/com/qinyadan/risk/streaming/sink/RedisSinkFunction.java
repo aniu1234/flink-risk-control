@@ -1,20 +1,17 @@
 package com.qinyadan.risk.streaming.sink;
 
 import com.qinyadan.risk.contracts.decision.RiskResult;
+import java.io.IOException;
 import org.apache.flink.api.connector.sink2.Sink;
 import org.apache.flink.api.connector.sink2.SinkWriter;
 import org.apache.flink.api.connector.sink2.WriterInitContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
-
 /**
- * Redis Sink（Flink 2.x 新 Sink API）
- * 将 RiskResult 写入 Redis，key 格式：risk:{eventType}:{userId}:{eventId}
+ * Redis Sink（Flink 2.x 新 Sink API） 将 RiskResult 写入 Redis，key 格式：risk:{eventType}:{userId}:{eventId}
  *
- * 使用方式：
- *   riskResults.sinkTo(new RedisSinkFunction(host, port, db));
+ * <p>使用方式： riskResults.sinkTo(new RedisSinkFunction(host, port, db));
  */
 public class RedisSinkFunction implements Sink<RiskResult> {
 
@@ -47,7 +44,9 @@ public class RedisSinkFunction implements Sink<RiskResult> {
         private final com.qinyadan.risk.platform.redis.RedisClient redisClient;
 
         RedisSinkWriter(String redisHost, int redisPort, int redisDatabase, int timeout) {
-            this.redisClient = new com.qinyadan.risk.platform.redis.RedisClient(redisHost, redisPort, redisDatabase, timeout);
+            this.redisClient =
+                    new com.qinyadan.risk.platform.redis.RedisClient(
+                            redisHost, redisPort, redisDatabase, timeout);
             logger.info("RedisSinkWriter opened: {}:{}", redisHost, redisPort);
         }
 
@@ -61,8 +60,11 @@ public class RedisSinkFunction implements Sink<RiskResult> {
                     logger.debug("Risk result written to Redis: {}", key);
                 }
             } catch (Exception e) {
-                logger.error("Error writing risk result to Redis: user={}, event={}",
-                        value.getUserId(), value.getEventType(), e);
+                logger.error(
+                        "Error writing risk result to Redis: user={}, event={}",
+                        value.getUserId(),
+                        value.getEventType(),
+                        e);
             }
         }
 

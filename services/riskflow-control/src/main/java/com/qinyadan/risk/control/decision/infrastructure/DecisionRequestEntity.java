@@ -3,15 +3,19 @@ package com.qinyadan.risk.control.decision.infrastructure;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("decision_request")
 public class DecisionRequestEntity {
     @TableId(value = "decision_request_id", type = IdType.INPUT)
     private String decisionRequestId;
+
     private String tenantId;
     private String appId;
     private String environmentId;

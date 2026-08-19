@@ -6,18 +6,18 @@
 
 ## 决策索引
 
-| 编号 | 决策 | 状态 |
-|---|---|---|
-| 001 | [控制面采用模块化单体](ADR-001-modular-monolith-control-plane.md) | 已接受 |
-| 002 | [租户上下文只能由可信边界生成](ADR-002-trusted-tenant-context.md) | 已接受 |
-| 003 | [运行时配置采用不可变快照](ADR-003-versioned-runtime-snapshot.md) | 已接受 |
-| 004 | [共享 Schema 与资源路由](ADR-004-shared-schema-resource-routing.md) | 已接受 |
-| 005 | [在线与流式决策独立运行](ADR-005-separate-online-and-streaming-decision.md) | 已接受 |
-| 006 | [计量采用不可变用量账本](ADR-006-immutable-usage-ledger.md) | 已接受 |
-| 007 | [SaaS 平台边界与租户生命周期](ADR-007-saas-platform-architecture-and-tenant-lifecycle.md) | 已接受 |
-| 008 | [计费外部适配与故障事件管理边界分离](ADR-008-billing-adapter-and-incident-management.md) | 已接受 |
-| 009 | [OpenAPI 对外与 Dubbo 内部服务契约分层](ADR-009-openapi-vs-dubbo-contract.md) | 被 ADR-010 部分替代 |
-| 010 | [采用分层前沿技术栈](ADR-010-frontier-technology-stack.md) | 已接受，PoC 门禁 |
+| 编号 | 决策                                                                                      | 状态                |
+| ---- | ----------------------------------------------------------------------------------------- | ------------------- |
+| 001  | [控制面采用模块化单体](ADR-001-modular-monolith-control-plane.md)                         | 已接受              |
+| 002  | [租户上下文只能由可信边界生成](ADR-002-trusted-tenant-context.md)                         | 已接受              |
+| 003  | [运行时配置采用不可变快照](ADR-003-versioned-runtime-snapshot.md)                         | 已接受              |
+| 004  | [共享 Schema 与资源路由](ADR-004-shared-schema-resource-routing.md)                       | 已接受              |
+| 005  | [在线与流式决策独立运行](ADR-005-separate-online-and-streaming-decision.md)               | 已接受              |
+| 006  | [计量采用不可变用量账本](ADR-006-immutable-usage-ledger.md)                               | 已接受              |
+| 007  | [SaaS 平台边界与租户生命周期](ADR-007-saas-platform-architecture-and-tenant-lifecycle.md) | 已接受              |
+| 008  | [计费外部适配与故障事件管理边界分离](ADR-008-billing-adapter-and-incident-management.md)  | 已接受              |
+| 009  | [OpenAPI 对外与 Dubbo 内部服务契约分层](ADR-009-openapi-vs-dubbo-contract.md)             | 被 ADR-010 部分替代 |
+| 010  | [采用分层前沿技术栈](ADR-010-frontier-technology-stack.md)                                | 已接受，PoC 门禁    |
 
 ## 命名规则
 

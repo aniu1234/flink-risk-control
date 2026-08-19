@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+src/api/generated
+package-lock.json
+../**/target
+../.git
+../sdks/node/dist

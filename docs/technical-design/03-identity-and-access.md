@@ -7,7 +7,7 @@
 
 ## 1. 身份模型
 
-~~~mermaid
+```mermaid
 erDiagram
     USER_ACCOUNT ||--o{ IDENTITY_LINK : has
     USER_ACCOUNT ||--o{ IDENTITY_SESSION : owns
@@ -18,7 +18,7 @@ erDiagram
     ROLE ||--o{ ROLE_PERMISSION : includes
     PERMISSION ||--o{ ROLE_PERMISSION : mapped
     USER_ACCOUNT ||--o{ PLATFORM_ROLE_BINDING : platform_access
-~~~
+```
 
 - UserAccount 是全局身份。
 - TenantMembership 表示用户属于某租户及其成员状态。
@@ -45,7 +45,7 @@ V1.0 采用标准 OIDC/OAuth2 集成，不把密码学和企业 SSO 协议散落
 
 建议声明：
 
-~~~json
+```json
 {
   "sub": "usr_01",
   "session_id": "ses_01",
@@ -59,7 +59,7 @@ V1.0 采用标准 OIDC/OAuth2 集成，不把密码学和企业 SSO 协议散落
   "iat": 1710000000,
   "exp": 1710000900
 }
-~~~
+```
 
 角色和数据范围不全部塞入长期 Token。网关按 membershipId + authorizationVersion 从短 TTL 缓存获取，角色变化后提升 authorizationVersion 并撤销旧会话。
 
@@ -73,22 +73,22 @@ V1.0 采用标准 OIDC/OAuth2 集成，不把密码学和企业 SSO 协议散落
 
 ## 4. 会话生命周期
 
-| 事件 | Access Token | Refresh Token | 个人/API Token |
-|---|---|---|---|
-| 普通登出 | 撤销当前会话 | 撤销 | 不影响 |
-| 修改密码 | 撤销其他会话 | 全部撤销 | 按策略提醒/撤销 |
-| 启用 MFA | 重新认证 | 轮换 | 不影响服务凭证 |
-| 成员禁用 | 当前租户上下文失效 | 对应租户失效 | 该成员创建的个人令牌失效 |
-| 角色变更 | authorizationVersion 递增 | 可保留 | 权限缓存立即失效 |
-| 租户暂停 | 只读/拒绝按状态策略 | 不删除 | 服务凭证拒绝新写入 |
-| 账号封禁 | 全部失效 | 全部失效 | 个人令牌失效 |
-| 所有权移交 | 强制 MFA 与审计 | 轮换高危会话 | 不自动移交个人令牌 |
+| 事件       | Access Token              | Refresh Token | 个人/API Token           |
+| ---------- | ------------------------- | ------------- | ------------------------ |
+| 普通登出   | 撤销当前会话              | 撤销          | 不影响                   |
+| 修改密码   | 撤销其他会话              | 全部撤销      | 按策略提醒/撤销          |
+| 启用 MFA   | 重新认证                  | 轮换          | 不影响服务凭证           |
+| 成员禁用   | 当前租户上下文失效        | 对应租户失效  | 该成员创建的个人令牌失效 |
+| 角色变更   | authorizationVersion 递增 | 可保留        | 权限缓存立即失效         |
+| 租户暂停   | 只读/拒绝按状态策略       | 不删除        | 服务凭证拒绝新写入       |
+| 账号封禁   | 全部失效                  | 全部失效      | 个人令牌失效             |
+| 所有权移交 | 强制 MFA 与审计           | 轮换高危会话  | 不自动移交个人令牌       |
 
 ## 5. 权限模型
 
 权限编码：
 
-~~~text
+```text
 {namespace}:{resource}:{action}
 
 tenant:rule:read
@@ -100,7 +100,7 @@ tenant:billing:read
 platform:tenant:suspend
 platform:plan:publish
 platform:support:enter
-~~~
+```
 
 ### 5.1 权限判定顺序
 
@@ -115,16 +115,16 @@ platform:support:enter
 
 ### 5.2 预置租户角色
 
-| 角色 | 典型权限 | 限制 |
-|---|---|---|
-| OWNER | 企业、成员、订阅、安全、所有应用 | 最后一个 Owner 不可删除 |
-| ADMIN | 成员、应用、凭证、工作台配置 | 默认不能移交所有权 |
-| RISK_OPERATOR | 规则草稿、测试、风险查看 | 不能审批自己的 PROD 发布 |
-| RISK_APPROVER | 发布审批、回滚、全量效果 | 不自动拥有成员管理 |
-| ANALYST | 风险、看板、标签、受控导出 | 敏感字段按范围脱敏 |
-| REVIEWER | 审核队列与处置结论 | 只见分配案件 |
-| DEVELOPER | 文档、凭证、调用日志、Webhook | 不见账单和业务敏感明细 |
-| VIEWER | 授权范围只读 | 无导出和 Secret |
+| 角色          | 典型权限                         | 限制                     |
+| ------------- | -------------------------------- | ------------------------ |
+| OWNER         | 企业、成员、订阅、安全、所有应用 | 最后一个 Owner 不可删除  |
+| ADMIN         | 成员、应用、凭证、工作台配置     | 默认不能移交所有权       |
+| RISK_OPERATOR | 规则草稿、测试、风险查看         | 不能审批自己的 PROD 发布 |
+| RISK_APPROVER | 发布审批、回滚、全量效果         | 不自动拥有成员管理       |
+| ANALYST       | 风险、看板、标签、受控导出       | 敏感字段按范围脱敏       |
+| REVIEWER      | 审核队列与处置结论               | 只见分配案件             |
+| DEVELOPER     | 文档、凭证、调用日志、Webhook    | 不见账单和业务敏感明细   |
+| VIEWER        | 授权范围只读                     | 无导出和 Secret          |
 
 ## 6. 高危操作
 
@@ -165,8 +165,7 @@ platform:support:enter
 
 - 用户切换租户后旧租户接口缓存和实时订阅全部失效。
 - 角色收回在一分钟内对所有实例生效。
-- 租户角色不能获得 platform:* 权限。
+- 租户角色不能获得 platform:\* 权限。
 - 服务凭证不能访问未绑定的应用或环境。
 - 高危操作缺少 MFA/审批时被拒绝并可追踪。
 - 支持会话过期、撤销或超范围访问均被拒绝。
-

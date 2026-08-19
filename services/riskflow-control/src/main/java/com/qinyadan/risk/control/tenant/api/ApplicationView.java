@@ -16,6 +16,4 @@ public record ApplicationView(
         Boolean demo,
         String status,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
-) {
-}
+        LocalDateTime updatedAt) {}

@@ -5,14 +5,14 @@
 
 ## 1. API 分层
 
-| 层级 | 前缀/协议 | 使用方 | 认证 |
-|---|---|---|---|
-| 管理开放 API | `/openapi/v1` | 客户与第三方 | OAuth2 Client Credentials |
-| 在线决策 API | `/decision/v1` | 客户业务服务 | HMAC 或 OAuth2 |
-| 事件接入 API | `/ingestion/v1` | 服务端/采集端 | HMAC |
-| 控制台 API | `/console/api/v1` | 官方前端 | OIDC 会话 |
-| 内部服务 API | Protobuf/gRPC | 真正拆分的高吞吐服务 | mTLS + 工作负载身份 |
-| 事件契约 | Kafka | 控制面/数据面 | ACL + mTLS/SASL |
+| 层级         | 前缀/协议         | 使用方               | 认证                      |
+| ------------ | ----------------- | -------------------- | ------------------------- |
+| 管理开放 API | `/openapi/v1`     | 客户与第三方         | OAuth2 Client Credentials |
+| 在线决策 API | `/decision/v1`    | 客户业务服务         | HMAC 或 OAuth2            |
+| 事件接入 API | `/ingestion/v1`   | 服务端/采集端        | HMAC                      |
+| 控制台 API   | `/console/api/v1` | 官方前端             | OIDC 会话                 |
+| 内部服务 API | Protobuf/gRPC     | 真正拆分的高吞吐服务 | mTLS + 工作负载身份       |
+| 事件契约     | Kafka             | 控制面/数据面        | ACL + mTLS/SASL           |
 
 外部请求必须经网关；内部 API 不暴露公网。`tenantId` 由凭证映射得到，不接受普通请求头覆盖。
 
@@ -38,27 +38,27 @@
 
 成功响应：
 
-~~~json
+```json
 {
   "requestId": "req_01...",
   "data": {},
-  "meta": {"nextCursor": null}
+  "meta": { "nextCursor": null }
 }
-~~~
+```
 
 失败响应：
 
-~~~json
+```json
 {
   "requestId": "req_01...",
   "error": {
     "code": "RULE_VALIDATION_FAILED",
     "message": "规则校验失败",
-    "details": [{"path": "condition", "reason": "unknown_feature"}],
+    "details": [{ "path": "condition", "reason": "unknown_feature" }],
     "retryable": false
   }
 }
-~~~
+```
 
 - 400 参数或表达式错误；401 凭证无效；403 权限/套餐越权。
 - 跨租户资源访问与不存在统一返回 404。
@@ -72,29 +72,29 @@
 
 `POST /decision/v1/evaluate`
 
-~~~json
+```json
 {
   "requestId": "pay_20260816_00001",
   "event": {
     "eventId": "evt_01...",
     "eventType": "payment.submit",
     "occurredAt": "2026-08-16T10:01:02.123+08:00",
-    "subject": {"type": "ACCOUNT", "id": "user_10001"},
+    "subject": { "type": "ACCOUNT", "id": "user_10001" },
     "attributes": {
-      "amount": 1999.00,
+      "amount": 1999.0,
       "currency": "CNY",
       "deviceId": "dev_xxx",
       "ip": "203.0.113.1"
     }
   },
-  "context": {"channel": "APP", "scenario": "PAYMENT"},
-  "options": {"explain": true, "timeoutMs": 180}
+  "context": { "channel": "APP", "scenario": "PAYMENT" },
+  "options": { "explain": true, "timeoutMs": 180 }
 }
-~~~
+```
 
 约束：正文最大 32 KB；`requestId` 在作用域内至少 24 小时唯一；事件类型必须注册；客户端超时不高于环境上限。
 
-~~~json
+```json
 {
   "requestId": "pay_20260816_00001",
   "data": {
@@ -108,7 +108,7 @@
     "latencyMs": 27
   }
 }
-~~~
+```
 
 相同作用域、`requestId` 和载荷哈希返回首次结果；相同键但载荷不同返回 `IDEMPOTENCY_CONFLICT`。默认不返回内部表达式或敏感特征，`explain` 仅返回公开原因码。
 
@@ -129,7 +129,7 @@ POST /openapi/v1/decisions/{decisionId}/disposition
 
 请求体：
 
-~~~json
+```json
 {
   "decisionId": "dec_01...",
   "requestId": "pay_20260816_00001",
@@ -140,7 +140,7 @@ POST /openapi/v1/decisions/{decisionId}/disposition
   "externalReference": "order_ref_2026",
   "resultPayloadHash": "sha256:..."
 }
-~~~
+```
 
 约束：
 
@@ -288,45 +288,45 @@ Webhook 支持：
 - 字段新增允许追加，字段语义不允许反向兼容。
 - 错误码分组：`_RETRYABLE`、`_INVALID`、`_POLICY`、`_TENANT`。
 - SDK 文档与变更日志自动与 OpenAPI 绑定发布。
-- CI 阶段执行：  
-  - OpenAPI 向后兼容检查。  
-  - 关键字段回归测试（含 409/429/503 语义）。  
-  - 示例项目编译与回归。  
+- CI 阶段执行：
+  - OpenAPI 向后兼容检查。
+  - 关键字段回归测试（含 409/429/503 语义）。
+  - 示例项目编译与回归。
 - 公开弃用至少 6 个月，并在响应头 + 控制台公告 + 开发者邮件中提示。
 
 ## 9. HMAC 规范
 
 规范化字符串：
 
-~~~text
+```text
 HTTP_METHOD
 CANONICAL_PATH
 SHA256(BODY)
 TIMESTAMP
 NONCE
 KEY_ID
-~~~
+```
 
 使用 HMAC-SHA256，时间偏差默认不超过 5 分钟，nonce 10 分钟内不可重复，支持新旧密钥重叠轮换 7 天。签名失败不暴露具体不匹配字段。
 
 ## 10. Kafka 契约
 
-| Topic | Key | 内容 | 默认保留 |
-|---|---|---|---|
-| risk.event.v1 | tenant/app/env/subject | 标准业务事件 | 7 天 |
-| risk.config.command.v1 | tenant/app/env | 配置命令 | 30 天 |
-| risk.config.ack.v1 | runtime instance | 加载回执 | 30 天 |
-| risk.decision.fact.v1 | scope/decision | 判定事实 | 30 天 |
-| risk.alert.v1 | scope/alert | 告警 | 30 天 |
-| risk.usage.v1 | tenant/metric | 用量流水 | 90 天 |
-| risk.billing.event.v1 | tenant/billing | 计费适配器事件（draft/reviewed/issued/paid） | 180 天 |
-| risk.billing.reconciliation.v1 | tenant/reconciliation | 对账/冲减建议 | 365 天 |
-| risk.incident.v1 | tenant/incident | incident 生命周期变更 | 365 天 |
-| risk.dlq.v1 | original topic/partition | 失败消息 | 30 天 |
+| Topic                          | Key                      | 内容                                         | 默认保留 |
+| ------------------------------ | ------------------------ | -------------------------------------------- | -------- |
+| risk.event.v1                  | tenant/app/env/subject   | 标准业务事件                                 | 7 天     |
+| risk.config.command.v1         | tenant/app/env           | 配置命令                                     | 30 天    |
+| risk.config.ack.v1             | runtime instance         | 加载回执                                     | 30 天    |
+| risk.decision.fact.v1          | scope/decision           | 判定事实                                     | 30 天    |
+| risk.alert.v1                  | scope/alert              | 告警                                         | 30 天    |
+| risk.usage.v1                  | tenant/metric            | 用量流水                                     | 90 天    |
+| risk.billing.event.v1          | tenant/billing           | 计费适配器事件（draft/reviewed/issued/paid） | 180 天   |
+| risk.billing.reconciliation.v1 | tenant/reconciliation    | 对账/冲减建议                                | 365 天   |
+| risk.incident.v1               | tenant/incident          | incident 生命周期变更                        | 365 天   |
+| risk.dlq.v1                    | original topic/partition | 失败消息                                     | 30 天    |
 
 统一消息头：
 
-~~~json
+```json
 {
   "eventId": "evt_01...",
   "eventType": "risk.decision.fact.v1",
@@ -340,7 +340,7 @@ KEY_ID
   "traceId": "4bf92f...",
   "producer": "decision-service"
 }
-~~~
+```
 
 Schema Registry 执行向后兼容检查；不兼容变化必须升级主版本/topic。消费者先按 schemaVersion 解码，再做业务校验。
 
@@ -360,13 +360,13 @@ Schema Registry 执行向后兼容检查；不兼容变化必须升级主版本/
 
 ### 12.1 Topic 与分区策略
 
-| Topic | 分区 | 副本 | Key 建议 | 保留期 | 说明 |
-|---|---:|---:|---|---:|---|
-| risk.billing.event.v1 | 12（按租户 hash） | 3 | tenantId + billingEventId | 180 天 | 计费事件与回执，支持幂等重放 |
-| risk.billing.reconciliation.v1 | 6（按 tenantId） | 3 | tenantId + issueType | 365 天 | 对账任务输出，偏低吞吐但高保真 |
-| risk.incident.v1 | 12（按 tenantId） | 3 | tenantId + incidentId | 365 天 | incident 生命周期与 timeline |
-| risk.billing.event.dlq.v1 | 6 | 3 | 原 topic + partition | 30 天 | 计费事件投递失败兜底 |
-| risk.incident.dlq.v1 | 4 | 3 | 原 topic + partition | 30 天 | incident 事件处理失败兜底 |
+| Topic                          |              分区 | 副本 | Key 建议                  | 保留期 | 说明                           |
+| ------------------------------ | ----------------: | ---: | ------------------------- | -----: | ------------------------------ |
+| risk.billing.event.v1          | 12（按租户 hash） |    3 | tenantId + billingEventId | 180 天 | 计费事件与回执，支持幂等重放   |
+| risk.billing.reconciliation.v1 |  6（按 tenantId） |    3 | tenantId + issueType      | 365 天 | 对账任务输出，偏低吞吐但高保真 |
+| risk.incident.v1               | 12（按 tenantId） |    3 | tenantId + incidentId     | 365 天 | incident 生命周期与 timeline   |
+| risk.billing.event.dlq.v1      |                 6 |    3 | 原 topic + partition      |  30 天 | 计费事件投递失败兜底           |
+| risk.incident.dlq.v1           |                 4 |    3 | 原 topic + partition      |  30 天 | incident 事件处理失败兜底      |
 
 ### 12.2 Producer 配置（建议）
 
@@ -382,7 +382,7 @@ compression.type=lz4
 transactional.id=risk-billing-producer
 ```
 
-- 同时开启幂等与事务可以降低重复投递下游副作用；  
+- 同时开启幂等与事务可以降低重复投递下游副作用；
 - `billingEventId` / `incidentId` 在业务层仍需 `dedupe` 表二次防护。
 
 ### 12.3 Consumer 组参数（建议）

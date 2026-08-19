@@ -28,13 +28,13 @@ flowchart LR
 
 ## 2. 作业类型
 
-| 作业 | 输入 | 输出 | 状态特点 |
-|---|---|---|---|
-| EventNormalizeJob | 客户事件 topic | 标准事件、DLQ | 轻状态 |
-| FeatureAggregateJob | 标准事件 | 在线/离线聚合特征 | 大状态、窗口 |
-| StreamingDecisionJob | 标准事件 + 配置 | 判定事实、告警 | Broadcast + CEP |
-| DecisionSinkJob | 判定事实 | MySQL/分析库/Redis | 幂等 IO |
-| ReplayJob | 归档事件 + 指定快照 | 重放结果 | 隔离资源，不进入正式处置 |
+| 作业                 | 输入                | 输出               | 状态特点                 |
+| -------------------- | ------------------- | ------------------ | ------------------------ |
+| EventNormalizeJob    | 客户事件 topic      | 标准事件、DLQ      | 轻状态                   |
+| FeatureAggregateJob  | 标准事件            | 在线/离线聚合特征  | 大状态、窗口             |
+| StreamingDecisionJob | 标准事件 + 配置     | 判定事实、告警     | Broadcast + CEP          |
+| DecisionSinkJob      | 判定事实            | MySQL/分析库/Redis | 幂等 IO                  |
+| ReplayJob            | 归档事件 + 指定快照 | 重放结果           | 隔离资源，不进入正式处置 |
 
 V1 可以将标准化、特征和判定合并为一个 Job 降低运维复杂度，但代码边界和消息模型仍保持可拆分。
 
@@ -44,7 +44,7 @@ V1 可以将标准化、特征和判定合并为一个 Job 降低运维复杂度
 
 业务状态键：
 
-~~~text
+```text
 TenantSubjectKey(
   tenantId,
   appId,
@@ -52,7 +52,7 @@ TenantSubjectKey(
   subjectType,
   subjectIdHash
 )
-~~~
+```
 
 Kafka key 使用相同顺序的稳定编码，保证同一运行时作用域与主体进入同一分区。禁止只按 `userId` 分区，否则不同租户同名用户会共享状态。
 
@@ -75,12 +75,12 @@ Kafka key 使用相同顺序的稳定编码，保证同一运行时作用域与�
 
 ### 4.2 迟到分级
 
-| 迟到程度 | 处理 |
-|---|---|
-| watermark 前到达 | 正常计算 |
-| watermark 后、allowed lateness 内 | 更新窗口并产出修正事实 |
-| 超过 allowed lateness | 进入 late-event side output |
-| 无法解析时间 | 进入 DLQ |
+| 迟到程度                          | 处理                        |
+| --------------------------------- | --------------------------- |
+| watermark 前到达                  | 正常计算                    |
+| watermark 后、allowed lateness 内 | 更新窗口并产出修正事实      |
+| 超过 allowed lateness             | 进入 late-event side output |
+| 无法解析时间                      | 进入 DLQ                    |
 
 修正事实携带 `supersedesDecisionId` 或 `correctionVersion`，不能覆盖原判定历史。在线处置默认不因迟到修正自动撤销，除非场景明确配置补偿流程。
 
@@ -96,10 +96,10 @@ Kafka key 使用相同顺序的稳定编码，保证同一运行时作用域与�
 
 广播状态键不能使用单个 null 对应全局规则列表。目标模型：
 
-~~~text
+```text
 MapStateDescriptor<RuntimeScope, RuntimeSnapshot>
 RuntimeScope = tenantId + appId + environment
-~~~
+```
 
 命令类型：
 
@@ -152,12 +152,12 @@ RuntimeScope = tenantId + appId + environment
 
 端到端语义按 Sink 声明：
 
-| Sink | 语义 | 实现 |
-|---|---|---|
-| Kafka | exactly-once | Flink KafkaSink 事务 |
-| MySQL | effectively-once | 唯一键 + 幂等 upsert |
-| Redis | effectively-once | Lua 比较 decision/version |
-| Webhook | at-least-once | 独立投递服务 + eventId |
+| Sink    | 语义             | 实现                      |
+| ------- | ---------------- | ------------------------- |
+| Kafka   | exactly-once     | Flink KafkaSink 事务      |
+| MySQL   | effectively-once | 唯一键 + 幂等 upsert      |
+| Redis   | effectively-once | Lua 比较 decision/version |
+| Webhook | at-least-once    | 独立投递服务 + eventId    |
 
 不得把 MySQL/Redis 异步写简单描述为端到端 exactly-once。
 

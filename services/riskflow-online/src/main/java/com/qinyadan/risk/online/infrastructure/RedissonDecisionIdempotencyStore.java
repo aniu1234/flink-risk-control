@@ -6,10 +6,9 @@ import com.qinyadan.risk.contracts.decision.DecisionRequest;
 import com.qinyadan.risk.contracts.decision.DecisionResponse;
 import com.qinyadan.risk.online.application.DecisionIdempotencyStore;
 import com.qinyadan.risk.platform.redis.RedisClient;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import java.util.function.Supplier;
 
 /** Redisson-backed adapter. The application layer never accesses Redis directly. */
 @Component
@@ -34,17 +33,22 @@ public class RedissonDecisionIdempotencyStore implements DecisionIdempotencyStor
     }
 
     @Override
-    public DecisionResponse executeOnce(DecisionRequest request, Supplier<DecisionResponse> decision) {
+    public DecisionResponse executeOnce(
+            DecisionRequest request, Supplier<DecisionResponse> decision) {
         String resultKey = DecisionRedisKeys.result(request);
         DecisionResponse cached = read(resultKey);
         if (cached != null) return cached;
-        return redisClient.withLock(DecisionRedisKeys.lock(request), lockWaitMillis, lockLeaseMillis, () -> {
-            DecisionResponse lockedCached = read(resultKey);
-            if (lockedCached != null) return lockedCached;
-            DecisionResponse response = decision.get();
-            redisClient.setWithTTL(resultKey, write(response), resultTtlSeconds);
-            return response;
-        });
+        return redisClient.withLock(
+                DecisionRedisKeys.lock(request),
+                lockWaitMillis,
+                lockLeaseMillis,
+                () -> {
+                    DecisionResponse lockedCached = read(resultKey);
+                    if (lockedCached != null) return lockedCached;
+                    DecisionResponse response = decision.get();
+                    redisClient.setWithTTL(resultKey, write(response), resultTtlSeconds);
+                    return response;
+                });
     }
 
     private DecisionResponse read(String key) {

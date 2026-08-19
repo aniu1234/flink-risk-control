@@ -1,14 +1,14 @@
 package com.qinyadan.risk.control.platform.infrastructure;
 
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
-import java.util.List;
-
 @Mapper
 public interface PlatformTenantMapper {
-    String TENANT_COLUMNS = """
+    String TENANT_COLUMNS =
+            """
             t.tenant_id AS tenantId, t.tenant_code AS tenantCode, t.tenant_name AS tenantName,
             t.display_name AS displayName, t.tenant_type AS tenantType, t.tenant_tier AS tenantTier,
             t.isolation_level AS isolationLevel, t.status, t.industry, t.region, t.timezone,
@@ -21,9 +21,12 @@ public interface PlatformTenantMapper {
             t.created_at AS createdAt, t.updated_at AS updatedAt
             """;
 
-    @Select("""
+    @Select(
+            """
             <script>
-            SELECT """ + TENANT_COLUMNS + """
+            SELECT """
+                    + TENANT_COLUMNS
+                    + """
             FROM tenant t
             WHERE t.row_status = 'ACTIVE'
             <if test="keyword != null">
@@ -36,12 +39,14 @@ public interface PlatformTenantMapper {
             LIMIT #{limit} OFFSET #{offset}
             </script>
             """)
-    List<PlatformTenantRecord> selectPage(@Param("keyword") String keyword,
-                                          @Param("status") String status,
-                                          @Param("offset") int offset,
-                                          @Param("limit") int limit);
+    List<PlatformTenantRecord> selectPage(
+            @Param("keyword") String keyword,
+            @Param("status") String status,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
 
-    @Select("""
+    @Select(
+            """
             <script>
             SELECT COUNT(*) FROM tenant t
             WHERE t.row_status = 'ACTIVE'
@@ -55,15 +60,19 @@ public interface PlatformTenantMapper {
             """)
     long count(@Param("keyword") String keyword, @Param("status") String status);
 
-    @Select("""
-            SELECT """ + TENANT_COLUMNS + """
+    @Select(
+            """
+            SELECT """
+                    + TENANT_COLUMNS
+                    + """
             FROM tenant t
             WHERE t.tenant_id = #{tenantId} AND t.row_status = 'ACTIVE'
             LIMIT 1
             """)
     PlatformTenantRecord selectDetail(@Param("tenantId") String tenantId);
 
-    @Select("""
+    @Select(
+            """
             SELECT status, COUNT(*) AS total
             FROM tenant
             WHERE row_status = 'ACTIVE'

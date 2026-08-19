@@ -7,7 +7,9 @@ import java.time.LocalDateTime;
 
 @TableName("config_release")
 public class ConfigReleaseEntity {
-    @TableId(value = "release_id", type = IdType.INPUT) private String releaseId;
+    @TableId(value = "release_id", type = IdType.INPUT)
+    private String releaseId;
+
     private String tenantId;
     private String workspaceId;
     private String appId;
@@ -36,60 +38,227 @@ public class ConfigReleaseEntity {
     private String requestId;
     private String traceId;
 
-    public String getReleaseId() { return releaseId; }
-    public void setReleaseId(String v) { releaseId = v; }
-    public String getTenantId() { return tenantId; }
-    public void setTenantId(String v) { tenantId = v; }
-    public String getWorkspaceId() { return workspaceId; }
-    public void setWorkspaceId(String v) { workspaceId = v; }
-    public String getAppId() { return appId; }
-    public void setAppId(String v) { appId = v; }
-    public String getEnvironmentId() { return environmentId; }
-    public void setEnvironmentId(String v) { environmentId = v; }
-    public String getRuleSetId() { return ruleSetId; }
-    public void setRuleSetId(String v) { ruleSetId = v; }
-    public String getReleaseNo() { return releaseNo; }
-    public void setReleaseNo(String v) { releaseNo = v; }
-    public String getReleaseType() { return releaseType; }
-    public void setReleaseType(String v) { releaseType = v; }
-    public String getReleaseStatus() { return releaseStatus; }
-    public void setReleaseStatus(String v) { releaseStatus = v; }
-    public String getSourceRuntimeSnapshotId() { return sourceRuntimeSnapshotId; }
-    public void setSourceRuntimeSnapshotId(String v) { sourceRuntimeSnapshotId = v; }
-    public String getTargetRuntimeSnapshotId() { return targetRuntimeSnapshotId; }
-    public void setTargetRuntimeSnapshotId(String v) { targetRuntimeSnapshotId = v; }
-    public String getRolloutPlanJson() { return rolloutPlanJson; }
-    public void setRolloutPlanJson(String v) { rolloutPlanJson = v; }
-    public String getApproveChannel() { return approveChannel; }
-    public void setApproveChannel(String v) { approveChannel = v; }
-    public String getApprovalFlowSnapshot() { return approvalFlowSnapshot; }
-    public void setApprovalFlowSnapshot(String v) { approvalFlowSnapshot = v; }
-    public LocalDateTime getPublishWindowStart() { return publishWindowStart; }
-    public void setPublishWindowStart(LocalDateTime v) { publishWindowStart = v; }
-    public LocalDateTime getPublishWindowEnd() { return publishWindowEnd; }
-    public void setPublishWindowEnd(LocalDateTime v) { publishWindowEnd = v; }
-    public String getExpectedImpactTenantAppEnvs() { return expectedImpactTenantAppEnvs; }
-    public void setExpectedImpactTenantAppEnvs(String v) { expectedImpactTenantAppEnvs = v; }
-    public String getExecuteLockOwner() { return executeLockOwner; }
-    public void setExecuteLockOwner(String v) { executeLockOwner = v; }
-    public String getRollbackTriggerCondition() { return rollbackTriggerCondition; }
-    public void setRollbackTriggerCondition(String v) { rollbackTriggerCondition = v; }
-    public String getReleaseNote() { return releaseNote; }
-    public void setReleaseNote(String v) { releaseNote = v; }
-    public String getRowStatus() { return rowStatus; }
-    public void setRowStatus(String v) { rowStatus = v; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime v) { createdAt = v; }
-    public String getCreatedBy() { return createdBy; }
-    public void setCreatedBy(String v) { createdBy = v; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime v) { updatedAt = v; }
-    public String getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(String v) { updatedBy = v; }
-    public Long getRowVersion() { return rowVersion; }
-    public void setRowVersion(Long v) { rowVersion = v; }
-    public String getRequestId() { return requestId; }
-    public void setRequestId(String v) { requestId = v; }
-    public String getTraceId() { return traceId; }
-    public void setTraceId(String v) { traceId = v; }
+    public String getReleaseId() {
+        return releaseId;
+    }
+
+    public void setReleaseId(String v) {
+        releaseId = v;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String v) {
+        tenantId = v;
+    }
+
+    public String getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(String v) {
+        workspaceId = v;
+    }
+
+    public String getAppId() {
+        return appId;
+    }
+
+    public void setAppId(String v) {
+        appId = v;
+    }
+
+    public String getEnvironmentId() {
+        return environmentId;
+    }
+
+    public void setEnvironmentId(String v) {
+        environmentId = v;
+    }
+
+    public String getRuleSetId() {
+        return ruleSetId;
+    }
+
+    public void setRuleSetId(String v) {
+        ruleSetId = v;
+    }
+
+    public String getReleaseNo() {
+        return releaseNo;
+    }
+
+    public void setReleaseNo(String v) {
+        releaseNo = v;
+    }
+
+    public String getReleaseType() {
+        return releaseType;
+    }
+
+    public void setReleaseType(String v) {
+        releaseType = v;
+    }
+
+    public String getReleaseStatus() {
+        return releaseStatus;
+    }
+
+    public void setReleaseStatus(String v) {
+        releaseStatus = v;
+    }
+
+    public String getSourceRuntimeSnapshotId() {
+        return sourceRuntimeSnapshotId;
+    }
+
+    public void setSourceRuntimeSnapshotId(String v) {
+        sourceRuntimeSnapshotId = v;
+    }
+
+    public String getTargetRuntimeSnapshotId() {
+        return targetRuntimeSnapshotId;
+    }
+
+    public void setTargetRuntimeSnapshotId(String v) {
+        targetRuntimeSnapshotId = v;
+    }
+
+    public String getRolloutPlanJson() {
+        return rolloutPlanJson;
+    }
+
+    public void setRolloutPlanJson(String v) {
+        rolloutPlanJson = v;
+    }
+
+    public String getApproveChannel() {
+        return approveChannel;
+    }
+
+    public void setApproveChannel(String v) {
+        approveChannel = v;
+    }
+
+    public String getApprovalFlowSnapshot() {
+        return approvalFlowSnapshot;
+    }
+
+    public void setApprovalFlowSnapshot(String v) {
+        approvalFlowSnapshot = v;
+    }
+
+    public LocalDateTime getPublishWindowStart() {
+        return publishWindowStart;
+    }
+
+    public void setPublishWindowStart(LocalDateTime v) {
+        publishWindowStart = v;
+    }
+
+    public LocalDateTime getPublishWindowEnd() {
+        return publishWindowEnd;
+    }
+
+    public void setPublishWindowEnd(LocalDateTime v) {
+        publishWindowEnd = v;
+    }
+
+    public String getExpectedImpactTenantAppEnvs() {
+        return expectedImpactTenantAppEnvs;
+    }
+
+    public void setExpectedImpactTenantAppEnvs(String v) {
+        expectedImpactTenantAppEnvs = v;
+    }
+
+    public String getExecuteLockOwner() {
+        return executeLockOwner;
+    }
+
+    public void setExecuteLockOwner(String v) {
+        executeLockOwner = v;
+    }
+
+    public String getRollbackTriggerCondition() {
+        return rollbackTriggerCondition;
+    }
+
+    public void setRollbackTriggerCondition(String v) {
+        rollbackTriggerCondition = v;
+    }
+
+    public String getReleaseNote() {
+        return releaseNote;
+    }
+
+    public void setReleaseNote(String v) {
+        releaseNote = v;
+    }
+
+    public String getRowStatus() {
+        return rowStatus;
+    }
+
+    public void setRowStatus(String v) {
+        rowStatus = v;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime v) {
+        createdAt = v;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(String v) {
+        createdBy = v;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime v) {
+        updatedAt = v;
+    }
+
+    public String getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(String v) {
+        updatedBy = v;
+    }
+
+    public Long getRowVersion() {
+        return rowVersion;
+    }
+
+    public void setRowVersion(Long v) {
+        rowVersion = v;
+    }
+
+    public String getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(String v) {
+        requestId = v;
+    }
+
+    public String getTraceId() {
+        return traceId;
+    }
+
+    public void setTraceId(String v) {
+        traceId = v;
+    }
 }

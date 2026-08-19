@@ -7,5 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @SpringBootApplication
 public class AnalyticsApplication {
-    public static void main(String[] args) { SpringApplication.run(AnalyticsApplication.class, args); }
+    public static void main(String[] args) {
+        SpringApplication.run(AnalyticsApplication.class, args);
+    }
 }

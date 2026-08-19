@@ -5,6 +5,4 @@ public record CreatePermissionRequest(
         String resourceDomain,
         String action,
         String effect,
-        String description
-) {
-}
+        String description) {}

@@ -16,14 +16,14 @@ mvn -pl contracts,services/riskflow-control,services/riskflow-online,services/ri
 
 结果：Reactor 构建成功，累计 `48` 个测试，`0` 失败、`0` 错误、`0` 跳过。
 
-| 模块 | 测试数 |
-| --- | ---: |
-| Contracts | 6 |
-| Platform Kernel | 4 |
-| Decision Kernel | 3 |
-| Control | 27 |
-| Online | 7 |
-| Worker | 1 |
+| 模块            | 测试数 |
+| --------------- | -----: |
+| Contracts       |      6 |
+| Platform Kernel |      4 |
+| Decision Kernel |      3 |
+| Control         |     27 |
+| Online          |      7 |
+| Worker          |      1 |
 
 ## 真实链路验收
 
@@ -38,15 +38,15 @@ mvn -pl contracts,services/riskflow-control,services/riskflow-online,services/ri
 
 结果：
 
-| 场景 | HTTP/消息 | 数据结果 |
-| --- | --- | --- |
-| 首次同步决策 | `200` | 创建一条 `decision_request` 和一条事实 Outbox |
-| Outbox 投递 | Kafka `+1` | Outbox 状态更新为 `SENT` |
-| Worker 首次消费 | 成功提交位点 | 创建 `decision_fact=1`、`inbox_event=1`、`usage_ledger=1` |
-| 相同请求再次调用 | `200` | 返回首次决策，不新增事实消息 |
-| 删除 Outbox 后重复提交事实 | `200` | 返回 `duplicate=true`、`compensated=true`，补建并投递 Outbox |
-| Worker 消费补偿消息 | Kafka 累计 `2` | `inbox_event=2`，事实和计量仍各 `1` 条 |
-| 敏感信息门禁 | 通过 | Kafka Key 和应用日志均不包含原始 `subjectId` |
+| 场景                       | HTTP/消息      | 数据结果                                                     |
+| -------------------------- | -------------- | ------------------------------------------------------------ |
+| 首次同步决策               | `200`          | 创建一条 `decision_request` 和一条事实 Outbox                |
+| Outbox 投递                | Kafka `+1`     | Outbox 状态更新为 `SENT`                                     |
+| Worker 首次消费            | 成功提交位点   | 创建 `decision_fact=1`、`inbox_event=1`、`usage_ledger=1`    |
+| 相同请求再次调用           | `200`          | 返回首次决策，不新增事实消息                                 |
+| 删除 Outbox 后重复提交事实 | `200`          | 返回 `duplicate=true`、`compensated=true`，补建并投递 Outbox |
+| Worker 消费补偿消息        | Kafka 累计 `2` | `inbox_event=2`，事实和计量仍各 `1` 条                       |
+| 敏感信息门禁               | 通过           | Kafka Key 和应用日志均不包含原始 `subjectId`                 |
 
 最终计数：Kafka `2` 条消息、`decision_request=1`、`decision_fact=1`、`inbox_event=2`、`usage_ledger=1`。
 

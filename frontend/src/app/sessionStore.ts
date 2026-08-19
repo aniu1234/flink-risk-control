@@ -5,12 +5,15 @@ const IDENTITY_KEY = 'riskflow.auth.identity';
 const ASSERTION_KEY = 'riskflow.auth.assertion';
 let scopeKey = '';
 
-export interface StoredIdentity { identityProvider: string; providerSubject: string; }
+export interface StoredIdentity {
+  identityProvider: string;
+  providerSubject: string;
+}
 
 export function readSession(): SessionView | null {
   try {
     const value = localStorage.getItem(SESSION_KEY);
-    return value ? JSON.parse(value) as SessionView : null;
+    return value ? (JSON.parse(value) as SessionView) : null;
   } catch {
     return null;
   }
@@ -31,9 +34,15 @@ export function clearSession() {
   window.dispatchEvent(new Event('riskflow:session-expired'));
 }
 
-export function accessToken() { return readSession()?.accessToken || ''; }
-export function refreshToken() { return readSession()?.refreshToken || ''; }
-export function activeScopeKey() { return scopeKey || (readSession() ? sessionScopeKey(readSession()!) : ''); }
+export function accessToken() {
+  return readSession()?.accessToken || '';
+}
+export function refreshToken() {
+  return readSession()?.refreshToken || '';
+}
+export function activeScopeKey() {
+  return scopeKey || (readSession() ? sessionScopeKey(readSession()!) : '');
+}
 
 export function setScopeKey(next: string) {
   const previous = activeScopeKey();
@@ -53,13 +62,15 @@ export function writeIdentity(identity: StoredIdentity, assertion: string) {
 export function readIdentity(): StoredIdentity | null {
   try {
     const value = localStorage.getItem(IDENTITY_KEY);
-    return value ? JSON.parse(value) as StoredIdentity : null;
+    return value ? (JSON.parse(value) as StoredIdentity) : null;
   } catch {
     return null;
   }
 }
 
-export function readAssertion() { return sessionStorage.getItem(ASSERTION_KEY) || ''; }
+export function readAssertion() {
+  return sessionStorage.getItem(ASSERTION_KEY) || '';
+}
 
 export function rememberScope(userId: string, key: string) {
   localStorage.setItem(`riskflow.console.scope.${userId}`, key);

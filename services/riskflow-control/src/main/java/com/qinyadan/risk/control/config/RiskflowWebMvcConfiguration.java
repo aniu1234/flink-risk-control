@@ -18,9 +18,10 @@ public class RiskflowWebMvcConfiguration implements WebMvcConfigurer {
     private final PlatformPermissionAuthorizer platformPermissionAuthorizer;
     private final StepUpInterceptor stepUpInterceptor;
 
-    public RiskflowWebMvcConfiguration(PermissionAuthorizer permissionAuthorizer,
-                                       PlatformPermissionAuthorizer platformPermissionAuthorizer,
-                                       StepUpInterceptor stepUpInterceptor) {
+    public RiskflowWebMvcConfiguration(
+            PermissionAuthorizer permissionAuthorizer,
+            PlatformPermissionAuthorizer platformPermissionAuthorizer,
+            StepUpInterceptor stepUpInterceptor) {
         this.permissionAuthorizer = permissionAuthorizer;
         this.platformPermissionAuthorizer = platformPermissionAuthorizer;
         this.stepUpInterceptor = stepUpInterceptor;
@@ -29,7 +30,8 @@ public class RiskflowWebMvcConfiguration implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new TrustedScopeInterceptor()).order(0);
-        registry.addInterceptor(new PlatformPermissionInterceptor(platformPermissionAuthorizer)).order(9);
+        registry.addInterceptor(new PlatformPermissionInterceptor(platformPermissionAuthorizer))
+                .order(9);
         registry.addInterceptor(new PermissionInterceptor(permissionAuthorizer)).order(10);
         registry.addInterceptor(stepUpInterceptor).order(20);
     }

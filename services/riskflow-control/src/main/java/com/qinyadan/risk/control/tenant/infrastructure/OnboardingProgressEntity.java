@@ -3,16 +3,18 @@ package com.qinyadan.risk.control.tenant.infrastructure;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("onboarding_progress")
 public class OnboardingProgressEntity {
-    @TableId
-    private String progressId;
+    @TableId private String progressId;
     private String tenantId;
     private String taskId;
     private String taskType;
@@ -34,8 +36,10 @@ public class OnboardingProgressEntity {
     private Integer retryCount;
     private Integer slaMinutes;
     private Boolean slaBreached;
+
     @TableField("is_critical_path")
     private Boolean criticalPath;
+
     private String rowStatus;
     private LocalDateTime createdAt;
     private String createdBy;

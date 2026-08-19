@@ -11,10 +11,9 @@ import com.qinyadan.risk.control.identity.infrastructure.TenantRoleEntity;
 import com.qinyadan.risk.control.identity.infrastructure.TenantRoleMapper;
 import com.qinyadan.risk.control.tenant.application.TenantApplicationService;
 import com.qinyadan.risk.platform.id.RiskIds;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
 
 @Service
 public class RbacApplicationService {
@@ -22,22 +21,29 @@ public class RbacApplicationService {
     private final TenantRoleMapper tenantRoleMapper;
     private final TenantPermissionMapper tenantPermissionMapper;
 
-    public RbacApplicationService(TenantApplicationService tenantApplicationService,
-                                  TenantRoleMapper tenantRoleMapper,
-                                  TenantPermissionMapper tenantPermissionMapper) {
+    public RbacApplicationService(
+            TenantApplicationService tenantApplicationService,
+            TenantRoleMapper tenantRoleMapper,
+            TenantPermissionMapper tenantPermissionMapper) {
         this.tenantApplicationService = tenantApplicationService;
         this.tenantRoleMapper = tenantRoleMapper;
         this.tenantPermissionMapper = tenantPermissionMapper;
     }
 
     @Transactional
-    public RoleView createRole(String tenantId, CreateRoleRequest request,
-                               String operatorId, String requestId, String traceId) {
+    public RoleView createRole(
+            String tenantId,
+            CreateRoleRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         tenantApplicationService.get(tenantId);
         require(request == null ? null : request.roleCode(), "roleCode");
         require(request == null ? null : request.name(), "name");
         String scopeType = defaultValue(request.scopeType(), "TENANT");
-        if (!scopeType.equals("TENANT") && !scopeType.equals("WORKSPACE") && !scopeType.equals("APP")) {
+        if (!scopeType.equals("TENANT")
+                && !scopeType.equals("WORKSPACE")
+                && !scopeType.equals("APP")) {
             throw new IllegalArgumentException("scopeType must be TENANT, WORKSPACE or APP");
         }
 
@@ -65,8 +71,12 @@ public class RbacApplicationService {
     }
 
     @Transactional
-    public PermissionView createPermission(String tenantId, CreatePermissionRequest request,
-                                           String operatorId, String requestId, String traceId) {
+    public PermissionView createPermission(
+            String tenantId,
+            CreatePermissionRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         tenantApplicationService.get(tenantId);
         require(request == null ? null : request.permissionCode(), "permissionCode");
         require(request == null ? null : request.resourceDomain(), "resourceDomain");
@@ -99,17 +109,21 @@ public class RbacApplicationService {
 
     @Transactional(readOnly = true)
     public RoleView getRole(String tenantId, String roleId) {
-        TenantRoleEntity role = tenantRoleMapper.selectOne(new LambdaQueryWrapper<TenantRoleEntity>()
-                .eq(TenantRoleEntity::getTenantId, tenantId)
-                .eq(TenantRoleEntity::getRoleId, roleId)
-                .eq(TenantRoleEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (role == null) throw new IllegalArgumentException("role not found in tenant scope: " + roleId);
+        TenantRoleEntity role =
+                tenantRoleMapper.selectOne(
+                        new LambdaQueryWrapper<TenantRoleEntity>()
+                                .eq(TenantRoleEntity::getTenantId, tenantId)
+                                .eq(TenantRoleEntity::getRoleId, roleId)
+                                .eq(TenantRoleEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (role == null)
+            throw new IllegalArgumentException("role not found in tenant scope: " + roleId);
         return toView(role);
     }
 
     private static void require(String value, String field) {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
+        if (value == null || value.isBlank())
+            throw new IllegalArgumentException(field + " must not be blank");
     }
 
     private static String defaultValue(String value, String fallback) {
@@ -117,13 +131,26 @@ public class RbacApplicationService {
     }
 
     private static RoleView toView(TenantRoleEntity role) {
-        return new RoleView(role.getRoleId(), role.getTenantId(), role.getRoleCode(), role.getName(),
-                role.getDescription(), role.getScopeType(), role.getStatus(), role.getCreatedAt());
+        return new RoleView(
+                role.getRoleId(),
+                role.getTenantId(),
+                role.getRoleCode(),
+                role.getName(),
+                role.getDescription(),
+                role.getScopeType(),
+                role.getStatus(),
+                role.getCreatedAt());
     }
 
     private static PermissionView toView(TenantPermissionEntity permission) {
-        return new PermissionView(permission.getPermissionId(), permission.getTenantId(),
-                permission.getPermissionCode(), permission.getResourceDomain(), permission.getAction(),
-                permission.getEffect(), permission.getDescription(), permission.getCreatedAt());
+        return new PermissionView(
+                permission.getPermissionId(),
+                permission.getTenantId(),
+                permission.getPermissionCode(),
+                permission.getResourceDomain(),
+                permission.getAction(),
+                permission.getEffect(),
+                permission.getDescription(),
+                permission.getCreatedAt());
     }
 }

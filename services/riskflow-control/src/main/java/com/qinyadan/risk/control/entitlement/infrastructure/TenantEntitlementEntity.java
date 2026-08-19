@@ -3,16 +3,20 @@ package com.qinyadan.risk.control.entitlement.infrastructure;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("tenant_entitlement")
 public class TenantEntitlementEntity {
     @TableId(value = "tenant_entitlement_id", type = IdType.INPUT)
     private String tenantEntitlementId;
+
     private String tenantId;
     private String entitlementId;
     private String planVersionId;

@@ -214,7 +214,18 @@ components:
   schemas:
     Decision:
       type: object
-      required: [decisionId, requestId, subjectType, subjectIdHash, riskLevel, riskScore, finalAction, decisionStatus, decidedAt]
+      required:
+        [
+          decisionId,
+          requestId,
+          subjectType,
+          subjectIdHash,
+          riskLevel,
+          riskScore,
+          finalAction,
+          decisionStatus,
+          decidedAt,
+        ]
       properties:
         decisionId: { type: string }
         requestId: { type: string }
@@ -254,7 +265,19 @@ components:
         createdAt: { type: string, format: date-time }
     RiskCase:
       type: object
-      required: [caseId, caseNo, caseType, subjectType, subjectIdHash, status, priority, decisionCount, hitRuleCount, rowVersion]
+      required:
+        [
+          caseId,
+          caseNo,
+          caseType,
+          subjectType,
+          subjectIdHash,
+          status,
+          priority,
+          decisionCount,
+          hitRuleCount,
+          rowVersion,
+        ]
       properties:
         caseId: { type: string }
         caseNo: { type: string }

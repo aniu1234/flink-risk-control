@@ -1,7 +1,6 @@
 package com.qinyadan.risk.platform.id;
 
 import com.qinyadan.risk.platform.context.TenantContext;
-
 import java.io.Serializable;
 import java.util.Objects;
 

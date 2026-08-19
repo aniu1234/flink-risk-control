@@ -18,10 +18,10 @@
 
 ## 验收结果
 
-| 门禁 | 命令 | 结果 |
-| --- | --- | --- |
-| TypeScript 与生产构建 | `npm run build` | PASS |
-| ESLint | `npm run lint` | PASS，零错误 |
+| 门禁                  | 命令            | 结果         |
+| --------------------- | --------------- | ------------ |
+| TypeScript 与生产构建 | `npm run build` | PASS         |
+| ESLint                | `npm run lint`  | PASS，零错误 |
 
 构建产物：
 
@@ -46,10 +46,10 @@
 - 生产构建：PASS，3098 个模块转换成功。
 - ESLint：PASS，零错误。
 
-| 产物 | 拆分前 | 拆分后 | Gzip |
-| --- | ---: | ---: | ---: |
-| 入口 JS | 1,242.59kB | 10.21kB | 4.25kB |
-| React Runtime | 包含于入口 | 161.72kB | 53.18kB |
-| Query + Axios | 包含于入口 | 79.95kB | 27.08kB |
+| 产物                  |     拆分前 |   拆分后 |    Gzip |
+| --------------------- | ---------: | -------: | ------: |
+| 入口 JS               | 1,242.59kB |  10.21kB |  4.25kB |
+| React Runtime         | 包含于入口 | 161.72kB | 53.18kB |
+| Query + Axios         | 包含于入口 |  79.95kB | 27.08kB |
 | 最大 Ant Design chunk | 包含于入口 | 131.46kB | 35.17kB |
-| 最大业务页面 Landing | 包含于入口 | 21.82kB | 6.30kB |
+| 最大业务页面 Landing  | 包含于入口 |  21.82kB |  6.30kB |

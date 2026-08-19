@@ -2,18 +2,17 @@ package com.qinyadan.risk.sdk;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
 import java.util.*;
 
 public final class RiskFlowClient implements AutoCloseable {
-    private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
-    };
+    private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
     private final URI base;
     private final String auth;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+    private final HttpClient http =
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
     private final ObjectMapper json = new ObjectMapper();
 
     public RiskFlowClient(String baseUrl, String keyId, String secret) {
@@ -31,8 +30,18 @@ public final class RiskFlowClient implements AutoCloseable {
 
     private Map<String, Object> post(String path, Object body) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(base.resolve(path)).timeout(Duration.ofSeconds(3)).header("Authorization", auth).header("Content-Type", "application/json").header("X-Request-Id", UUID.randomUUID().toString()).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpRequest request =
+                    HttpRequest.newBuilder(base.resolve(path))
+                            .timeout(Duration.ofSeconds(3))
+                            .header("Authorization", auth)
+                            .header("Content-Type", "application/json")
+                            .header("X-Request-Id", UUID.randomUUID().toString())
+                            .POST(
+                                    HttpRequest.BodyPublishers.ofString(
+                                            json.writeValueAsString(body)))
+                            .build();
+            HttpResponse<String> response =
+                    http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300)
                 throw new RiskFlowException(response.statusCode(), response.body());
             return json.readValue(response.body(), MAP);
@@ -43,9 +52,23 @@ public final class RiskFlowClient implements AutoCloseable {
         }
     }
 
-    public record Event(String eventId, String subjectType, String subjectId, String eventType, String schemaVersion, long occurredAt, Map<String, Object> payload) {
-        public static Event of (String type, String subject, Map < String, Object > payload){
-            return new Event("evt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 22), "USER", subject, type, "v1", System.currentTimeMillis(), payload);
+    public record Event(
+            String eventId,
+            String subjectType,
+            String subjectId,
+            String eventType,
+            String schemaVersion,
+            long occurredAt,
+            Map<String, Object> payload) {
+        public static Event of(String type, String subject, Map<String, Object> payload) {
+            return new Event(
+                    "evt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 22),
+                    "USER",
+                    subject,
+                    type,
+                    "v1",
+                    System.currentTimeMillis(),
+                    payload);
         }
     }
 
@@ -58,6 +81,5 @@ public final class RiskFlowClient implements AutoCloseable {
         }
     }
 
-    public void close() {
-    }
+    public void close() {}
 }

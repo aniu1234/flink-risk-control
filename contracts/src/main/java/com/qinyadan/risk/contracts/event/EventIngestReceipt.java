@@ -15,8 +15,7 @@ public record EventIngestReceipt(
         boolean duplicate,
         boolean replayed,
         boolean replayable,
-        long receivedAt
-) {
+        long receivedAt) {
     public EventIngestReceipt {
         validationErrors = validationErrors == null ? List.of() : List.copyOf(validationErrors);
     }

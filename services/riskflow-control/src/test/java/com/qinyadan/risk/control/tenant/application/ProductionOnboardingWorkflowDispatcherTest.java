@@ -1,35 +1,37 @@
 package com.qinyadan.risk.control.tenant.application;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.qinyadan.risk.control.tenant.domain.ProductionOnboardingWorkflowGateway;
-import com.qinyadan.risk.control.tenant.infrastructure.OnboardingStepEntity;
-import com.qinyadan.risk.control.tenant.infrastructure.OnboardingStepMapper;
-import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskEntity;
-import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskMapper;
-import org.junit.jupiter.api.Test;
-
-import java.math.BigDecimal;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.qinyadan.risk.control.tenant.domain.ProductionOnboardingWorkflowGateway;
+import com.qinyadan.risk.control.tenant.infrastructure.OnboardingStepEntity;
+import com.qinyadan.risk.control.tenant.infrastructure.OnboardingStepMapper;
+import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskEntity;
+import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskMapper;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.Test;
+
 class ProductionOnboardingWorkflowDispatcherTest {
     @Test
     void startsTemporalIdempotentlyAndAdvancesToResourceRouting() {
         OnboardingTaskMapper taskMapper = mock(OnboardingTaskMapper.class);
         OnboardingStepMapper stepMapper = mock(OnboardingStepMapper.class);
-        ProductionOnboardingWorkflowGateway gateway = mock(ProductionOnboardingWorkflowGateway.class);
-        ProductionOnboardingWorkflowDispatcher dispatcher = new ProductionOnboardingWorkflowDispatcher(
-                taskMapper, stepMapper, gateway, new ObjectMapper());
+        ProductionOnboardingWorkflowGateway gateway =
+                mock(ProductionOnboardingWorkflowGateway.class);
+        ProductionOnboardingWorkflowDispatcher dispatcher =
+                new ProductionOnboardingWorkflowDispatcher(
+                        taskMapper, stepMapper, gateway, new ObjectMapper());
 
         OnboardingTaskEntity task = task();
         OnboardingStepEntity start = step("START_WORKFLOW", "RUNNING");
         OnboardingStepEntity approval = step("APPROVAL", "DONE");
-        approval.setExpectedInputJson("{\"workspaceId\":\"workspace-1\","
-                + "\"environmentId\":\"environment-1\",\"releaseId\":\"release-1\"}");
+        approval.setExpectedInputJson(
+                "{\"workspaceId\":\"workspace-1\","
+                        + "\"environmentId\":\"environment-1\",\"releaseId\":\"release-1\"}");
         OnboardingStepEntity resource = step("RESOURCE_ROUTING", "PENDING");
         when(stepMapper.selectOne(any())).thenReturn(start, approval, resource);
         when(gateway.start(any())).thenReturn("riskflow-production-onboarding-task-1");

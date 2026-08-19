@@ -13,6 +13,4 @@ public record CreateApplicationRequest(
         String securityOwnerUserId,
         String contactEmail,
         String contactPhone,
-        Integer dataRetentionDays
-) {
-}
+        Integer dataRetentionDays) {}

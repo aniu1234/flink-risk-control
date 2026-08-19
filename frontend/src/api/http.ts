@@ -30,12 +30,20 @@ controlApi.interceptors.response.use(
     if (failure.response?.status === 401 && request && !request.riskflowRetried && refreshToken()) {
       request.riskflowRetried = true;
       try {
-        refreshPromise ||= axios.post<SessionView>('/api/v1/auth/sessions/refresh',
-          { refreshToken: refreshToken() },
-          { headers: { 'X-Request-Id': crypto.randomUUID(), 'X-Trace-Id': crypto.randomUUID() } })
+        refreshPromise ||= axios
+          .post<SessionView>(
+            '/api/v1/auth/sessions/refresh',
+            { refreshToken: refreshToken() },
+            { headers: { 'X-Request-Id': crypto.randomUUID(), 'X-Trace-Id': crypto.randomUUID() } },
+          )
           .then((response) => response.data)
-          .then((session) => { writeSession(session); return session; })
-          .finally(() => { refreshPromise = null; });
+          .then((session) => {
+            writeSession(session);
+            return session;
+          })
+          .finally(() => {
+            refreshPromise = null;
+          });
         await refreshPromise;
         return controlApi(request);
       } catch {

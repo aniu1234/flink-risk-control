@@ -27,30 +27,29 @@
 
 ## 状态边界
 
-| 能力 | 状态 | 验收口径 |
-|---|---|---|
-| 租户 Scope 拓扑 | implemented | 使用当前成员真实 Scope 树 |
-| 当前成员有效权限 | implemented | 展示 ALLOW/DENY 快照 |
-| 凭证生命周期 | implemented | Secret 只显示一次，列表不含敏感材料 |
-| 生产入驻 | implemented（当前租户） | 可查询、提交、通过、退回和查看步骤 |
-| 风险运营后端 | implemented | 见 `P0-OPS-A` |
-| 风险运营前端 | in progress | `P0-OPS-B` 尚未消费生成 API 类型 |
-| 分析、账单、通知工单 | planned | 尚无安全租户级查询接口 |
-| 跨租户平台控制台 | planned | 当前页面不能越过会话租户 |
+| 能力                 | 状态                    | 验收口径                            |
+| -------------------- | ----------------------- | ----------------------------------- |
+| 租户 Scope 拓扑      | implemented             | 使用当前成员真实 Scope 树           |
+| 当前成员有效权限     | implemented             | 展示 ALLOW/DENY 快照                |
+| 凭证生命周期         | implemented             | Secret 只显示一次，列表不含敏感材料 |
+| 生产入驻             | implemented（当前租户） | 可查询、提交、通过、退回和查看步骤  |
+| 风险运营后端         | implemented             | 见 `P0-OPS-A`                       |
+| 风险运营前端         | in progress             | `P0-OPS-B` 尚未消费生成 API 类型    |
+| 分析、账单、通知工单 | planned                 | 尚无安全租户级查询接口              |
+| 跨租户平台控制台     | planned                 | 当前页面不能越过会话租户            |
 
 ## 验收结果
 
-| 门禁 | 命令 | 结果 |
-|---|---|---|
-| Control 与 Risk Operations 类型漂移 | `npm run check:api` | PASS |
-| ESLint | `npm run lint` | PASS，零错误 |
-| TypeScript 与生产构建 | `npm run build` | PASS |
-| 菜单 DENY 优先回归 | `PermissionAuthorizerTest` | PASS |
-| 补丁格式 | `git diff --check` | PASS |
+| 门禁                                | 命令                       | 结果         |
+| ----------------------------------- | -------------------------- | ------------ |
+| Control 与 Risk Operations 类型漂移 | `npm run check:api`        | PASS         |
+| ESLint                              | `npm run lint`             | PASS，零错误 |
+| TypeScript 与生产构建               | `npm run build`            | PASS         |
+| 菜单 DENY 优先回归                  | `PermissionAuthorizerTest` | PASS         |
+| 补丁格式                            | `git diff --check`         | PASS         |
 
 ## 已知边界
 
 - Risk Operations OpenAPI 使用包含 `/api/v1` 的完整路径；`P0-OPS-B` 接入时应使用独立客户端或规范化 Base URL，禁止重复拼接 `/api/v1/api/v1`。
 - 成员/角色目录、分析、计量、通知与工单在后端只读契约完成前保持产品预览状态。
 - Sites 发布配置指向的项目当前不可访问，不影响本地生产构建验收，但尚无可交付的托管 URL。
-

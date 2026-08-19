@@ -37,12 +37,12 @@ mvn -pl services/riskflow-online -am install
 
 结果：
 
-| 场景 | 决策结果 | 事实结果 |
-| --- | --- | --- |
-| Redis 特征缺失 + `FAIL_OPEN` | `LOW + ALLOW`，`degraded=true`，原因 `FEATURES_MISSING` | `DEGRADED/is_fallback=1` |
-| Redis 特征缺失 + `FAIL_CLOSED` | `CRITICAL + BLOCK`，`degraded=true` | `DEGRADED/is_fallback=1` |
-| Redis 特征缺失 + `STATIC_ACTION=REVIEW` | `HIGH + REVIEW`，`degraded=true` | `DEGRADED/is_fallback=1` |
-| Redis 热特征 `velocity=5` | 命中规则并返回 `HIGH + BLOCK`，`degraded=false`，`featureVersion=feature-v7` | `DECIDED/is_fallback=0` |
+| 场景                                    | 决策结果                                                                     | 事实结果                 |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ------------------------ |
+| Redis 特征缺失 + `FAIL_OPEN`            | `LOW + ALLOW`，`degraded=true`，原因 `FEATURES_MISSING`                      | `DEGRADED/is_fallback=1` |
+| Redis 特征缺失 + `FAIL_CLOSED`          | `CRITICAL + BLOCK`，`degraded=true`                                          | `DEGRADED/is_fallback=1` |
+| Redis 特征缺失 + `STATIC_ACTION=REVIEW` | `HIGH + REVIEW`，`degraded=true`                                             | `DEGRADED/is_fallback=1` |
+| Redis 热特征 `velocity=5`               | 命中规则并返回 `HIGH + BLOCK`，`degraded=false`，`featureVersion=feature-v7` | `DECIDED/is_fallback=0`  |
 
 最终计数：`decision_fact=4`、降级事实 `3`、`feature-v7=1`、`inbox_event=4`、`usage_ledger=4`。四个 Online 实例、Control 和 Worker 日志均未出现原始 `subjectId`。
 

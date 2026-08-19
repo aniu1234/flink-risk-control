@@ -1,5 +1,17 @@
 package com.qinyadan.risk.control.credential.application;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,35 +29,30 @@ import com.qinyadan.risk.control.credential.infrastructure.ApiCredentialRotation
 import com.qinyadan.risk.control.credential.infrastructure.CredentialSecretGenerator;
 import com.qinyadan.risk.control.tenant.application.EnvironmentApplicationService;
 import com.qinyadan.risk.platform.context.TenantContext;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 class CredentialApplicationServiceTest {
     private final ApiCredentialMapper credentialMapper = mock(ApiCredentialMapper.class);
-    private final ApiCredentialRotationMapper rotationMapper = mock(ApiCredentialRotationMapper.class);
-    private final EnvironmentApplicationService environmentService = mock(EnvironmentApplicationService.class);
+    private final ApiCredentialRotationMapper rotationMapper =
+            mock(ApiCredentialRotationMapper.class);
+    private final EnvironmentApplicationService environmentService =
+            mock(EnvironmentApplicationService.class);
     private final AuditLogMapper auditMapper = mock(AuditLogMapper.class);
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private final CredentialSecretGenerator secretGenerator = new CredentialSecretGenerator();
-    private final CredentialApplicationService service = new CredentialApplicationService(
-            credentialMapper, rotationMapper, environmentService, secretGenerator,
-            new AuditLogWriter(auditMapper, objectMapper), objectMapper);
-    private final TenantContext context = TenantContext.fromTrustedClaims(
-            "tenant-1", "workspace-1", "app-1", "environment-1", "user-1");
+    private final CredentialApplicationService service =
+            new CredentialApplicationService(
+                    credentialMapper,
+                    rotationMapper,
+                    environmentService,
+                    secretGenerator,
+                    new AuditLogWriter(auditMapper, objectMapper),
+                    objectMapper);
+    private final TenantContext context =
+            TenantContext.fromTrustedClaims(
+                    "tenant-1", "workspace-1", "app-1", "environment-1", "user-1");
 
     @Test
     @SuppressWarnings("unchecked")
@@ -54,17 +61,33 @@ class CredentialApplicationServiceTest {
         when(credentialMapper.insert(any(ApiCredentialEntity.class))).thenReturn(1);
         when(auditMapper.insert(any(AuditLogEntity.class))).thenReturn(1);
 
-        CredentialSecretView result = service.create(context, "tenant-1", "workspace-1", "app-1",
-                "environment-1", new CreateCredentialRequest("decision-sdk", "API_KEY",
-                        List.of("decision.evaluate"), 100, 1000, 30, null, "initial integration"),
-                "request-create", "trace-create");
+        CredentialSecretView result =
+                service.create(
+                        context,
+                        "tenant-1",
+                        "workspace-1",
+                        "app-1",
+                        "environment-1",
+                        new CreateCredentialRequest(
+                                "decision-sdk",
+                                "API_KEY",
+                                List.of("decision.evaluate"),
+                                100,
+                                1000,
+                                30,
+                                null,
+                                "initial integration"),
+                        "request-create",
+                        "trace-create");
 
-        ArgumentCaptor<ApiCredentialEntity> credential = ArgumentCaptor.forClass(ApiCredentialEntity.class);
+        ArgumentCaptor<ApiCredentialEntity> credential =
+                ArgumentCaptor.forClass(ApiCredentialEntity.class);
         verify(credentialMapper).insert(credential.capture());
         assertNotNull(result.clientSecret());
         assertTrue(result.displayOnce());
         assertNotEquals(result.clientSecret(), credential.getValue().getSecretHash());
-        assertEquals(secretGenerator.hash(result.clientSecret()), credential.getValue().getSecretHash());
+        assertEquals(
+                secretGenerator.hash(result.clientSecret()), credential.getValue().getSecretHash());
         assertFalse(objectMapper.valueToTree(result.credential()).has("clientSecret"));
 
         ArgumentCaptor<AuditLogEntity> audit = ArgumentCaptor.forClass(AuditLogEntity.class);
@@ -84,9 +107,17 @@ class CredentialApplicationServiceTest {
         when(auditMapper.insert(any(AuditLogEntity.class))).thenReturn(1);
 
         String oldHash = existing.getSecretHash();
-        CredentialSecretView result = service.rotate(context, "tenant-1", "workspace-1", "app-1",
-                "environment-1", "credential-1", new RotateCredentialRequest("scheduled rotation"),
-                "request-rotate", "trace-rotate");
+        CredentialSecretView result =
+                service.rotate(
+                        context,
+                        "tenant-1",
+                        "workspace-1",
+                        "app-1",
+                        "environment-1",
+                        "credential-1",
+                        new RotateCredentialRequest("scheduled rotation"),
+                        "request-rotate",
+                        "trace-rotate");
 
         assertEquals("2", result.credential().secretVersion());
         assertNotEquals(oldHash, secretGenerator.hash(result.clientSecret()));
@@ -105,26 +136,53 @@ class CredentialApplicationServiceTest {
         when(credentialMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
         when(auditMapper.insert(any(AuditLogEntity.class))).thenReturn(1);
 
-        var result = service.revoke(context, "tenant-1", "workspace-1", "app-1", "environment-1",
-                "credential-1", new RevokeCredentialRequest("integration retired"),
-                "request-revoke", "trace-revoke");
+        var result =
+                service.revoke(
+                        context,
+                        "tenant-1",
+                        "workspace-1",
+                        "app-1",
+                        "environment-1",
+                        "credential-1",
+                        new RevokeCredentialRequest("integration retired"),
+                        "request-revoke",
+                        "trace-revoke");
 
         assertEquals("REVOKED", result.status());
         ArgumentCaptor<AuditLogEntity> audit = ArgumentCaptor.forClass(AuditLogEntity.class);
         verify(auditMapper).insert(audit.capture());
         assertEquals("CREDENTIAL_REVOKE", audit.getValue().getOperation());
-        assertThrows(IllegalArgumentException.class, () -> service.list(context,
-                "tenant-other", "workspace-1", "app-1", "environment-1"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service.list(
+                                context, "tenant-other", "workspace-1", "app-1", "environment-1"));
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void repeatedSensitiveRequestDoesNotGenerateAnotherSecret() {
         when(auditMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(1L);
-        assertThrows(IllegalStateException.class, () -> service.create(context,
-                "tenant-1", "workspace-1", "app-1", "environment-1",
-                new CreateCredentialRequest("duplicate", "API_KEY", List.of(),
-                        null, null, null, null, "retry"), "request-duplicate", null));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        service.create(
+                                context,
+                                "tenant-1",
+                                "workspace-1",
+                                "app-1",
+                                "environment-1",
+                                new CreateCredentialRequest(
+                                        "duplicate",
+                                        "API_KEY",
+                                        List.of(),
+                                        null,
+                                        null,
+                                        null,
+                                        null,
+                                        "retry"),
+                                "request-duplicate",
+                                null));
     }
 
     private ApiCredentialEntity credential(String status, String version, long rowVersion) {

@@ -42,12 +42,12 @@ BUILD SUCCESS
 
 ## 配置边界
 
-| 配置 | 默认值 | 说明 |
-|---|---:|---|
-| `RISKFLOW_DECISION_IDEMPOTENCY_TTL_SECONDS` | 86400 | 首次决策结果缓存时间 |
-| `RISKFLOW_DECISION_LOCK_WAIT_MS` | 300 | 获取幂等锁的最大等待时间 |
-| `RISKFLOW_DECISION_LOCK_LEASE_MS` | 5000 | 幂等锁自动释放时间 |
-| `RISKFLOW_ONLINE_REDIS_TIMEOUT_MS` | 1000 | Redis SDK 操作超时 |
+| 配置                                        | 默认值 | 说明                     |
+| ------------------------------------------- | -----: | ------------------------ |
+| `RISKFLOW_DECISION_IDEMPOTENCY_TTL_SECONDS` |  86400 | 首次决策结果缓存时间     |
+| `RISKFLOW_DECISION_LOCK_WAIT_MS`            |    300 | 获取幂等锁的最大等待时间 |
+| `RISKFLOW_DECISION_LOCK_LEASE_MS`           |   5000 | 幂等锁自动释放时间       |
+| `RISKFLOW_ONLINE_REDIS_TIMEOUT_MS`          |   1000 | Redis SDK 操作超时       |
 
 ## 验收结论
 

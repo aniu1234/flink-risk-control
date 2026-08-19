@@ -1,5 +1,11 @@
 package com.qinyadan.risk.control.identity.application;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.qinyadan.risk.control.identity.api.AvailableScopesView;
 import com.qinyadan.risk.control.identity.infrastructure.TenantMemberEntity;
@@ -13,15 +19,8 @@ import com.qinyadan.risk.control.tenant.infrastructure.TenantMapper;
 import com.qinyadan.risk.control.tenant.infrastructure.WorkspaceEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.WorkspaceMapper;
 import com.qinyadan.risk.platform.context.TenantContext;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.Test;
 
 class AvailableScopeApplicationServiceTest {
     private final TenantMemberMapper memberMapper = mock(TenantMemberMapper.class);
@@ -29,8 +28,13 @@ class AvailableScopeApplicationServiceTest {
     private final WorkspaceMapper workspaceMapper = mock(WorkspaceMapper.class);
     private final ApplicationMapper applicationMapper = mock(ApplicationMapper.class);
     private final EnvironmentMapper environmentMapper = mock(EnvironmentMapper.class);
-    private final AvailableScopeApplicationService service = new AvailableScopeApplicationService(
-            memberMapper, tenantMapper, workspaceMapper, applicationMapper, environmentMapper);
+    private final AvailableScopeApplicationService service =
+            new AvailableScopeApplicationService(
+                    memberMapper,
+                    tenantMapper,
+                    workspaceMapper,
+                    applicationMapper,
+                    environmentMapper);
 
     @Test
     @SuppressWarnings("unchecked")
@@ -39,18 +43,30 @@ class AvailableScopeApplicationServiceTest {
         when(tenantMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of(tenant()));
         when(workspaceMapper.selectList(any(LambdaQueryWrapper.class)))
                 .thenReturn(List.of(workspace("workspace-1"), workspace("workspace-leaked")));
-        when(applicationMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of(application()));
-        when(environmentMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of(environment()));
+        when(applicationMapper.selectList(any(LambdaQueryWrapper.class)))
+                .thenReturn(List.of(application()));
+        when(environmentMapper.selectList(any(LambdaQueryWrapper.class)))
+                .thenReturn(List.of(environment()));
 
-        AvailableScopesView result = service.list(TenantContext.fromTrustedClaims(
-                "tenant-1", "workspace-1", "app-1", "environment-1", "user-1"));
+        AvailableScopesView result =
+                service.list(
+                        TenantContext.fromTrustedClaims(
+                                "tenant-1", "workspace-1", "app-1", "environment-1", "user-1"));
 
         assertEquals("user-1", result.userId());
         assertEquals(1, result.tenants().size());
         assertEquals(1, result.tenants().get(0).workspaces().size());
         assertEquals("workspace-1", result.tenants().get(0).workspaces().get(0).workspaceId());
-        assertTrue(result.tenants().get(0).workspaces().get(0).applications().get(0)
-                .environments().get(0).current());
+        assertTrue(
+                result.tenants()
+                        .get(0)
+                        .workspaces()
+                        .get(0)
+                        .applications()
+                        .get(0)
+                        .environments()
+                        .get(0)
+                        .current());
     }
 
     private static TenantMemberEntity member() {

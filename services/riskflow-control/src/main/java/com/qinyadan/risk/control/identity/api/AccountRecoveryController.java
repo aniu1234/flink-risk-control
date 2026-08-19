@@ -18,9 +18,10 @@ public class AccountRecoveryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public void complete(@RequestBody CompleteAccountRecoveryRequest request,
-                         @RequestHeader(value = "X-Request-ID", required = false) String requestId,
-                         @RequestHeader(value = "X-Trace-ID", required = false) String traceId) {
+    public void complete(
+            @RequestBody CompleteAccountRecoveryRequest request,
+            @RequestHeader(value = "X-Request-ID", required = false) String requestId,
+            @RequestHeader(value = "X-Trace-ID", required = false) String traceId) {
         service.complete(request, requestId, traceId);
     }
 }

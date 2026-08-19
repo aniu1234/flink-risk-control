@@ -8,6 +8,4 @@ public record TenantOnboardingView(
         TenantView tenant,
         WorkspaceView workspace,
         ApplicationView application,
-        List<EnvironmentView> environments
-) {
-}
+        List<EnvironmentView> environments) {}

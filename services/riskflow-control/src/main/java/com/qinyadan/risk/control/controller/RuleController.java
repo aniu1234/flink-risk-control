@@ -4,23 +4,19 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qinyadan.risk.control.entity.Rule;
 import com.qinyadan.risk.control.service.RuleService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/rules")
 public class RuleController {
 
-    @Autowired
-    private RuleService ruleService;
+    @Autowired private RuleService ruleService;
 
-    /**
-     * 分页查询规则列表
-     */
+    /** 分页查询规则列表 */
     @GetMapping
     public Map<String, Object> getRules(
             @RequestParam(name = "page", defaultValue = "1") int page,
@@ -58,9 +54,7 @@ public class RuleController {
         return response;
     }
 
-    /**
-     * 获取所有启用的规则（供 Flink Job 拉取）
-     */
+    /** 获取所有启用的规则（供 Flink Job 拉取） */
     @GetMapping("/enabled")
     public List<Rule> getEnabledRules() {
         LambdaQueryWrapper<Rule> wrapper = new LambdaQueryWrapper<>();
@@ -71,9 +65,7 @@ public class RuleController {
         return rules;
     }
 
-    /**
-     * 获取单条规则
-     */
+    /** 获取单条规则 */
     @GetMapping("/{id}")
     public Rule getRule(@PathVariable Long id) {
         Rule rule = ruleService.getById(id);
@@ -83,9 +75,7 @@ public class RuleController {
         return rule;
     }
 
-    /**
-     * 创建规则
-     */
+    /** 创建规则 */
     @PostMapping
     public Rule createRule(@RequestBody Rule rule) {
         rule.syncFromFrontend();
@@ -94,9 +84,7 @@ public class RuleController {
         return rule;
     }
 
-    /**
-     * 更新规则
-     */
+    /** 更新规则 */
     @PutMapping("/{id}")
     public Rule updateRule(@PathVariable Long id, @RequestBody Rule rule) {
         rule.setId(id);
@@ -106,9 +94,7 @@ public class RuleController {
         return rule;
     }
 
-    /**
-     * 删除规则
-     */
+    /** 删除规则 */
     @DeleteMapping("/{id}")
     public Map<String, String> deleteRule(@PathVariable Long id) {
         ruleService.removeById(id);
@@ -117,9 +103,7 @@ public class RuleController {
         return response;
     }
 
-    /**
-     * 启用/停用规则
-     */
+    /** 启用/停用规则 */
     @PutMapping("/{id}/toggle")
     public Rule toggleRule(@PathVariable Long id) {
         Rule rule = ruleService.getById(id);
@@ -131,9 +115,7 @@ public class RuleController {
         return rule;
     }
 
-    /**
-     * 批量启用
-     */
+    /** 批量启用 */
     @PutMapping("/batch/enable")
     public Map<String, String> batchEnable(@RequestBody List<Long> ids) {
         ruleService.update().eq("enabled", false).in("id", ids).set("enabled", true).update();
@@ -142,9 +124,7 @@ public class RuleController {
         return response;
     }
 
-    /**
-     * 批量停用
-     */
+    /** 批量停用 */
     @PutMapping("/batch/disable")
     public Map<String, String> batchDisable(@RequestBody List<Long> ids) {
         ruleService.update().eq("enabled", true).in("id", ids).set("enabled", false).update();

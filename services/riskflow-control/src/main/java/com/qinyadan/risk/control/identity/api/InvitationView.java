@@ -5,6 +5,4 @@ public record InvitationView(
         String memberId,
         String tenantId,
         String email,
-        long expiresInSeconds
-) {
-}
+        long expiresInSeconds) {}

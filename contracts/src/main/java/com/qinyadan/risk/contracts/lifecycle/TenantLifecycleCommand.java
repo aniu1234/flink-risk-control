@@ -10,6 +10,4 @@ public record TenantLifecycleCommand(
         String reason,
         String operatorId,
         String requestId,
-        String traceId
-) {
-}
+        String traceId) {}

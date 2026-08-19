@@ -12,6 +12,4 @@ public record TrialEntitlementView(
         Long decisionQuota,
         Long eventQuota,
         LocalDateTime effectiveFrom,
-        LocalDateTime effectiveTo
-) {
-}
+        LocalDateTime effectiveTo) {}

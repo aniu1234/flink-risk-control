@@ -1,10 +1,13 @@
 package com.qinyadan.risk.control.platform.infrastructure;
 
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 public class PlatformTenantRecord {
     private String tenantId;
     private String tenantCode;

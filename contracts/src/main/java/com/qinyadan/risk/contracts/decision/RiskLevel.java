@@ -1,8 +1,6 @@
 package com.qinyadan.risk.contracts.decision;
 
-/**
- * 风险等级枚举
- */
+/** 风险等级枚举 */
 public enum RiskLevel {
     LOW(10, "低风险"),
     MEDIUM(50, "中风险"),
@@ -38,9 +36,6 @@ public enum RiskLevel {
 
     @Override
     public String toString() {
-        return "RiskLevel{" +
-                "score=" + score +
-                ", description='" + description + '\'' +
-                '}';
+        return "RiskLevel{" + "score=" + score + ", description='" + description + '\'' + '}';
     }
 }

@@ -7,11 +7,10 @@ import com.qinyadan.risk.control.tenant.infrastructure.EnvironmentEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.EnvironmentMapper;
 import com.qinyadan.risk.control.tenant.infrastructure.ManagedDataChannelProvisioner;
 import com.qinyadan.risk.platform.id.RiskIds;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EnvironmentApplicationService {
@@ -19,18 +18,24 @@ public class EnvironmentApplicationService {
     private final EnvironmentMapper environmentMapper;
     private final ManagedDataChannelProvisioner managedDataChannelProvisioner;
 
-    public EnvironmentApplicationService(ApplicationApplicationService applicationApplicationService,
-                                         EnvironmentMapper environmentMapper,
-                                         ManagedDataChannelProvisioner managedDataChannelProvisioner) {
+    public EnvironmentApplicationService(
+            ApplicationApplicationService applicationApplicationService,
+            EnvironmentMapper environmentMapper,
+            ManagedDataChannelProvisioner managedDataChannelProvisioner) {
         this.applicationApplicationService = applicationApplicationService;
         this.environmentMapper = environmentMapper;
         this.managedDataChannelProvisioner = managedDataChannelProvisioner;
     }
 
     @Transactional
-    public EnvironmentView create(String tenantId, String workspaceId, String appId,
-                                  CreateEnvironmentRequest request, String operatorId,
-                                  String requestId, String traceId) {
+    public EnvironmentView create(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            CreateEnvironmentRequest request,
+            String operatorId,
+            String requestId,
+            String traceId) {
         applicationApplicationService.get(tenantId, workspaceId, appId);
         validate(request);
 
@@ -65,25 +70,36 @@ public class EnvironmentApplicationService {
         entity.setSourceRequestId(requestId);
 
         environmentMapper.insert(entity);
-        ManagedDataChannelProvisioner.ProvisionedRoute route = managedDataChannelProvisioner.provision(
-                tenantId, workspaceId, appId, entity.getEnvironmentId(), entity.getMaxQps(),
-                operatorId, requestId, traceId);
+        ManagedDataChannelProvisioner.ProvisionedRoute route =
+                managedDataChannelProvisioner.provision(
+                        tenantId,
+                        workspaceId,
+                        appId,
+                        entity.getEnvironmentId(),
+                        entity.getMaxQps(),
+                        operatorId,
+                        requestId,
+                        traceId);
         entity.setResourceRouteId(route.resourceRouteId());
         entity.setRoutingNamespace(route.routingNamespace());
         return toView(entity);
     }
 
     @Transactional(readOnly = true)
-    public EnvironmentView get(String tenantId, String workspaceId, String appId, String environmentId) {
-        EnvironmentEntity entity = environmentMapper.selectOne(new LambdaQueryWrapper<EnvironmentEntity>()
-                .eq(EnvironmentEntity::getTenantId, tenantId)
-                .eq(EnvironmentEntity::getWorkspaceId, workspaceId)
-                .eq(EnvironmentEntity::getAppId, appId)
-                .eq(EnvironmentEntity::getEnvironmentId, environmentId)
-                .eq(EnvironmentEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+    public EnvironmentView get(
+            String tenantId, String workspaceId, String appId, String environmentId) {
+        EnvironmentEntity entity =
+                environmentMapper.selectOne(
+                        new LambdaQueryWrapper<EnvironmentEntity>()
+                                .eq(EnvironmentEntity::getTenantId, tenantId)
+                                .eq(EnvironmentEntity::getWorkspaceId, workspaceId)
+                                .eq(EnvironmentEntity::getAppId, appId)
+                                .eq(EnvironmentEntity::getEnvironmentId, environmentId)
+                                .eq(EnvironmentEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (entity == null) {
-            throw new IllegalArgumentException("environment not found in tenant app scope: " + environmentId);
+            throw new IllegalArgumentException(
+                    "environment not found in tenant app scope: " + environmentId);
         }
         return toView(entity);
     }
@@ -91,13 +107,17 @@ public class EnvironmentApplicationService {
     @Transactional(readOnly = true)
     public List<EnvironmentView> list(String tenantId, String workspaceId, String appId) {
         applicationApplicationService.get(tenantId, workspaceId, appId);
-        return environmentMapper.selectList(new LambdaQueryWrapper<EnvironmentEntity>()
-                        .eq(EnvironmentEntity::getTenantId, tenantId)
-                        .eq(EnvironmentEntity::getWorkspaceId, workspaceId)
-                        .eq(EnvironmentEntity::getAppId, appId)
-                        .eq(EnvironmentEntity::getRowStatus, "ACTIVE")
-                        .orderByAsc(EnvironmentEntity::getCreatedAt))
-                .stream().map(EnvironmentApplicationService::toView).toList();
+        return environmentMapper
+                .selectList(
+                        new LambdaQueryWrapper<EnvironmentEntity>()
+                                .eq(EnvironmentEntity::getTenantId, tenantId)
+                                .eq(EnvironmentEntity::getWorkspaceId, workspaceId)
+                                .eq(EnvironmentEntity::getAppId, appId)
+                                .eq(EnvironmentEntity::getRowStatus, "ACTIVE")
+                                .orderByAsc(EnvironmentEntity::getCreatedAt))
+                .stream()
+                .map(EnvironmentApplicationService::toView)
+                .toList();
     }
 
     private static void validate(CreateEnvironmentRequest request) {
@@ -106,7 +126,8 @@ public class EnvironmentApplicationService {
         }
         require(request.environment(), "environment");
         if (!request.environment().matches("[a-z0-9][a-z0-9_-]{1,31}")) {
-            throw new IllegalArgumentException("environment must contain lowercase letters, digits, '_' or '-'");
+            throw new IllegalArgumentException(
+                    "environment must contain lowercase letters, digits, '_' or '-'");
         }
         positive(request.decisionTimeoutMs(), "decisionTimeoutMs");
         positive(request.maxQps(), "maxQps");
@@ -135,12 +156,21 @@ public class EnvironmentApplicationService {
 
     private static EnvironmentView toView(EnvironmentEntity entity) {
         return new EnvironmentView(
-                entity.getEnvironmentId(), entity.getTenantId(), entity.getAppId(),
-                entity.getWorkspaceId(), entity.getEnvironment(), entity.getDecisionMode(),
-                entity.getFailPolicy(), entity.getStaticFailAction(), entity.getDecisionTimeoutMs(),
-                entity.getMaxQps(), entity.getMaxBurst(), entity.getStatus(),
-                entity.getRoutingNamespace(), entity.getResourceRouteId(),
-                entity.getCreatedAt(), entity.getUpdatedAt()
-        );
+                entity.getEnvironmentId(),
+                entity.getTenantId(),
+                entity.getAppId(),
+                entity.getWorkspaceId(),
+                entity.getEnvironment(),
+                entity.getDecisionMode(),
+                entity.getFailPolicy(),
+                entity.getStaticFailAction(),
+                entity.getDecisionTimeoutMs(),
+                entity.getMaxQps(),
+                entity.getMaxBurst(),
+                entity.getStatus(),
+                entity.getRoutingNamespace(),
+                entity.getResourceRouteId(),
+                entity.getCreatedAt(),
+                entity.getUpdatedAt());
     }
 }

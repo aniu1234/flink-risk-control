@@ -17,6 +17,7 @@
 ## 2. 技术约束与建模规范
 
 1. 字段规范
+
    - 全局 ID 使用业务内可读的 26 位 ID（如 `tenant_id`、`decision_id` 等）；
    - 时间统一 `DATETIME(6)`；
    - 多租户查询统一以 `tenant_id` 为左侧条件；应用域查询必须带 `tenant_id + app_id + environment`；
@@ -80,6 +81,7 @@
 - 通用治理字段：`row_status / created_at / created_by / updated_at / updated_by / deleted_at / deleted_by / row_version / request_id / trace_id`
 
 **关键索引**：
+
 - `UNIQUE KEY uk_tenant_code (tenant_code)`
 - `INDEX idx_tenant_status_tier (tenant_tier, status)`
 - `INDEX idx_tenant_region_status (region, status)`
@@ -95,6 +97,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_workspace_tenant_code (tenant_id, workspace_code)`
 - `INDEX idx_workspace_status (tenant_id, status)`
 
@@ -113,6 +116,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_platform_user_email (email)`
 - `UNIQUE KEY uk_platform_user_phone (mobile_phone)`
 - `INDEX idx_platform_user_status (status)`
@@ -132,6 +136,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_tenant_user (tenant_id, user_id)`
 - `INDEX idx_member_user (user_id)`
 - `INDEX idx_member_workspace (workspace_id, status)`
@@ -144,6 +149,7 @@
 - `tenant_member_role`: `member_role_id` / `tenant_id` / `member_id` / `role_id` / `workspace_id` / `app_id` / `expires_at` / `is_default`。
 
 **关键索引**：
+
 - `UNIQUE KEY uk_tenant_role_code (tenant_id, role_code)`
 - `UNIQUE KEY uk_tenant_perm_code (tenant_id, permission_code)`
 - `INDEX idx_role_perm_role (role_id)` / `INDEX idx_member_role_member (member_id, status)`
@@ -165,6 +171,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_tenant_workspace_app_code (tenant_id, workspace_id, app_code)`
 - `INDEX idx_app_status_tier (tenant_id, status)`
 
@@ -186,6 +193,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_app_env_scope (tenant_id, app_id, environment)`
 - `INDEX idx_env_status (tenant_id, status)`
 
@@ -208,6 +216,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_credential_key_id (tenant_id, app_id, key_id)`
 - `INDEX idx_credential_status_env (tenant_id, environment_id, status)`
 
@@ -240,6 +249,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `INDEX idx_delivery_lookup (tenant_id, app_id, environment_id, delivery_status, next_retry_at)`
 - `INDEX idx_delivery_reference (tenant_id, event_type, decision_id, event_id)`
 
@@ -301,6 +311,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_rule_version_no (rule_id, version_no)`
 - `INDEX idx_rule_status (tenant_id, rule_id, status)`
 
@@ -318,6 +329,7 @@
 #### 4.3.5 `config_release` / `runtime_snapshot`
 
 - `config_release`：
+
   - `release_id` PK；`tenant_id/workspace_id/app_id/environment_id`
   - `release_no`（发布单号）
   - `release_type`（FULL/INCREMENTAL/ROLLBACK/HOT_FIX）
@@ -344,6 +356,7 @@
   - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_snapshot_version_scope (tenant_id, app_id, environment_id, snapshot_version)`
 - `INDEX idx_snapshot_status (tenant_id, snapshot_status, created_at)`
 
@@ -385,6 +398,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_event_scope_eventid (tenant_id, app_id, environment_id, event_id)`
 - `INDEX idx_event_time_subject (tenant_id, app_id, event_time)`
 
@@ -406,6 +420,7 @@
 - 通用治理字段
 
 **关键索引**：
+
 - `UNIQUE KEY uk_decision_req_idem (tenant_id, app_id, environment_id, request_id)`
 - `INDEX idx_decision_req_status (tenant_id, request_status, received_at)`
 
@@ -434,6 +449,7 @@
 - `created_at` / `updated_at`
 
 **关键索引**：
+
 - `UNIQUE KEY uk_decision_request (tenant_id, app_id, environment_id, request_id)`
 - `INDEX idx_decision_scope_time (tenant_id, app_id, environment_id, decided_at)`
 - `INDEX idx_decision_subject (tenant_id, subject_type, subject_id_hash, decided_at)`
@@ -455,12 +471,14 @@
 - `create_at`
 
 **关键索引**：
+
 - `UNIQUE KEY uk_hit_decision_rule (tenant_id, decision_id, rule_id, rule_version_id)`
 - `INDEX idx_hit_decision (tenant_id, decision_id, is_hit)`
 
 #### 4.4.5 `decision_disposition` 与 `decision_output`
 
 - `decision_disposition`：
+
   - `disposition_id` PK
   - `tenant_id / app_id / environment_id`
   - `decision_id` / `request_id`
@@ -492,6 +510,7 @@
 #### 4.5.1 `alert_rule` / `alert`
 
 - `alert_rule`：
+
   - `alert_rule_id` PK；`tenant_id / app_id / environment_id`
   - `rule_name` / `scene`
   - `metric_code` / `expr_json` / `window_size_sec`
@@ -520,6 +539,7 @@
 #### 4.5.2 `incident` / `incident_timeline`
 
 - `incident`：
+
   - `incident_id` PK；`tenant_id / workspace_id / app_id / environment_id`
   - `incident_type`（`PLATFORM/DECISION/CONNECTIVITY/SECURITY/BILLING`）
   - `title` / `severity` / `priority`
@@ -546,6 +566,7 @@
 #### 4.5.3 `risk_case` / `risk_case_transition` / `manual_feedback`
 
 - `risk_case`：
+
   - `case_id` PK；`tenant_id / app_id / environment_id`
   - `case_no`（租户内序号）
   - `case_type`（`FRAUD`/`ABUSE`/`ACCOUNT_TAKEOVER`/`MODEL_GAP`）
@@ -560,6 +581,7 @@
   - 通用治理字段
 
 - `risk_case_transition`：
+
   - `transition_id` PK；`case_id`
   - `from_status` / `to_status`
   - `transition_reason`
@@ -581,6 +603,7 @@
 #### 4.5.4 `list_definition` / `list_entry`
 
 - `list_definition`：
+
   - `list_id` PK
   - `tenant_id / app_id / environment_id`
   - `list_name` / `list_type`（黑名单/白名单/观察名单）
@@ -612,6 +635,7 @@
 #### 4.6.1 `plan` / `pricing_metric` / `plan_price_tier`
 
 - `plan`：
+
   - `plan_id` PK / `plan_code`
   - `plan_name` / `plan_version`
   - `billing_cycle`（`MONTHLY/YEARLY/ANNUAL/TRIAL`）
@@ -624,6 +648,7 @@
   - 通用治理字段
 
 - `pricing_metric`：
+
   - `metric_id` PK
   - `metric_code`（`decision_count / event_count / webhook_calls / rule_execution_ms`）
   - `metric_name` / `unit` / `default_unit_price`
@@ -645,6 +670,7 @@
 #### 4.6.2 `tenant_subscription` / `entitlement_snapshot`
 
 - `tenant_subscription`：
+
   - `subscription_id` PK
   - `tenant_id` / `plan_id`
   - `plan_version`
@@ -673,6 +699,7 @@
 #### 4.6.3 `usage_ledger` / `usage_daily_summary` / `invoice` / `invoice_item`
 
 - `usage_ledger`：
+
   - `tenant_id + usage_event_id` PK（分区键前缀 + 用量事件 ID）
   - `tenant_id / workspace_id / app_id / environment_id`
   - `billing_period`（`yyyy-mm`）
@@ -692,6 +719,7 @@
   - 通用治理字段
 
 - `usage_daily_summary`：
+
   - `summary_id` PK
   - `tenant_id / app_id / environment_id / metric_code`
   - `summary_date`
@@ -703,6 +731,7 @@
   - `period_aggregation_tag`
 
 - `invoice`：
+
   - `invoice_id` PK
   - `tenant_id` / `subscription_id` / `period_start` / `period_end`
   - `invoice_no`（租户内唯一）
@@ -731,6 +760,7 @@
 #### 4.6.4 `billing_adapter_event` / `reconciliation_issue`
 
 - `billing_adapter_event`：
+
   - `billing_event_id` PK / `tenant_id / invoice_id`
   - `event_type`（`DRAFT_GENERATED/REVIEWED/SETTLED/PAID/REFUND/ADJUSTMENT`）
   - `direction`（`INBOUND/OUTBOUND`）
@@ -802,6 +832,7 @@
 #### 4.8.1 `onboarding_task` / `onboarding_step`
 
 - `onboarding_task`：
+
   - `task_id` PK
   - `tenant_id`
   - `task_type`（`TRIAL_SETUP/PRODUCTION_ONLINE/SECURITY_HARDEN/COMPLIANCE_AUDIT`）
@@ -828,6 +859,7 @@
 #### 4.8.2 `support_ticket` / `support_session`
 
 - `support_ticket`：
+
   - `ticket_id` PK / `tenant_id`
   - `request_channel`（电话/邮件/工单）
   - `priority` / `severity`
@@ -900,6 +932,7 @@
 ## 5. 索引、分区与高可用建议（无 FK 方案）
 
 1. 高并发与范围查询优先级
+
 - MySQL `KEY(tenant_id)` 分区要求所有主键/唯一键包含分区列。因此 `event_ingest`、`decision_fact`、`decision_rule_hit`、`usage_ledger`、`api_request_log`、`webhook_delivery` 均使用 `tenant_id + 业务 ID` 复合主键；业务查询必须携带租户上下文。
 - 已在 DDL 中落地的高频表优化（可直接执行验收）：
   - `event_ingest`
@@ -936,6 +969,7 @@
 - 其余高频表（`alert`、`incident`、`risk_case`）建议按月归档 + 冷热分层。
 
 2. 重要唯一性约束（无 FK）
+
 - `tenant`：`tenant_code`
 - `workspace`：`tenant_id + workspace_code`
 - `application`：`tenant_id + workspace_id + app_code`
@@ -946,6 +980,7 @@
 - `support_ticket`：`tenant_id + external_ticket_no`
 
 3. 数据保留与归档
+
 - 决策明细、规则命中、事件原文建议 30~90 天热数据 + 归档到对象存储；
 - 审计与安全日志建议保留 365 天以上（根据合规要求可上调）；
 - 告警/事件按 `resolved_at` + `retention_days` 自动清理；

@@ -3,15 +3,19 @@ package com.qinyadan.risk.control.eventing.infrastructure;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("event_ingest")
 public class EventIngestEntity {
     @TableId(value = "event_id", type = IdType.INPUT)
     private String eventId;
+
     private String tenantId;
     private String workspaceId;
     private String appId;

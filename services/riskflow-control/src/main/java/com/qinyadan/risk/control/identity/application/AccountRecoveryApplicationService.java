@@ -8,15 +8,14 @@ import com.qinyadan.risk.control.identity.infrastructure.MfaFactorMapper;
 import com.qinyadan.risk.control.identity.infrastructure.PlatformUserEntity;
 import com.qinyadan.risk.control.identity.infrastructure.PlatformUserMapper;
 import com.qinyadan.risk.platform.id.RiskIds;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Locale;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -44,7 +43,9 @@ public class AccountRecoveryApplicationService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        int consumed = recoveryCodeMapper.consume(user.getUserId(), hash(recoveryCode), now, operationId, traceId);
+        int consumed =
+                recoveryCodeMapper.consume(
+                        user.getUserId(), hash(recoveryCode), now, operationId, traceId);
         if (consumed != 1) {
             securityEventRecorder.accountRecovery(identifier, false, operationId, traceId);
             return;
@@ -64,8 +65,11 @@ public class AccountRecoveryApplicationService {
 
     private static String hash(String value) {
         try {
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(
-                    MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+            return Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(
+                            MessageDigest.getInstance("SHA-256")
+                                    .digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception exception) {
             throw new IllegalStateException("recovery code hashing failed", exception);
         }
@@ -81,5 +85,7 @@ public class AccountRecoveryApplicationService {
         return value.trim().toUpperCase(Locale.ROOT);
     }
 
-    private static boolean blank(String value) { return value == null || value.isBlank(); }
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
+    }
 }

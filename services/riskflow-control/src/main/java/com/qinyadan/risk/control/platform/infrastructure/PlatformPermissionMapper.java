@@ -1,14 +1,14 @@
 package com.qinyadan.risk.control.platform.infrastructure;
 
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
-import java.util.List;
-
 @Mapper
 public interface PlatformPermissionMapper {
-    @Select("""
+    @Select(
+            """
             SELECT permission.effect
             FROM platform_user_role user_role
             JOIN platform_role role_def
@@ -29,6 +29,6 @@ public interface PlatformPermissionMapper {
               AND (user_role.effective_to IS NULL OR user_role.effective_to > UTC_TIMESTAMP(6))
               AND permission.permission_code = #{permissionCode}
             """)
-    List<String> findEffects(@Param("userId") String userId,
-                             @Param("permissionCode") String permissionCode);
+    List<String> findEffects(
+            @Param("userId") String userId, @Param("permissionCode") String permissionCode);
 }

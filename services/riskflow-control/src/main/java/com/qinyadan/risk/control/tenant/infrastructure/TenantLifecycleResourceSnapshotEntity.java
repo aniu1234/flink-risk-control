@@ -1,11 +1,14 @@
 package com.qinyadan.risk.control.tenant.infrastructure;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("tenant_lifecycle_resource_snapshot")
 public class TenantLifecycleResourceSnapshotEntity {
     private String taskId;

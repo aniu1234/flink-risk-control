@@ -10,6 +10,4 @@ public record PermissionView(
         String action,
         String effect,
         String description,
-        LocalDateTime createdAt
-) {
-}
+        LocalDateTime createdAt) {}

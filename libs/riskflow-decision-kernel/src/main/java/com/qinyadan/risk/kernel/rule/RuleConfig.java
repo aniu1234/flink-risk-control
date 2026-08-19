@@ -1,25 +1,22 @@
 package com.qinyadan.risk.kernel.rule;
 
 import com.qinyadan.risk.contracts.decision.RiskLevel;
-
 import java.io.Serializable;
 
-/**
- * 规则配置
- */
+/** 规则配置 */
 public class RuleConfig implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String id;                 // 规则ID
-    private String name;               // 规则名称
-    private String expression;         // AviatorScript 表达式
-    private RiskLevel riskLevel;       // 风险等级
-    private String action;             // 处理动作
-    private int weight;                // 权重
-    private boolean enabled;           // 是否启用
-    private String description;        // 描述
-    private long createTime;           // 创建时间
-    private long updateTime;           // 更新时间
+    private String id; // 规则ID
+    private String name; // 规则名称
+    private String expression; // AviatorScript 表达式
+    private RiskLevel riskLevel; // 风险等级
+    private String action; // 处理动作
+    private int weight; // 权重
+    private boolean enabled; // 是否启用
+    private String description; // 描述
+    private long createTime; // 创建时间
+    private long updateTime; // 更新时间
 
     public RuleConfig() {
         this.createTime = System.currentTimeMillis();
@@ -118,14 +115,25 @@ public class RuleConfig implements Serializable {
 
     @Override
     public String toString() {
-        return "RuleConfig{" +
-                "id='" + id + '\'' +
-                ", name='" + name + '\'' +
-                ", expression='" + expression + '\'' +
-                ", riskLevel=" + riskLevel +
-                ", action='" + action + '\'' +
-                ", weight=" + weight +
-                ", enabled=" + enabled +
-                '}';
+        return "RuleConfig{"
+                + "id='"
+                + id
+                + '\''
+                + ", name='"
+                + name
+                + '\''
+                + ", expression='"
+                + expression
+                + '\''
+                + ", riskLevel="
+                + riskLevel
+                + ", action='"
+                + action
+                + '\''
+                + ", weight="
+                + weight
+                + ", enabled="
+                + enabled
+                + '}';
     }
 }

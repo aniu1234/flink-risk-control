@@ -1,19 +1,19 @@
 # RiskFlow V1 开发实施计划
 
-> 版本：v1.0  目标：在保持可回滚的前提下，把当前 Flink Demo 演进为模块化 SaaS 风控平台。
+> 版本：v1.0 目标：在保持可回滚的前提下，把当前 Flink Demo 演进为模块化 SaaS 风控平台。
 
 ## 1. 实施状态
 
-| 阶段 | 目标 | 状态 | 产出 |
-|---|---|---|---|
-| Phase 0 | Agent 约束、目录和依赖基线 | 已完成 | `AGENTS.md`、新 Maven 模块、包边界 |
-| Phase 1 | 契约、规则内核和租户上下文 | 进行中 | 契约、内核、租户边界和首批单元测试已落地 |
-| Phase 2 | 控制面模块化单体 | 进行中 | Tenant 聚合首个纵切已落地，继续 IAM、Strategy、Release |
-| Phase 3 | 在线同步决策 | 待开始 | Snapshot、Feature、Idempotency、Decision API |
-| Phase 4 | Flink 数据面升级 | 待开始 | Tenant Key、State、CEP、Fact Event、DLQ |
-| Phase 5 | Worker、投影和计量 | 待开始 | Fact Writer、ClickHouse、Usage、Webhook |
-| Phase 6 | 前端和运营闭环 | 待开始 | Console、发布灰度、处置、账单和审计 |
-| Phase 7 | 性能、安全、迁移和上线 | 待开始 | 压测、灾备、观测、灰度和回滚 |
+| 阶段    | 目标                       | 状态   | 产出                                                   |
+| ------- | -------------------------- | ------ | ------------------------------------------------------ |
+| Phase 0 | Agent 约束、目录和依赖基线 | 已完成 | `AGENTS.md`、新 Maven 模块、包边界                     |
+| Phase 1 | 契约、规则内核和租户上下文 | 进行中 | 契约、内核、租户边界和首批单元测试已落地               |
+| Phase 2 | 控制面模块化单体           | 进行中 | Tenant 聚合首个纵切已落地，继续 IAM、Strategy、Release |
+| Phase 3 | 在线同步决策               | 待开始 | Snapshot、Feature、Idempotency、Decision API           |
+| Phase 4 | Flink 数据面升级           | 待开始 | Tenant Key、State、CEP、Fact Event、DLQ                |
+| Phase 5 | Worker、投影和计量         | 待开始 | Fact Writer、ClickHouse、Usage、Webhook                |
+| Phase 6 | 前端和运营闭环             | 待开始 | Console、发布灰度、处置、账单和审计                    |
+| Phase 7 | 性能、安全、迁移和上线     | 待开始 | 压测、灾备、观测、灰度和回滚                           |
 
 ## 2. Phase 0 已实施内容
 
@@ -92,11 +92,11 @@
 
 ## 7. Phase 5-7：投影、运营与上线
 
-| 阶段 | 关键任务 | 上线门禁 |
-|---|---|---|
+| 阶段    | 关键任务                                                                   | 上线门禁                     |
+| ------- | -------------------------------------------------------------------------- | ---------------------------- |
 | Phase 5 | Fact Writer、MySQL 幂等落库、ClickHouse 投影、Usage Ledger、Webhook Worker | 事实对账、重复消费、DLQ 重放 |
-| Phase 6 | Console 页面、发布灰度、风险处置、审计和账单 | 端到端业务验收、权限验收 |
-| Phase 7 | OTel、压测、故障演练、数据迁移、灰度发布和回滚 | SLO、RTO/RPO、安全和回滚门禁 |
+| Phase 6 | Console 页面、发布灰度、风险处置、审计和账单                               | 端到端业务验收、权限验收     |
+| Phase 7 | OTel、压测、故障演练、数据迁移、灰度发布和回滚                             | SLO、RTO/RPO、安全和回滚门禁 |
 
 ## 8. 每个任务的实施模板
 

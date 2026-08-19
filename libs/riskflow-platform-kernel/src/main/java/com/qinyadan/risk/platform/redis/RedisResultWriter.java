@@ -4,10 +4,7 @@ import com.qinyadan.risk.contracts.decision.RiskResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Redis 结果写入器（Flink 2.x 兼容版本）
- * 使用 foreach() 替代 addSink()
- */
+/** Redis 结果写入器（Flink 2.x 兼容版本） 使用 foreach() 替代 addSink() */
 public class RedisResultWriter {
     private static final Logger logger = LoggerFactory.getLogger(RedisResultWriter.class);
 
@@ -23,7 +20,8 @@ public class RedisResultWriter {
         this(redisHost, redisPort, null, redisDatabase, timeout);
     }
 
-    public RedisResultWriter(String redisHost, int redisPort, String redisPassword, int redisDatabase, int timeout) {
+    public RedisResultWriter(
+            String redisHost, int redisPort, String redisPassword, int redisDatabase, int timeout) {
         this.redisHost = redisHost;
         this.redisPort = redisPort;
         this.redisPassword = redisPassword;

@@ -12,6 +12,4 @@ public record MemberView(
         String memberType,
         String status,
         LocalDateTime invitedAt,
-        LocalDateTime joinedAt
-) {
-}
+        LocalDateTime joinedAt) {}

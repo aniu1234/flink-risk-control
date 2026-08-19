@@ -1,5 +1,12 @@
 package com.qinyadan.risk.control.identity.application;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.qinyadan.risk.control.identity.api.CurrentAccessView;
 import com.qinyadan.risk.control.identity.infrastructure.TenantMemberEntity;
@@ -13,47 +20,61 @@ import com.qinyadan.risk.control.identity.infrastructure.TenantRoleMapper;
 import com.qinyadan.risk.control.identity.infrastructure.TenantRolePermissionEntity;
 import com.qinyadan.risk.control.identity.infrastructure.TenantRolePermissionMapper;
 import com.qinyadan.risk.platform.context.TenantContext;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.Test;
 
 class PermissionAuthorizerTest {
     private final TenantMemberMapper memberMapper = mock(TenantMemberMapper.class);
     private final TenantMemberRoleMapper memberRoleMapper = mock(TenantMemberRoleMapper.class);
     private final TenantRoleMapper roleMapper = mock(TenantRoleMapper.class);
-    private final TenantRolePermissionMapper rolePermissionMapper = mock(TenantRolePermissionMapper.class);
+    private final TenantRolePermissionMapper rolePermissionMapper =
+            mock(TenantRolePermissionMapper.class);
     private final TenantPermissionMapper permissionMapper = mock(TenantPermissionMapper.class);
-    private final PermissionAuthorizer authorizer = new PermissionAuthorizer(
-            memberMapper, memberRoleMapper, roleMapper, rolePermissionMapper, permissionMapper);
-    private final CurrentAccessApplicationService service = new CurrentAccessApplicationService(
-            authorizer, new ServerMenuCatalog());
+    private final PermissionAuthorizer authorizer =
+            new PermissionAuthorizer(
+                    memberMapper,
+                    memberRoleMapper,
+                    roleMapper,
+                    rolePermissionMapper,
+                    permissionMapper);
+    private final CurrentAccessApplicationService service =
+            new CurrentAccessApplicationService(authorizer, new ServerMenuCatalog());
 
     @Test
     @SuppressWarnings("unchecked")
     void denyOverridesAllowAndRemovesProtectedMenu() {
         when(memberMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(member());
         when(memberRoleMapper.selectList(any(LambdaQueryWrapper.class)))
-                .thenReturn(List.of(binding("binding-allow", "role-allow"), binding("binding-deny", "role-deny")));
+                .thenReturn(
+                        List.of(
+                                binding("binding-allow", "role-allow"),
+                                binding("binding-deny", "role-deny")));
         when(roleMapper.selectList(any(LambdaQueryWrapper.class)))
                 .thenReturn(List.of(role("role-allow"), role("role-deny")));
-        when(rolePermissionMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of(
-                relation("relation-strategy", "role-allow", "permission-strategy"),
-                relation("relation-release-allow", "role-allow", "permission-release-allow"),
-                relation("relation-release-deny", "role-deny", "permission-release-deny")));
-        when(permissionMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of(
-                permission("permission-strategy", "strategy.rule_set.read", "ALLOW"),
-                permission("permission-release-allow", "release.read", "ALLOW"),
-                permission("permission-release-deny", "release.read", "DENY")));
+        when(rolePermissionMapper.selectList(any(LambdaQueryWrapper.class)))
+                .thenReturn(
+                        List.of(
+                                relation("relation-strategy", "role-allow", "permission-strategy"),
+                                relation(
+                                        "relation-release-allow",
+                                        "role-allow",
+                                        "permission-release-allow"),
+                                relation(
+                                        "relation-release-deny",
+                                        "role-deny",
+                                        "permission-release-deny")));
+        when(permissionMapper.selectList(any(LambdaQueryWrapper.class)))
+                .thenReturn(
+                        List.of(
+                                permission(
+                                        "permission-strategy", "strategy.rule_set.read", "ALLOW"),
+                                permission("permission-release-allow", "release.read", "ALLOW"),
+                                permission("permission-release-deny", "release.read", "DENY")));
 
-        CurrentAccessView result = service.get(TenantContext.fromTrustedClaims(
-                "tenant-1", "workspace-1", "app-1", "environment-1", "user-1"));
+        CurrentAccessView result =
+                service.get(
+                        TenantContext.fromTrustedClaims(
+                                "tenant-1", "workspace-1", "app-1", "environment-1", "user-1"));
 
         assertEquals(List.of("strategy.rule_set.read"), result.allowedPermissions());
         assertEquals(List.of("release.read"), result.deniedPermissions());
@@ -96,7 +117,8 @@ class PermissionAuthorizerTest {
         return value;
     }
 
-    private static TenantRolePermissionEntity relation(String id, String roleId, String permissionId) {
+    private static TenantRolePermissionEntity relation(
+            String id, String roleId, String permissionId) {
         TenantRolePermissionEntity value = new TenantRolePermissionEntity();
         value.setTenantId("tenant-1");
         value.setRoleId(roleId);

@@ -2,15 +2,17 @@ package com.qinyadan.risk.control.identity.infrastructure;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("account_recovery_code")
 public class AccountRecoveryCodeEntity {
-    @TableId
-    private String recoveryCodeId;
+    @TableId private String recoveryCodeId;
     private String userId;
     private String codeHash;
     private LocalDateTime expiresAt;

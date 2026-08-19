@@ -21,17 +21,26 @@ public class StepUpInterceptor implements HandlerInterceptor {
     private final MfaApplicationService mfaApplicationService;
 
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+    public boolean preHandle(
+            HttpServletRequest request, HttpServletResponse response, Object handler) {
         if (!(handler instanceof HandlerMethod method)) return true;
-        RequireStepUp requirement = AnnotatedElementUtils.findMergedAnnotation(method.getMethod(), RequireStepUp.class);
+        RequireStepUp requirement =
+                AnnotatedElementUtils.findMergedAnnotation(method.getMethod(), RequireStepUp.class);
         if (requirement == null) {
-            requirement = AnnotatedElementUtils.findMergedAnnotation(method.getBeanType(), RequireStepUp.class);
+            requirement =
+                    AnnotatedElementUtils.findMergedAnnotation(
+                            method.getBeanType(), RequireStepUp.class);
         }
         if (requirement == null) return true;
         TenantContext context = TenantContextHolder.get();
-        if (context == null) throw new StepUpRequiredException(requirement.value(), "authenticated context is required");
-        mfaApplicationService.consumeStepUp(context, (String) request.getAttribute(SESSION_ATTRIBUTE),
-                requirement.value(), request.getHeader(TOKEN_HEADER));
+        if (context == null)
+            throw new StepUpRequiredException(
+                    requirement.value(), "authenticated context is required");
+        mfaApplicationService.consumeStepUp(
+                context,
+                (String) request.getAttribute(SESSION_ATTRIBUTE),
+                requirement.value(),
+                request.getHeader(TOKEN_HEADER));
         return true;
     }
 }

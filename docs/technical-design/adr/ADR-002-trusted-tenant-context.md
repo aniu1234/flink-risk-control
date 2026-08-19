@@ -30,4 +30,3 @@
 ## 验证
 
 使用 A/B 租户相同资源编码、subjectId、eventId 覆盖 API、SQL、Redis、Kafka、Flink、导出和恢复测试，任何串租均阻断发布。
-

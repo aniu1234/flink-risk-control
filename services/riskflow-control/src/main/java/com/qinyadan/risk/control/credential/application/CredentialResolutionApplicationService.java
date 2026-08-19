@@ -9,20 +9,19 @@ import com.qinyadan.risk.contracts.credential.CredentialScope;
 import com.qinyadan.risk.control.credential.infrastructure.ApiCredentialEntity;
 import com.qinyadan.risk.control.credential.infrastructure.ApiCredentialMapper;
 import com.qinyadan.risk.control.credential.infrastructure.CredentialSecretGenerator;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class CredentialResolutionApplicationService {
-    private static final TypeReference<List<String>> STRING_LIST = new TypeReference<>() { };
+    private static final TypeReference<List<String>> STRING_LIST = new TypeReference<>() {};
 
     private final ApiCredentialMapper credentialMapper;
     private final CredentialSecretGenerator secretGenerator;
@@ -30,16 +29,27 @@ public class CredentialResolutionApplicationService {
 
     @Transactional(readOnly = true)
     public Optional<CredentialScope> resolve(CredentialResolveRequest request) {
-        if (request == null || blank(request.keyId()) || blank(request.clientSecret())) return Optional.empty();
-        ApiCredentialEntity credential = credentialMapper.selectOne(new LambdaQueryWrapper<ApiCredentialEntity>()
-                .eq(ApiCredentialEntity::getKeyId, request.keyId())
-                .eq(ApiCredentialEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
-        if (!active(credential) || !secretMatches(credential, request.clientSecret())) return Optional.empty();
-        return Optional.of(new CredentialScope(credential.getCredentialId(), credential.getTenantId(),
-                credential.getWorkspaceId(), credential.getAppId(), credential.getEnvironmentId(),
-                credential.getCredentialType(), scopes(credential.getScopeJson()),
-                credential.getRateLimitPerMinute(), credential.getRateLimitPerHour()));
+        if (request == null || blank(request.keyId()) || blank(request.clientSecret()))
+            return Optional.empty();
+        ApiCredentialEntity credential =
+                credentialMapper.selectOne(
+                        new LambdaQueryWrapper<ApiCredentialEntity>()
+                                .eq(ApiCredentialEntity::getKeyId, request.keyId())
+                                .eq(ApiCredentialEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
+        if (!active(credential) || !secretMatches(credential, request.clientSecret()))
+            return Optional.empty();
+        return Optional.of(
+                new CredentialScope(
+                        credential.getCredentialId(),
+                        credential.getTenantId(),
+                        credential.getWorkspaceId(),
+                        credential.getAppId(),
+                        credential.getEnvironmentId(),
+                        credential.getCredentialType(),
+                        scopes(credential.getScopeJson()),
+                        credential.getRateLimitPerMinute(),
+                        credential.getRateLimitPerHour()));
     }
 
     private boolean secretMatches(ApiCredentialEntity credential, String clientSecret) {
@@ -58,8 +68,10 @@ public class CredentialResolutionApplicationService {
     }
 
     private static boolean active(ApiCredentialEntity credential) {
-        if (credential == null || !"ACTIVE".equals(credential.getStatus())
-                || !"API_KEY".equals(credential.getCredentialType()) || blank(credential.getSecretHash())) {
+        if (credential == null
+                || !"ACTIVE".equals(credential.getStatus())
+                || !"API_KEY".equals(credential.getCredentialType())
+                || blank(credential.getSecretHash())) {
             return false;
         }
         LocalDateTime now = LocalDateTime.now();

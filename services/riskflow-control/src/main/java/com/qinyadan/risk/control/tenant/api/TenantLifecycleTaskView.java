@@ -18,9 +18,14 @@ public record TenantLifecycleTaskView(
         BigDecimal completionPercent,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        List<StepView> steps
-) {
-    public record StepView(String stepCode, String stepName, String stepStatus, String stepExecutor,
-                           Integer retryCount, String blockingReason, LocalDateTime startAt,
-                           LocalDateTime doneAt) { }
+        List<StepView> steps) {
+    public record StepView(
+            String stepCode,
+            String stepName,
+            String stepStatus,
+            String stepExecutor,
+            Integer retryCount,
+            String blockingReason,
+            LocalDateTime startAt,
+            LocalDateTime doneAt) {}
 }

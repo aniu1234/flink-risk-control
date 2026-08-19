@@ -1,7 +1,6 @@
 package com.qinyadan.risk.kernel.compiler;
 
 import com.googlecode.aviator.Expression;
-
 import java.util.Map;
 
 /** Compiled rule IR wrapper; the engine implementation remains replaceable. */
@@ -21,6 +20,11 @@ public final class CompiledRule {
         return result instanceof Boolean && (Boolean) result;
     }
 
-    public String getRuleId() { return ruleId; }
-    public String getExpression() { return expression; }
+    public String getRuleId() {
+        return ruleId;
+    }
+
+    public String getExpression() {
+        return expression;
+    }
 }

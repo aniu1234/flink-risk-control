@@ -8,5 +8,7 @@ public class StepUpRequiredException extends RuntimeException {
         this.action = action;
     }
 
-    public String getAction() { return action; }
+    public String getAction() {
+        return action;
+    }
 }

@@ -30,14 +30,14 @@ mvn -pl contracts,services/riskflow-control,services/riskflow-online -am install
 
 结果：
 
-| 场景 | HTTP | 数据与消息结果 |
-| --- | --- | --- |
-| 合法 LOGIN 事件 | `202` | `event_ingest=OK`，Outbox `SENT`，Kafka `+1` |
-| 相同事件重复接入 | `200` | 返回 `DUPLICATE`，不新增 Outbox/Kafka 消息 |
+| 场景                  | HTTP  | 数据与消息结果                                                       |
+| --------------------- | ----- | -------------------------------------------------------------------- |
+| 合法 LOGIN 事件       | `202` | `event_ingest=OK`，Outbox `SENT`，Kafka `+1`                         |
+| 相同事件重复接入      | `200` | 返回 `DUPLICATE`，不新增 Outbox/Kafka 消息                           |
 | 金额为负的 ORDER 事件 | `422` | `event_ingest=INVALID`，错误码 `ORDER_AMOUNT_INVALID`，不创建 Outbox |
-| 查询非法事件 | `200` | 返回 `INVALID` 且可重放 |
-| 伪造 app 作用域 | `403` | 可信 CredentialScope 拒绝越权 |
-| 修正金额后重放 | `202` | 更新为 `OK/REPLAY`，新增一条 Outbox 和 Kafka 消息 |
+| 查询非法事件          | `200` | 返回 `INVALID` 且可重放                                              |
+| 伪造 app 作用域       | `403` | 可信 CredentialScope 拒绝越权                                        |
+| 修正金额后重放        | `202` | 更新为 `OK/REPLAY`，新增一条 Outbox 和 Kafka 消息                    |
 
 最终计数：Kafka `2` 条消息、`event_ingest` `2` 行、`outbox_event` `2` 行。Kafka Key 和应用日志均未出现原始 `subjectId`。
 

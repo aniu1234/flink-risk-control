@@ -24,10 +24,13 @@ public class TemporalProductionOnboardingWorker {
 
     public TemporalProductionOnboardingWorker(
             ControlPlaneProductionOnboardingActivities activities,
-            @Value("${riskflow.worker.production-onboarding.temporal-target:127.0.0.1:7233}") String target,
-            @Value("${riskflow.worker.production-onboarding.temporal-namespace:default}") String namespace,
-            @Value("${riskflow.worker.production-onboarding.task-queue:riskflow-production-onboarding}")
-            String taskQueue) {
+            @Value("${riskflow.worker.production-onboarding.temporal-target:127.0.0.1:7233}")
+                    String target,
+            @Value("${riskflow.worker.production-onboarding.temporal-namespace:default}")
+                    String namespace,
+            @Value(
+                            "${riskflow.worker.production-onboarding.task-queue:riskflow-production-onboarding}")
+                    String taskQueue) {
         this.activitiesHolder = new ProductionOnboardingActivitiesHolder(activities);
         this.target = target;
         this.namespace = namespace;
@@ -36,10 +39,13 @@ public class TemporalProductionOnboardingWorker {
 
     @PostConstruct
     void start() {
-        serviceStubs = WorkflowServiceStubs.newServiceStubs(
-                WorkflowServiceStubsOptions.newBuilder().setTarget(target).build());
-        WorkflowClient client = WorkflowClient.newInstance(serviceStubs,
-                WorkflowClientOptions.newBuilder().setNamespace(namespace).build());
+        serviceStubs =
+                WorkflowServiceStubs.newServiceStubs(
+                        WorkflowServiceStubsOptions.newBuilder().setTarget(target).build());
+        WorkflowClient client =
+                WorkflowClient.newInstance(
+                        serviceStubs,
+                        WorkflowClientOptions.newBuilder().setNamespace(namespace).build());
         workerFactory = WorkerFactory.newInstance(client);
         Worker worker = workerFactory.newWorker(taskQueue);
         worker.registerWorkflowImplementationTypes(ProductionOnboardingWorkflowImpl.class);
@@ -54,6 +60,5 @@ public class TemporalProductionOnboardingWorker {
     }
 
     private record ProductionOnboardingActivitiesHolder(
-            ControlPlaneProductionOnboardingActivities activities) {
-    }
+            ControlPlaneProductionOnboardingActivities activities) {}
 }

@@ -14,5 +14,4 @@ public record AccountSessionView(
         LocalDateTime loginAt,
         LocalDateTime lastSeenAt,
         LocalDateTime expiresAt,
-        LocalDateTime revokedAt
-) { }
+        LocalDateTime revokedAt) {}

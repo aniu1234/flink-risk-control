@@ -16,14 +16,13 @@ import com.qinyadan.risk.control.tenant.application.ApplicationApplicationServic
 import com.qinyadan.risk.control.tenant.application.EnvironmentApplicationService;
 import com.qinyadan.risk.control.tenant.application.WorkspaceApplicationService;
 import com.qinyadan.risk.platform.id.RiskIds;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Objects;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -47,26 +46,44 @@ public class IdentitySessionApplicationService {
     }
 
     @Transactional
-    public SessionView create(CreateSessionRequest request, String requestId, String traceId,
-                              SessionClientMetadata metadata) {
+    public SessionView create(
+            CreateSessionRequest request,
+            String requestId,
+            String traceId,
+            SessionClientMetadata metadata) {
         validate(request);
         TenantMemberEntity member = activeMember(request.memberId());
         if (!Objects.equals(member.getIdentityProvider(), request.identityProvider())
                 || !Objects.equals(member.getProviderSubject(), request.providerSubject())) {
             throw new IllegalArgumentException("external identity does not match member binding");
         }
-        if (member.getWorkspaceId() != null && !member.getWorkspaceId().equals(request.workspaceId())) {
+        if (member.getWorkspaceId() != null
+                && !member.getWorkspaceId().equals(request.workspaceId())) {
             throw new IllegalArgumentException("member is not bound to the requested workspace");
         }
         PlatformUserEntity user = activeUser(member.getUserId());
-        validateScope(member.getTenantId(), request.workspaceId(), request.appId(), request.environment());
+        validateScope(
+                member.getTenantId(),
+                request.workspaceId(),
+                request.appId(),
+                request.environment());
 
-        long accessTtl = request.expiresInSeconds() == null
-                ? DEFAULT_ACCESS_TTL_SECONDS : request.expiresInSeconds();
-        String purpose = request.sessionPurpose() == null || request.sessionPurpose().isBlank()
-                ? "WEB" : request.sessionPurpose().trim();
-        JwtTokenService.IssuedToken accessToken = issueAccessToken(
-                user, member, request.workspaceId(), request.appId(), request.environment(), accessTtl);
+        long accessTtl =
+                request.expiresInSeconds() == null
+                        ? DEFAULT_ACCESS_TTL_SECONDS
+                        : request.expiresInSeconds();
+        String purpose =
+                request.sessionPurpose() == null || request.sessionPurpose().isBlank()
+                        ? "WEB"
+                        : request.sessionPurpose().trim();
+        JwtTokenService.IssuedToken accessToken =
+                issueAccessToken(
+                        user,
+                        member,
+                        request.workspaceId(),
+                        request.appId(),
+                        request.environment(),
+                        accessTtl);
         RefreshTokenService.IssuedRefreshToken refreshToken = refreshTokenService.issue();
 
         LocalDateTime now = LocalDateTime.now();
@@ -103,8 +120,15 @@ public class IdentitySessionApplicationService {
         user.setLastLoginAt(now);
         user.setUpdatedAt(now);
         platformUserMapper.updateById(user);
-        return toView(accessToken, refreshToken.value(), accessTtl, user, member,
-                request.workspaceId(), request.appId(), request.environment());
+        return toView(
+                accessToken,
+                refreshToken.value(),
+                accessTtl,
+                user,
+                member,
+                request.workspaceId(),
+                request.appId(),
+                request.environment());
     }
 
     @Transactional
@@ -113,16 +137,19 @@ public class IdentitySessionApplicationService {
             throw new IllegalArgumentException("refreshToken must not be blank");
         }
         String currentHash = refreshTokenService.hash(request.refreshToken());
-        IdentitySessionEntity session = identitySessionMapper.selectOne(
-                new LambdaQueryWrapper<IdentitySessionEntity>()
-                        .eq(IdentitySessionEntity::getRefreshTokenHash, currentHash)
-                        .eq(IdentitySessionEntity::getActive, true)
-                        .eq(IdentitySessionEntity::getRowStatus, "ACTIVE")
-                        .last("LIMIT 1"));
+        IdentitySessionEntity session =
+                identitySessionMapper.selectOne(
+                        new LambdaQueryWrapper<IdentitySessionEntity>()
+                                .eq(IdentitySessionEntity::getRefreshTokenHash, currentHash)
+                                .eq(IdentitySessionEntity::getActive, true)
+                                .eq(IdentitySessionEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         LocalDateTime now = LocalDateTime.now();
-        if (session == null || session.getRefreshExpiresAt() == null
+        if (session == null
+                || session.getRefreshExpiresAt() == null
                 || !session.getRefreshExpiresAt().isAfter(now)) {
-            throw new IllegalStateException("refresh token is invalid, expired, or already rotated");
+            throw new IllegalStateException(
+                    "refresh token is invalid, expired, or already rotated");
         }
 
         TenantMemberEntity member = activeMember(session.getMembershipId());
@@ -130,23 +157,46 @@ public class IdentitySessionApplicationService {
             throw new IllegalArgumentException("refresh token scope does not match membership");
         }
         PlatformUserEntity user = activeUser(session.getUserId());
-        validateScope(session.getTenantId(), session.getWorkspaceId(),
-                session.getAppId(), session.getEnvironmentId());
+        validateScope(
+                session.getTenantId(),
+                session.getWorkspaceId(),
+                session.getAppId(),
+                session.getEnvironmentId());
 
-        JwtTokenService.IssuedToken accessToken = issueAccessToken(user, member,
-                session.getWorkspaceId(), session.getAppId(), session.getEnvironmentId(),
-                DEFAULT_ACCESS_TTL_SECONDS);
+        JwtTokenService.IssuedToken accessToken =
+                issueAccessToken(
+                        user,
+                        member,
+                        session.getWorkspaceId(),
+                        session.getAppId(),
+                        session.getEnvironmentId(),
+                        DEFAULT_ACCESS_TTL_SECONDS);
         RefreshTokenService.IssuedRefreshToken nextRefreshToken = refreshTokenService.issue();
         String effectiveRequestId = defaultValue(requestId, RiskIds.requestId());
-        int updated = identitySessionMapper.rotateRefreshToken(
-                session.getIdentitySessionId(), currentHash, accessToken.jti(), nextRefreshToken.hash(),
-                toLocalDateTime(accessToken.issuedAt()), toLocalDateTime(accessToken.expiresAt()), now,
-                user.getUserId(), effectiveRequestId, defaultValue(traceId, effectiveRequestId));
+        int updated =
+                identitySessionMapper.rotateRefreshToken(
+                        session.getIdentitySessionId(),
+                        currentHash,
+                        accessToken.jti(),
+                        nextRefreshToken.hash(),
+                        toLocalDateTime(accessToken.issuedAt()),
+                        toLocalDateTime(accessToken.expiresAt()),
+                        now,
+                        user.getUserId(),
+                        effectiveRequestId,
+                        defaultValue(traceId, effectiveRequestId));
         if (updated != 1) {
             throw new IllegalStateException("refresh token has already been rotated");
         }
-        return toView(accessToken, nextRefreshToken.value(), DEFAULT_ACCESS_TTL_SECONDS,
-                user, member, session.getWorkspaceId(), session.getAppId(), session.getEnvironmentId());
+        return toView(
+                accessToken,
+                nextRefreshToken.value(),
+                DEFAULT_ACCESS_TTL_SECONDS,
+                user,
+                member,
+                session.getWorkspaceId(),
+                session.getAppId(),
+                session.getEnvironmentId());
     }
 
     @Transactional
@@ -154,19 +204,21 @@ public class IdentitySessionApplicationService {
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             throw new IllegalArgumentException("Authorization must use Bearer scheme");
         }
-        JwtTokenService.VerifiedToken token = jwtTokenService.verify(authorization.substring(7).trim());
+        JwtTokenService.VerifiedToken token =
+                jwtTokenService.verify(authorization.substring(7).trim());
         revoke(token.jti(), token.userId(), requestId, traceId);
     }
 
     @Transactional
     public void revoke(String jti, String operatorId, String requestId, String traceId) {
         require(jti, "jti");
-        IdentitySessionEntity session = identitySessionMapper.selectOne(
-                new LambdaQueryWrapper<IdentitySessionEntity>()
-                        .eq(IdentitySessionEntity::getSessionTokenJti, jti)
-                        .eq(IdentitySessionEntity::getActive, true)
-                        .eq(IdentitySessionEntity::getRowStatus, "ACTIVE")
-                        .last("LIMIT 1"));
+        IdentitySessionEntity session =
+                identitySessionMapper.selectOne(
+                        new LambdaQueryWrapper<IdentitySessionEntity>()
+                                .eq(IdentitySessionEntity::getSessionTokenJti, jti)
+                                .eq(IdentitySessionEntity::getActive, true)
+                                .eq(IdentitySessionEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (session == null) return;
         LocalDateTime now = LocalDateTime.now();
         session.setActive(false);
@@ -180,10 +232,12 @@ public class IdentitySessionApplicationService {
     }
 
     private TenantMemberEntity activeMember(String memberId) {
-        TenantMemberEntity member = tenantMemberMapper.selectOne(new LambdaQueryWrapper<TenantMemberEntity>()
-                .eq(TenantMemberEntity::getMemberId, memberId)
-                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        TenantMemberEntity member =
+                tenantMemberMapper.selectOne(
+                        new LambdaQueryWrapper<TenantMemberEntity>()
+                                .eq(TenantMemberEntity::getMemberId, memberId)
+                                .eq(TenantMemberEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (member == null) throw new IllegalArgumentException("member not found");
         if (!"ACTIVE".equals(member.getStatus())) {
             throw new IllegalStateException("member must be ACTIVE before a session can be issued");
@@ -192,43 +246,64 @@ public class IdentitySessionApplicationService {
     }
 
     private PlatformUserEntity activeUser(String userId) {
-        PlatformUserEntity user = platformUserMapper.selectOne(new LambdaQueryWrapper<PlatformUserEntity>()
-                .eq(PlatformUserEntity::getUserId, userId)
-                .eq(PlatformUserEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        PlatformUserEntity user =
+                platformUserMapper.selectOne(
+                        new LambdaQueryWrapper<PlatformUserEntity>()
+                                .eq(PlatformUserEntity::getUserId, userId)
+                                .eq(PlatformUserEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (user == null || !"ACTIVE".equals(user.getStatus())) {
             throw new IllegalStateException("platform user is not active");
         }
         return user;
     }
 
-    private void validateScope(String tenantId, String workspaceId, String appId, String environmentId) {
+    private void validateScope(
+            String tenantId, String workspaceId, String appId, String environmentId) {
         workspaceApplicationService.get(tenantId, workspaceId);
         applicationApplicationService.get(tenantId, workspaceId, appId);
         environmentApplicationService.get(tenantId, workspaceId, appId, environmentId);
     }
 
-    private JwtTokenService.IssuedToken issueAccessToken(PlatformUserEntity user,
-                                                          TenantMemberEntity member,
-                                                          String workspaceId,
-                                                          String appId,
-                                                          String environmentId,
-                                                          long accessTtl) {
-        return jwtTokenService.issue(user.getUserId(), member.getMemberId(), member.getTenantId(),
-                workspaceId, appId, environmentId, accessTtl);
+    private JwtTokenService.IssuedToken issueAccessToken(
+            PlatformUserEntity user,
+            TenantMemberEntity member,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            long accessTtl) {
+        return jwtTokenService.issue(
+                user.getUserId(),
+                member.getMemberId(),
+                member.getTenantId(),
+                workspaceId,
+                appId,
+                environmentId,
+                accessTtl);
     }
 
-    private static SessionView toView(JwtTokenService.IssuedToken accessToken,
-                                      String refreshToken,
-                                      long accessTtl,
-                                      PlatformUserEntity user,
-                                      TenantMemberEntity member,
-                                      String workspaceId,
-                                      String appId,
-                                      String environmentId) {
-        return new SessionView(accessToken.value(), refreshToken, "Bearer", accessToken.jti(),
-                accessTtl, REFRESH_TTL_SECONDS, user.getUserId(), member.getMemberId(),
-                member.getTenantId(), workspaceId, appId, environmentId);
+    private static SessionView toView(
+            JwtTokenService.IssuedToken accessToken,
+            String refreshToken,
+            long accessTtl,
+            PlatformUserEntity user,
+            TenantMemberEntity member,
+            String workspaceId,
+            String appId,
+            String environmentId) {
+        return new SessionView(
+                accessToken.value(),
+                refreshToken,
+                "Bearer",
+                accessToken.jti(),
+                accessTtl,
+                REFRESH_TTL_SECONDS,
+                user.getUserId(),
+                member.getMemberId(),
+                member.getTenantId(),
+                workspaceId,
+                appId,
+                environmentId);
     }
 
     private static void validate(CreateSessionRequest request) {
@@ -239,12 +314,14 @@ public class IdentitySessionApplicationService {
         require(request.environment(), "environment");
         require(request.identityProvider(), "identityProvider");
         require(request.providerSubject(), "providerSubject");
-        if (request.sessionPurpose() != null && !request.sessionPurpose().isBlank()
+        if (request.sessionPurpose() != null
+                && !request.sessionPurpose().isBlank()
                 && !request.sessionPurpose().matches("WEB|ADMIN_API|SUPPORT_TOOL|EMERGENCY_TOOL")) {
             throw new IllegalArgumentException("sessionPurpose is invalid");
         }
         if (request.expiresInSeconds() != null
-                && (request.expiresInSeconds() < 60 || request.expiresInSeconds() > MAX_ACCESS_TTL_SECONDS)) {
+                && (request.expiresInSeconds() < 60
+                        || request.expiresInSeconds() > MAX_ACCESS_TTL_SECONDS)) {
             throw new IllegalArgumentException("expiresInSeconds must be between 60 and 86400");
         }
     }

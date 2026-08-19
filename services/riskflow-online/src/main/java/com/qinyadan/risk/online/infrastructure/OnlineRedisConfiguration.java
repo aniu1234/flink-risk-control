@@ -14,6 +14,7 @@ public class OnlineRedisConfiguration {
             @Value("${riskflow.idempotency.redis-password:}") String redisPassword,
             @Value("${riskflow.idempotency.redis-database:1}") int redisDatabase,
             @Value("${riskflow.idempotency.redis-timeout-ms:1000}") int redisTimeoutMillis) {
-        return new RedisClient(redisHost, redisPort, redisPassword, redisDatabase, redisTimeoutMillis);
+        return new RedisClient(
+                redisHost, redisPort, redisPassword, redisDatabase, redisTimeoutMillis);
     }
 }

@@ -20,9 +20,10 @@ public class MfaController {
 
     @PostMapping("/totp/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
-    public TotpEnrollmentView enroll(@RequestParam(required = false) String factorName,
-                                     @RequestHeader("X-Request-ID") String requestId,
-                                     @RequestHeader(value = "X-Trace-ID", required = false) String traceId) {
+    public TotpEnrollmentView enroll(
+            @RequestParam(required = false) String factorName,
+            @RequestHeader("X-Request-ID") String requestId,
+            @RequestHeader(value = "X-Trace-ID", required = false) String traceId) {
         return service.enrollTotp(TenantContextHolder.get(), factorName, requestId, traceId);
     }
 
@@ -33,11 +34,17 @@ public class MfaController {
     }
 
     @PostMapping("/step-up-grants")
-    public StepUpGrantView stepUp(@RequestBody CreateStepUpGrantRequest request, HttpServletRequest servletRequest,
-                                  @RequestHeader("X-Request-ID") String requestId,
-                                  @RequestHeader(value = "X-Trace-ID", required = false) String traceId) {
-        return service.createStepUp(TenantContextHolder.get(),
+    public StepUpGrantView stepUp(
+            @RequestBody CreateStepUpGrantRequest request,
+            HttpServletRequest servletRequest,
+            @RequestHeader("X-Request-ID") String requestId,
+            @RequestHeader(value = "X-Trace-ID", required = false) String traceId) {
+        return service.createStepUp(
+                TenantContextHolder.get(),
                 (String) servletRequest.getAttribute("riskflow.identitySessionId"),
-                request.action(), request.code(), requestId, traceId);
+                request.action(),
+                request.code(),
+                requestId,
+                traceId);
     }
 }

@@ -9,6 +9,4 @@ public record ProductionOnboardingCommand(
         String releaseId,
         String operatorId,
         String requestId,
-        String traceId
-) {
-}
+        String traceId) {}

@@ -1,30 +1,30 @@
 package com.qinyadan.risk.control.credential.application;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.qinyadan.risk.contracts.credential.CredentialResolveRequest;
-import com.qinyadan.risk.control.credential.infrastructure.ApiCredentialEntity;
-import com.qinyadan.risk.control.credential.infrastructure.ApiCredentialMapper;
-import com.qinyadan.risk.control.credential.infrastructure.CredentialSecretGenerator;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDateTime;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.qinyadan.risk.contracts.credential.CredentialResolveRequest;
+import com.qinyadan.risk.control.credential.infrastructure.ApiCredentialEntity;
+import com.qinyadan.risk.control.credential.infrastructure.ApiCredentialMapper;
+import com.qinyadan.risk.control.credential.infrastructure.CredentialSecretGenerator;
+import java.time.LocalDateTime;
+import org.junit.jupiter.api.Test;
+
 class CredentialResolutionApplicationServiceTest {
     private final ApiCredentialMapper mapper = mock(ApiCredentialMapper.class);
     private final CredentialSecretGenerator secrets = new CredentialSecretGenerator();
-    private final CredentialResolutionApplicationService service = new CredentialResolutionApplicationService(
-            mapper, secrets, new ObjectMapper());
+    private final CredentialResolutionApplicationService service =
+            new CredentialResolutionApplicationService(mapper, secrets, new ObjectMapper());
 
     @Test
     void resolvesOnlyAnActiveMatchingApiKey() {
-        when(mapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(credential("ACTIVE", "secret-a"));
+        when(mapper.selectOne(any(LambdaQueryWrapper.class)))
+                .thenReturn(credential("ACTIVE", "secret-a"));
 
         var resolved = service.resolve(new CredentialResolveRequest("rfk_key", "secret-a"));
 
@@ -36,9 +36,11 @@ class CredentialResolutionApplicationServiceTest {
 
     @Test
     void rejectsWrongSecretAndRevokedCredentialWithoutScopeDisclosure() {
-        when(mapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(credential("ACTIVE", "secret-a"));
+        when(mapper.selectOne(any(LambdaQueryWrapper.class)))
+                .thenReturn(credential("ACTIVE", "secret-a"));
         assertTrue(service.resolve(new CredentialResolveRequest("rfk_key", "wrong")).isEmpty());
-        when(mapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(credential("REVOKED", "secret-a"));
+        when(mapper.selectOne(any(LambdaQueryWrapper.class)))
+                .thenReturn(credential("REVOKED", "secret-a"));
         assertTrue(service.resolve(new CredentialResolveRequest("rfk_key", "secret-a")).isEmpty());
     }
 

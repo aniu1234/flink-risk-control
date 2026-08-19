@@ -12,9 +12,7 @@ import org.springframework.web.filter.CorsFilter;
 @Configuration
 public class WebConfig {
 
-    /**
-     * MyBatis Plus 分页插件
-     */
+    /** MyBatis Plus 分页插件 */
     @Bean
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
@@ -22,9 +20,7 @@ public class WebConfig {
         return interceptor;
     }
 
-    /**
-     * CORS 跨域配置（开发环境前端 3000 端口）
-     */
+    /** CORS 跨域配置（开发环境前端 3000 端口） */
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();

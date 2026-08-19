@@ -2,11 +2,10 @@ package com.qinyadan.risk.control.tenant.api;
 
 import com.qinyadan.risk.control.identity.api.RequirePermission;
 import com.qinyadan.risk.control.tenant.application.ProductionOnboardingApplicationService;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/production-onboardings")
@@ -37,7 +36,8 @@ public class ProductionOnboardingController {
 
     @GetMapping("/{taskId}")
     @RequirePermission("tenant.read")
-    public ProductionOnboardingView get(@PathVariable String tenantId, @PathVariable String taskId) {
+    public ProductionOnboardingView get(
+            @PathVariable String tenantId, @PathVariable String taskId) {
         return service.get(tenantId, taskId);
     }
 
@@ -50,8 +50,13 @@ public class ProductionOnboardingController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return service.approve(tenantId, taskId, operatorId,
-                request == null ? null : request.comment(), requestId, traceId);
+        return service.approve(
+                tenantId,
+                taskId,
+                operatorId,
+                request == null ? null : request.comment(),
+                requestId,
+                traceId);
     }
 
     @PostMapping("/{taskId}/reject")
@@ -63,7 +68,12 @@ public class ProductionOnboardingController {
             @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return service.reject(tenantId, taskId, operatorId,
-                request == null ? null : request.comment(), requestId, traceId);
+        return service.reject(
+                tenantId,
+                taskId,
+                operatorId,
+                request == null ? null : request.comment(),
+                requestId,
+                traceId);
     }
 }

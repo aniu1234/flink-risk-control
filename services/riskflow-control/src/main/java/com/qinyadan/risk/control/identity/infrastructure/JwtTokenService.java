@@ -8,13 +8,12 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.qinyadan.risk.platform.id.RiskIds;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.Date;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 @Service
 public class JwtTokenService {
@@ -33,24 +32,30 @@ public class JwtTokenService {
         this.secret = secretBytes;
     }
 
-    public IssuedToken issue(String userId, String memberId, String tenantId,
-                             String workspaceId, String appId, String environment,
-                             long expiresInSeconds) {
+    public IssuedToken issue(
+            String userId,
+            String memberId,
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environment,
+            long expiresInSeconds) {
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plusSeconds(expiresInSeconds);
         String jti = RiskIds.tokenJti();
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                .issuer(ISSUER)
-                .subject(userId)
-                .jwtID(jti)
-                .issueTime(Date.from(issuedAt))
-                .expirationTime(Date.from(expiresAt))
-                .claim("member_id", memberId)
-                .claim("tenant_id", tenantId)
-                .claim("workspace_id", workspaceId)
-                .claim("app_id", appId)
-                .claim("environment", environment)
-                .build();
+        JWTClaimsSet claims =
+                new JWTClaimsSet.Builder()
+                        .issuer(ISSUER)
+                        .subject(userId)
+                        .jwtID(jti)
+                        .issueTime(Date.from(issuedAt))
+                        .expirationTime(Date.from(expiresAt))
+                        .claim("member_id", memberId)
+                        .claim("tenant_id", tenantId)
+                        .claim("workspace_id", workspaceId)
+                        .claim("app_id", appId)
+                        .claim("environment", environment)
+                        .build();
         try {
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
             jwt.sign(new MACSigner(secret));
@@ -74,34 +79,35 @@ public class JwtTokenService {
                 throw new IllegalArgumentException("access token is expired or issuer is invalid");
             }
             return new VerifiedToken(
-                    claims.getSubject(), claims.getJWTID(),
+                    claims.getSubject(),
+                    claims.getJWTID(),
                     claims.getStringClaim("member_id"),
                     claims.getStringClaim("tenant_id"),
                     claims.getStringClaim("workspace_id"),
                     claims.getStringClaim("app_id"),
                     claims.getStringClaim("environment"),
-                    claims.getExpirationTime().toInstant()
-            );
+                    claims.getExpirationTime().toInstant());
         } catch (ParseException | JOSEException e) {
             throw new IllegalArgumentException("access token is malformed", e);
         }
     }
 
-    public IssuedToken issueInvitation(String memberId, String tenantId, String email,
-                                       long expiresInSeconds) {
+    public IssuedToken issueInvitation(
+            String memberId, String tenantId, String email, long expiresInSeconds) {
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plusSeconds(expiresInSeconds);
         String jti = RiskIds.tokenJti();
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                .issuer(ISSUER)
-                .subject(memberId)
-                .jwtID(jti)
-                .issueTime(Date.from(issuedAt))
-                .expirationTime(Date.from(expiresAt))
-                .claim("token_type", "INVITATION")
-                .claim("tenant_id", tenantId)
-                .claim("email", email)
-                .build();
+        JWTClaimsSet claims =
+                new JWTClaimsSet.Builder()
+                        .issuer(ISSUER)
+                        .subject(memberId)
+                        .jwtID(jti)
+                        .issueTime(Date.from(issuedAt))
+                        .expirationTime(Date.from(expiresAt))
+                        .claim("token_type", "INVITATION")
+                        .claim("tenant_id", tenantId)
+                        .claim("email", email)
+                        .build();
         try {
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
             jwt.sign(new MACSigner(secret));
@@ -125,23 +131,29 @@ public class JwtTokenService {
                     || claims.getExpirationTime().before(new Date())) {
                 throw new IllegalArgumentException("invitation token is expired or invalid");
             }
-            return new VerifiedInvitation(claims.getSubject(), claims.getJWTID(),
-                    claims.getStringClaim("tenant_id"), claims.getStringClaim("email"),
+            return new VerifiedInvitation(
+                    claims.getSubject(),
+                    claims.getJWTID(),
+                    claims.getStringClaim("tenant_id"),
+                    claims.getStringClaim("email"),
                     claims.getExpirationTime().toInstant());
         } catch (ParseException | JOSEException e) {
             throw new IllegalArgumentException("invitation token is malformed", e);
         }
     }
 
-    public record IssuedToken(String value, String jti, Instant issuedAt, Instant expiresAt) {
-    }
+    public record IssuedToken(String value, String jti, Instant issuedAt, Instant expiresAt) {}
 
-    public record VerifiedToken(String userId, String jti, String memberId,
-                                String tenantId, String workspaceId, String appId,
-                                String environment, Instant expiresAt) {
-    }
+    public record VerifiedToken(
+            String userId,
+            String jti,
+            String memberId,
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environment,
+            Instant expiresAt) {}
 
-    public record VerifiedInvitation(String memberId, String jti, String tenantId,
-                                     String email, Instant expiresAt) {
-    }
+    public record VerifiedInvitation(
+            String memberId, String jti, String tenantId, String email, Instant expiresAt) {}
 }

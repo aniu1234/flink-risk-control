@@ -8,5 +8,4 @@ public record PlatformTenantPageView(
         long total,
         int page,
         int pageSize,
-        Map<String, Long> statusCounts
-) { }
+        Map<String, Long> statusCounts) {}

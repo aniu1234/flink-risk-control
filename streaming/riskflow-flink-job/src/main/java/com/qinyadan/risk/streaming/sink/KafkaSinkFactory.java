@@ -2,19 +2,17 @@ package com.qinyadan.risk.streaming.sink;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qinyadan.risk.contracts.decision.RiskResult;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
 import org.apache.flink.api.common.serialization.SerializationSchema;
 import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchema;
 import org.apache.flink.connector.kafka.sink.KafkaSink;
 import org.apache.kafka.clients.producer.ProducerConfig;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Properties;
-
 /**
- * Kafka Sink 工厂
- * 将 RiskResult 序列化为 JSON 后发送到 Kafka topic
+ * Kafka Sink 工厂 将 RiskResult 序列化为 JSON 后发送到 Kafka topic
  *
- * 下游消费者（如 Web 后端、告警系统、数据仓库）可订阅此 topic 获取实时风险结果
+ * <p>下游消费者（如 Web 后端、告警系统、数据仓库）可订阅此 topic 获取实时风险结果
  */
 public class KafkaSinkFactory {
 
@@ -43,18 +41,19 @@ public class KafkaSinkFactory {
                         KafkaRecordSerializationSchema.<RiskResult>builder()
                                 .setTopic(RISK_RESULT_TOPIC)
                                 .setKeySerializationSchema(
-                                        (SerializationSchema<RiskResult>) value ->
-                                                (value.getUserId() != null ? value.getUserId() : "").getBytes(StandardCharsets.UTF_8))
+                                        (SerializationSchema<RiskResult>)
+                                                value ->
+                                                        (value.getUserId() != null
+                                                                        ? value.getUserId()
+                                                                        : "")
+                                                                .getBytes(StandardCharsets.UTF_8))
                                 .setValueSerializationSchema(new RiskResultSerializationSchema())
-                                .build()
-                )
+                                .build())
                 .setKafkaProducerConfig(producerProps)
                 .build();
     }
 
-    /**
-     * RiskResult JSON 序列化（Flink SerializationSchema）
-     */
+    /** RiskResult JSON 序列化（Flink SerializationSchema） */
     public static class RiskResultSerializationSchema implements SerializationSchema<RiskResult> {
         private final ObjectMapper mapper = new ObjectMapper();
 

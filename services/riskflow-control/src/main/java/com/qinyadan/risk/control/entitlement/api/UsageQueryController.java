@@ -18,9 +18,12 @@ public class UsageQueryController {
 
     @GetMapping
     @RequirePermission("billing.subscription.read")
-    public UsageSummaryView summary(@PathVariable String tenantId,
-            @RequestParam String workspaceId, @RequestParam String appId,
-            @RequestParam String environmentId, @RequestParam(required = false) String period) {
+    public UsageSummaryView summary(
+            @PathVariable String tenantId,
+            @RequestParam String workspaceId,
+            @RequestParam String appId,
+            @RequestParam String environmentId,
+            @RequestParam(required = false) String period) {
         return applicationService.summary(tenantId, workspaceId, appId, environmentId, period);
     }
 }

@@ -4,26 +4,24 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 风险结果
- */
+/** 风险结果 */
 public class RiskResult implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String userId;             // 用户ID
-    private String eventId;            // 事件ID
-    private String eventType;          // 事件类型
-    private RiskLevel riskLevel;       // 风险等级
-    private int riskScore;             // 风险评分 (0-100)
-    private String action;             // 推荐动作
-    private Map<String, Object> details;  // 详细信息
-    private long timestamp;            // 时间戳
-    private long ttl;                  // 生存时间（秒）
+    private String userId; // 用户ID
+    private String eventId; // 事件ID
+    private String eventType; // 事件类型
+    private RiskLevel riskLevel; // 风险等级
+    private int riskScore; // 风险评分 (0-100)
+    private String action; // 推荐动作
+    private Map<String, Object> details; // 详细信息
+    private long timestamp; // 时间戳
+    private long ttl; // 生存时间（秒）
 
     public RiskResult() {
         this.details = new HashMap<>();
         this.timestamp = System.currentTimeMillis();
-        this.ttl = 3600;  // 默认1小时
+        this.ttl = 3600; // 默认1小时
     }
 
     public RiskResult(String userId, String eventId, String eventType) {
@@ -126,13 +124,23 @@ public class RiskResult implements Serializable {
 
     @Override
     public String toString() {
-        return "RiskResult{" +
-                "userId='" + userId + '\'' +
-                ", eventId='" + eventId + '\'' +
-                ", eventType='" + eventType + '\'' +
-                ", riskLevel=" + riskLevel +
-                ", riskScore=" + riskScore +
-                ", action='" + action + '\'' +
-                '}';
+        return "RiskResult{"
+                + "userId='"
+                + userId
+                + '\''
+                + ", eventId='"
+                + eventId
+                + '\''
+                + ", eventType='"
+                + eventType
+                + '\''
+                + ", riskLevel="
+                + riskLevel
+                + ", riskScore="
+                + riskScore
+                + ", action='"
+                + action
+                + '\''
+                + '}';
     }
 }

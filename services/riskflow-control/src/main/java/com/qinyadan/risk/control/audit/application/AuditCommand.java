@@ -14,6 +14,4 @@ public record AuditCommand(
         String beforeState,
         String afterState,
         String requestId,
-        String traceId
-) {
-}
+        String traceId) {}

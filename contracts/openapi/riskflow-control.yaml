@@ -6,13 +6,13 @@ info:
 servers:
   - url: /api
 tags:
-  - {name: Tenant Onboarding, description: Atomic provisioning of a pending tenant base scope}
-  - {name: Identity, description: Trusted identity exchange and session lifecycle}
-  - {name: Credential, description: Scoped API credential lifecycle}
-  - {name: Decision, description: Online synchronous decision}
-  - {name: Strategy, description: Rule set, rule and version management}
-  - {name: Release, description: Runtime snapshot release lifecycle}
-  - {name: Platform Tenant, description: Cross-tenant administration guarded by platform roles}
+  - { name: Tenant Onboarding, description: Atomic provisioning of a pending tenant base scope }
+  - { name: Identity, description: Trusted identity exchange and session lifecycle }
+  - { name: Credential, description: Scoped API credential lifecycle }
+  - { name: Decision, description: Online synchronous decision }
+  - { name: Strategy, description: Rule set, rule and version management }
+  - { name: Release, description: Runtime snapshot release lifecycle }
+  - { name: Platform Tenant, description: Cross-tenant administration guarded by platform roles }
 security:
   - bearerAuth: []
 paths:
@@ -26,19 +26,19 @@ paths:
         - name: X-RiskFlow-Identity-Assertion
           in: header
           required: true
-          schema: {type: string, minLength: 32}
+          schema: { type: string, minLength: 32 }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateSessionRequest'}
+            schema: { $ref: '#/components/schemas/CreateSessionRequest' }
       responses:
         '201':
           description: Session issued
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/SessionView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/SessionView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/auth/sessions/refresh:
     post:
@@ -50,14 +50,14 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/RefreshSessionRequest'}
+            schema: { $ref: '#/components/schemas/RefreshSessionRequest' }
       responses:
         '200':
           description: Session tokens rotated
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/SessionView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/SessionView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/auth/sessions/current:
     delete:
@@ -65,22 +65,22 @@ paths:
       operationId: logoutCurrentSession
       summary: Revoke the current access and refresh token pair
       responses:
-        '204': {description: Session revoked}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+        '204': { description: Session revoked }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/auth/sessions/{jti}:
     parameters:
       - name: jti
         in: path
         required: true
-        schema: {type: string, minLength: 1}
+        schema: { type: string, minLength: 1 }
     delete:
       tags: [Identity]
       operationId: revokeIdentitySession
       summary: Administratively revoke an active session
       responses:
-        '204': {description: Session revoked or already inactive}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+        '204': { description: Session revoked or already inactive }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/me/scopes:
     get:
@@ -92,8 +92,8 @@ paths:
           description: Scope tree covered by active memberships
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/AvailableScopesView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/AvailableScopesView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/platform/tenants:
     get:
@@ -101,40 +101,44 @@ paths:
       operationId: listPlatformTenants
       summary: Search the platform tenant directory
       parameters:
-        - {name: keyword, in: query, schema: {type: string}}
-        - {name: status, in: query, schema: {type: string, enum: [PENDING, TRIAL, ACTIVE, PAUSED, SUSPENDED, RESTRICTED, CLOSED]}}
-        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
-        - {name: pageSize, in: query, schema: {type: integer, minimum: 10, maximum: 100, default: 20}}
+        - { name: keyword, in: query, schema: { type: string } }
+        - {
+            name: status,
+            in: query,
+            schema: { type: string, enum: [PENDING, TRIAL, ACTIVE, PAUSED, SUSPENDED, RESTRICTED, CLOSED] },
+          }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 10, maximum: 100, default: 20 } }
       responses:
         '200':
           description: Platform tenant page
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PlatformTenantPageView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/PlatformTenantPageView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Platform Tenant]
       operationId: createPlatformTenant
       summary: Create a pending tenant from the platform console
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateTenantRequest'}
+            schema: { $ref: '#/components/schemas/CreateTenantRequest' }
       responses:
         '201':
           description: Tenant created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PlatformTenantView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/PlatformTenantView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/platform/tenants/{tenantId}:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
     get:
       tags: [Platform Tenant]
       operationId: getPlatformTenant
@@ -144,31 +148,31 @@ paths:
           description: Platform tenant detail
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PlatformTenantView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/PlatformTenantView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/platform/tenants/{tenantId}/lifecycle-tasks:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
     post:
       tags: [Platform Tenant]
       operationId: createPlatformTenantLifecycleTask
       summary: Pause, suspend or resume a tenant through the lifecycle workflow
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/PlatformTenantLifecycleRequest'}
+            schema: { $ref: '#/components/schemas/PlatformTenantLifecycleRequest' }
       responses:
         '202':
           description: Lifecycle task accepted
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PlatformTenantLifecycleView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/PlatformTenantLifecycleView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenant-onboardings:
     post:
@@ -177,22 +181,22 @@ paths:
       summary: Provision the pending tenant base scope for trial onboarding atomically
       description: Reusing a processed X-Request-Id returns 409 and does not create duplicate resources.
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/OperatorId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/OperatorId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/TenantOnboardingRequest'}
+            schema: { $ref: '#/components/schemas/TenantOnboardingRequest' }
       responses:
         '201':
           description: Trial onboarding base scope provisioned; remaining onboarding steps are still pending
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/TenantOnboardingView'}
-        '409': {$ref: '#/components/responses/ErrorResponse'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/TenantOnboardingView' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenant-onboardings/{taskId}/complete:
     post:
@@ -201,30 +205,30 @@ paths:
       summary: Complete trial identity, entitlement and credential provisioning atomically
       description: The credential secret is returned once. Replays and concurrent completion attempts return 409.
       parameters:
-        - {name: taskId, in: path, required: true, schema: {type: string}}
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/OperatorId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/OperatorId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CompleteTrialOnboardingRequest'}
+            schema: { $ref: '#/components/schemas/CompleteTrialOnboardingRequest' }
       responses:
         '200':
           description: Trial tenant activated; clientSecret is visible only in this response
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CompleteTrialOnboardingView'}
-        '409': {$ref: '#/components/responses/ErrorResponse'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/CompleteTrialOnboardingView' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/credentials:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
-      - {name: workspaceId, in: path, required: true, schema: {type: string}}
-      - {name: appId, in: path, required: true, schema: {type: string}}
-      - {name: environmentId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
+      - { name: workspaceId, in: path, required: true, schema: { type: string } }
+      - { name: appId, in: path, required: true, schema: { type: string } }
+      - { name: environmentId, in: path, required: true, schema: { type: string } }
     get:
       tags: [Credential]
       operationId: listCredentials
@@ -234,78 +238,78 @@ paths:
           description: Scoped credentials
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/CredentialView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/CredentialView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Credential]
       operationId: createCredential
       summary: Create a credential and display its secret once
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
+        - { $ref: '#/components/parameters/RequestId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateCredentialRequest'}
+            schema: { $ref: '#/components/schemas/CreateCredentialRequest' }
       responses:
         '201':
           description: Credential with one-time secret
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CredentialSecretView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/CredentialSecretView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/credentials/{credentialId}/rotate:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
-      - {name: workspaceId, in: path, required: true, schema: {type: string}}
-      - {name: appId, in: path, required: true, schema: {type: string}}
-      - {name: environmentId, in: path, required: true, schema: {type: string}}
-      - {name: credentialId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
+      - { name: workspaceId, in: path, required: true, schema: { type: string } }
+      - { name: appId, in: path, required: true, schema: { type: string } }
+      - { name: environmentId, in: path, required: true, schema: { type: string } }
+      - { name: credentialId, in: path, required: true, schema: { type: string } }
     post:
       tags: [Credential]
       operationId: rotateCredential
       summary: Rotate a credential and display the new secret once
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
+        - { $ref: '#/components/parameters/RequestId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CredentialOperationRequest'}
+            schema: { $ref: '#/components/schemas/CredentialOperationRequest' }
       responses:
         '200':
           description: Rotated credential with one-time secret
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CredentialSecretView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/CredentialSecretView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/credentials/{credentialId}/revoke:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
-      - {name: workspaceId, in: path, required: true, schema: {type: string}}
-      - {name: appId, in: path, required: true, schema: {type: string}}
-      - {name: environmentId, in: path, required: true, schema: {type: string}}
-      - {name: credentialId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
+      - { name: workspaceId, in: path, required: true, schema: { type: string } }
+      - { name: appId, in: path, required: true, schema: { type: string } }
+      - { name: environmentId, in: path, required: true, schema: { type: string } }
+      - { name: credentialId, in: path, required: true, schema: { type: string } }
     post:
       tags: [Credential]
       operationId: revokeCredential
       summary: Revoke a credential permanently
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
+        - { $ref: '#/components/parameters/RequestId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CredentialOperationRequest'}
+            schema: { $ref: '#/components/schemas/CredentialOperationRequest' }
       responses:
         '200':
           description: Revoked credential without secret material
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CredentialView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/CredentialView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/me/access:
     get:
@@ -317,8 +321,8 @@ paths:
           description: DENY-first effective access snapshot
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CurrentAccessView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/CurrentAccessView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/decisions:
     post:
@@ -330,21 +334,21 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/DecisionRequest'}
+            schema: { $ref: '#/components/schemas/DecisionRequest' }
       responses:
         '200':
           description: Decision response
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/DecisionResponse'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/DecisionResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets:
     parameters: &scopeParameters
-      - {$ref: '#/components/parameters/TenantId'}
-      - {$ref: '#/components/parameters/WorkspaceId'}
-      - {$ref: '#/components/parameters/AppId'}
-      - {$ref: '#/components/parameters/EnvironmentId'}
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/WorkspaceId' }
+      - { $ref: '#/components/parameters/AppId' }
+      - { $ref: '#/components/parameters/EnvironmentId' }
     get:
       tags: [Strategy]
       operationId: listRuleSets
@@ -353,8 +357,8 @@ paths:
           description: Tenant-scoped rule sets
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/RuleSetView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/RuleSetView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Strategy]
       operationId: createRuleSet
@@ -362,14 +366,14 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateRuleSetRequest'}
+            schema: { $ref: '#/components/schemas/CreateRuleSetRequest' }
       responses:
         '201':
           description: Rule set created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RuleSetView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/RuleSetView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/diagnostics:
     parameters: *scopeParameters
@@ -380,22 +384,22 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/RuleDiagnosticRequest'}
+            schema: { $ref: '#/components/schemas/RuleDiagnosticRequest' }
       responses:
         '200':
           description: Expression compilation and optional sample execution result
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RuleDiagnosticView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/RuleDiagnosticView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/{ruleSetId}/rules:
     parameters: &ruleSetParameters
-      - {$ref: '#/components/parameters/TenantId'}
-      - {$ref: '#/components/parameters/WorkspaceId'}
-      - {$ref: '#/components/parameters/AppId'}
-      - {$ref: '#/components/parameters/EnvironmentId'}
-      - {$ref: '#/components/parameters/RuleSetId'}
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/WorkspaceId' }
+      - { $ref: '#/components/parameters/AppId' }
+      - { $ref: '#/components/parameters/EnvironmentId' }
+      - { $ref: '#/components/parameters/RuleSetId' }
     get:
       tags: [Strategy]
       operationId: listRules
@@ -404,8 +408,8 @@ paths:
           description: Rules in the selected rule set
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/RuleView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/RuleView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Strategy]
       operationId: createRule
@@ -413,23 +417,23 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateRuleRequest'}
+            schema: { $ref: '#/components/schemas/CreateRuleRequest' }
       responses:
         '201':
           description: Rule created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RuleView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/RuleView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/{ruleSetId}/rules/{ruleId}/versions:
     parameters: &ruleParameters
-      - {$ref: '#/components/parameters/TenantId'}
-      - {$ref: '#/components/parameters/WorkspaceId'}
-      - {$ref: '#/components/parameters/AppId'}
-      - {$ref: '#/components/parameters/EnvironmentId'}
-      - {$ref: '#/components/parameters/RuleSetId'}
-      - {$ref: '#/components/parameters/RuleId'}
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/WorkspaceId' }
+      - { $ref: '#/components/parameters/AppId' }
+      - { $ref: '#/components/parameters/EnvironmentId' }
+      - { $ref: '#/components/parameters/RuleSetId' }
+      - { $ref: '#/components/parameters/RuleId' }
     get:
       tags: [Strategy]
       operationId: listRuleVersions
@@ -438,8 +442,8 @@ paths:
           description: Rule versions
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/RuleVersionView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/RuleVersionView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Strategy]
       operationId: createRuleVersion
@@ -447,24 +451,24 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateRuleVersionRequest'}
+            schema: { $ref: '#/components/schemas/CreateRuleVersionRequest' }
       responses:
         '201':
           description: Rule version created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RuleVersionView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/RuleVersionView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/rule-sets/{ruleSetId}/rules/{ruleId}/versions/{versionNo}/validate:
     parameters:
-      - {$ref: '#/components/parameters/TenantId'}
-      - {$ref: '#/components/parameters/WorkspaceId'}
-      - {$ref: '#/components/parameters/AppId'}
-      - {$ref: '#/components/parameters/EnvironmentId'}
-      - {$ref: '#/components/parameters/RuleSetId'}
-      - {$ref: '#/components/parameters/RuleId'}
-      - {$ref: '#/components/parameters/VersionNo'}
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/WorkspaceId' }
+      - { $ref: '#/components/parameters/AppId' }
+      - { $ref: '#/components/parameters/EnvironmentId' }
+      - { $ref: '#/components/parameters/RuleSetId' }
+      - { $ref: '#/components/parameters/RuleId' }
+      - { $ref: '#/components/parameters/VersionNo' }
     post:
       tags: [Strategy]
       operationId: validateRuleVersion
@@ -473,8 +477,8 @@ paths:
           description: Validated rule version
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RuleVersionView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/RuleVersionView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases:
     parameters: *scopeParameters
@@ -486,8 +490,8 @@ paths:
           description: Releases in the selected scope
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/ReleaseView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/ReleaseView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Release]
       operationId: createRelease
@@ -495,22 +499,22 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateReleaseRequest'}
+            schema: { $ref: '#/components/schemas/CreateReleaseRequest' }
       responses:
         '201':
           description: Release created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/ReleaseView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/ReleaseView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/validate:
     parameters: &releaseParameters
-      - {$ref: '#/components/parameters/TenantId'}
-      - {$ref: '#/components/parameters/WorkspaceId'}
-      - {$ref: '#/components/parameters/AppId'}
-      - {$ref: '#/components/parameters/EnvironmentId'}
-      - {$ref: '#/components/parameters/ReleaseId'}
+      - { $ref: '#/components/parameters/TenantId' }
+      - { $ref: '#/components/parameters/WorkspaceId' }
+      - { $ref: '#/components/parameters/AppId' }
+      - { $ref: '#/components/parameters/EnvironmentId' }
+      - { $ref: '#/components/parameters/ReleaseId' }
     post:
       tags: [Release]
       operationId: validateRelease
@@ -519,8 +523,8 @@ paths:
           description: Validated release
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/ReleaseView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/ReleaseView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/deploy:
     parameters: *releaseParameters
@@ -532,8 +536,8 @@ paths:
           description: Deploying release
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/ReleaseView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/ReleaseView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/ack:
     parameters: *releaseParameters
@@ -545,14 +549,14 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ReleaseAckRequest'}
+            schema: { $ref: '#/components/schemas/ReleaseAckRequest' }
       responses:
         '200':
           description: Updated release
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/ReleaseView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/ReleaseView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/snapshot:
     parameters: *releaseParameters
@@ -564,8 +568,8 @@ paths:
           description: Immutable runtime snapshot metadata
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/SnapshotView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/SnapshotView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/acks:
     parameters: *releaseParameters
@@ -577,8 +581,8 @@ paths:
           description: Runtime ACK records
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/RuntimeAckView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/RuntimeAckView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/tenants/{tenantId}/resource-tree:
     get:
@@ -586,18 +590,18 @@ paths:
       operationId: getTenantResourceTree
       summary: Get the trusted tenant workspace, application and environment tree
       parameters:
-        - {name: tenantId, in: path, required: true, schema: {type: string}}
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
       responses:
         '200':
           description: Tenant resource tree
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/TenantResourceTreeView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/TenantResourceTreeView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/tenants/{tenantId}/workspaces:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
     get:
       tags: [Tenant Onboarding]
       operationId: listTenantWorkspaces
@@ -606,31 +610,31 @@ paths:
           description: Workspaces in the tenant
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/WorkspaceView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/WorkspaceView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Tenant Onboarding]
       operationId: createTenantWorkspace
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateWorkspaceRequest'}
+            schema: { $ref: '#/components/schemas/CreateWorkspaceRequest' }
       responses:
         '201':
           description: Workspace created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/WorkspaceView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/WorkspaceView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
-      - {name: workspaceId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
+      - { name: workspaceId, in: path, required: true, schema: { type: string } }
     get:
       tags: [Tenant Onboarding]
       operationId: listWorkspaceApplications
@@ -639,32 +643,32 @@ paths:
           description: Applications in the workspace
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/ApplicationView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/ApplicationView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Tenant Onboarding]
       operationId: createWorkspaceApplication
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateApplicationRequest'}
+            schema: { $ref: '#/components/schemas/CreateApplicationRequest' }
       responses:
         '201':
           description: Application created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/ApplicationView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/ApplicationView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments:
     parameters:
-      - {name: tenantId, in: path, required: true, schema: {type: string}}
-      - {name: workspaceId, in: path, required: true, schema: {type: string}}
-      - {name: appId, in: path, required: true, schema: {type: string}}
+      - { name: tenantId, in: path, required: true, schema: { type: string } }
+      - { name: workspaceId, in: path, required: true, schema: { type: string } }
+      - { name: appId, in: path, required: true, schema: { type: string } }
     get:
       tags: [Tenant Onboarding]
       operationId: listApplicationEnvironments
@@ -673,26 +677,26 @@ paths:
           description: Environments in the application
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/EnvironmentView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/EnvironmentView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Tenant Onboarding]
       operationId: createApplicationEnvironment
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateEnvironmentRequest'}
+            schema: { $ref: '#/components/schemas/CreateEnvironmentRequest' }
       responses:
         '201':
           description: Environment created
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/EnvironmentView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/EnvironmentView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/auth/account-recovery:
     post:
@@ -700,17 +704,17 @@ paths:
       operationId: completeAccountRecovery
       security: []
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CompleteAccountRecoveryRequest'}
+            schema: { $ref: '#/components/schemas/CompleteAccountRecoveryRequest' }
       responses:
         '202':
           description: Recovery request accepted. The response does not disclose whether the account or code exists.
-        default: {$ref: '#/components/responses/ErrorResponse'}
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/account/security/sessions:
     get:
@@ -721,25 +725,25 @@ paths:
           description: Current account login history and device sessions
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/AccountSessionView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/AccountSessionView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/account/security/sessions/{sessionId}:
     delete:
       tags: [Account Security]
       operationId: revokeAccountSession
       parameters:
-        - {name: sessionId, in: path, required: true, schema: {type: string}}
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { name: sessionId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: false
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/RevokeAccountSessionRequest'}
+            schema: { $ref: '#/components/schemas/RevokeAccountSessionRequest' }
       responses:
-        '204': {description: Session revoked}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+        '204': { description: Session revoked }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/account/mfa/status:
     get:
@@ -750,107 +754,107 @@ paths:
           description: Current account MFA status
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/MfaStatusView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/MfaStatusView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/account/mfa/totp/enrollments:
     post:
       tags: [Account Security]
       operationId: enrollTotpFactor
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
-        - {name: factorName, in: query, required: false, schema: {type: string, maxLength: 128}}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
+        - { name: factorName, in: query, required: false, schema: { type: string, maxLength: 128 } }
       responses:
         '201':
           description: TOTP enrollment created; secret is returned once
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/TotpEnrollmentView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/TotpEnrollmentView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/account/mfa/totp/enrollments/{factorId}/activate:
     post:
       tags: [Account Security]
       operationId: activateTotpFactor
       parameters:
-        - {name: factorId, in: path, required: true, schema: {type: string, minLength: 1}}
+        - { name: factorId, in: path, required: true, schema: { type: string, minLength: 1 } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/VerifyTotpRequest'}
+            schema: { $ref: '#/components/schemas/VerifyTotpRequest' }
       responses:
-        '204': {description: TOTP factor activated}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+        '204': { description: TOTP factor activated }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/account/mfa/step-up-grants:
     post:
       tags: [Account Security]
       operationId: createStepUpGrant
       parameters:
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateStepUpGrantRequest'}
+            schema: { $ref: '#/components/schemas/CreateStepUpGrantRequest' }
       responses:
         '200':
           description: Short-lived single-use step-up grant
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/StepUpGrantView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/StepUpGrantView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/tenants/{tenantId}/lifecycle-tasks:
     get:
       tags: [Tenant Lifecycle]
       operationId: listTenantLifecycleTasks
       parameters:
-        - {$ref: '#/components/parameters/TenantId'}
+        - { $ref: '#/components/parameters/TenantId' }
       responses:
         '200':
           description: Tenant lifecycle tasks
           content:
             application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/TenantLifecycleTaskView'}}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { type: array, items: { $ref: '#/components/schemas/TenantLifecycleTaskView' } }
+        default: { $ref: '#/components/responses/ErrorResponse' }
     post:
       tags: [Tenant Lifecycle]
       operationId: createTenantLifecycleTask
       parameters:
-        - {$ref: '#/components/parameters/TenantId'}
-        - {$ref: '#/components/parameters/RequestId'}
-        - {$ref: '#/components/parameters/TraceId'}
+        - { $ref: '#/components/parameters/TenantId' }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TraceId' }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CreateTenantLifecycleRequest'}
+            schema: { $ref: '#/components/schemas/CreateTenantLifecycleRequest' }
       responses:
         '202':
           description: Tenant lifecycle task accepted
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/TenantLifecycleTaskView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/TenantLifecycleTaskView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/tenants/{tenantId}/lifecycle-tasks/{taskId}:
     get:
       tags: [Tenant Lifecycle]
       operationId: getTenantLifecycleTask
       parameters:
-        - {$ref: '#/components/parameters/TenantId'}
-        - {name: taskId, in: path, required: true, schema: {type: string, minLength: 1}}
+        - { $ref: '#/components/parameters/TenantId' }
+        - { name: taskId, in: path, required: true, schema: { type: string, minLength: 1 } }
       responses:
         '200':
           description: Tenant lifecycle task
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/TenantLifecycleTaskView'}
-        default: {$ref: '#/components/responses/ErrorResponse'}
+              schema: { $ref: '#/components/schemas/TenantLifecycleTaskView' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/tenants/{tenantId}/production-onboardings:
     get:
@@ -957,133 +961,146 @@ paths:
 
 components:
   securitySchemes:
-    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
-    RequestId: {name: X-Request-Id, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 64}}
-    OperatorId: {name: X-Operator-Id, in: header, required: false, schema: {type: string, minLength: 1, maxLength: 64}}
-    TraceId: {name: X-Trace-Id, in: header, required: false, schema: {type: string, minLength: 1, maxLength: 64}}
-    TenantId: {name: tenantId, in: path, required: true, schema: {type: string, minLength: 1}}
-    WorkspaceId: {name: workspaceId, in: path, required: true, schema: {type: string, minLength: 1}}
-    AppId: {name: appId, in: path, required: true, schema: {type: string, minLength: 1}}
-    EnvironmentId: {name: environmentId, in: path, required: true, schema: {type: string, minLength: 1}}
-    RuleSetId: {name: ruleSetId, in: path, required: true, schema: {type: string, minLength: 1}}
-    RuleId: {name: ruleId, in: path, required: true, schema: {type: string, minLength: 1}}
-    VersionNo: {name: versionNo, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
-    ReleaseId: {name: releaseId, in: path, required: true, schema: {type: string, minLength: 1}}
+    RequestId: { name: X-Request-Id, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 64 } }
+    OperatorId:
+      { name: X-Operator-Id, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 64 } }
+    TraceId: { name: X-Trace-Id, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 64 } }
+    TenantId: { name: tenantId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    WorkspaceId: { name: workspaceId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    AppId: { name: appId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    EnvironmentId: { name: environmentId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    RuleSetId: { name: ruleSetId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    RuleId: { name: ruleId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    VersionNo: { name: versionNo, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+    ReleaseId: { name: releaseId, in: path, required: true, schema: { type: string, minLength: 1 } }
   responses:
     ErrorResponse:
       description: Request rejected or processing failed
       content:
         application/json:
-          schema: {$ref: '#/components/schemas/ErrorResponse'}
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
   schemas:
     RevokeAccountSessionRequest:
       type: object
       additionalProperties: false
       properties:
-        reason: {type: string, maxLength: 255}
+        reason: { type: string, maxLength: 255 }
     AccountSessionView:
       type: object
       required: [sessionId, deviceName, sessionPurpose, current, active, loginAt]
       properties:
-        sessionId: {type: string}
-        tenantId: {type: string}
-        deviceName: {type: string}
-        deviceFingerprint: {type: string}
-        ipFingerprint: {type: string}
-        sessionPurpose: {type: string}
-        current: {type: boolean}
-        active: {type: boolean}
-        loginAt: {type: string, format: date-time}
-        lastSeenAt: {type: string, format: date-time}
-        expiresAt: {type: string, format: date-time}
-        revokedAt: {type: string, format: date-time}
+        sessionId: { type: string }
+        tenantId: { type: string }
+        deviceName: { type: string }
+        deviceFingerprint: { type: string }
+        ipFingerprint: { type: string }
+        sessionPurpose: { type: string }
+        current: { type: boolean }
+        active: { type: boolean }
+        loginAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        revokedAt: { type: string, format: date-time }
     MfaStatusView:
       type: object
       required: [enabled]
       properties:
-        enabled: {type: boolean}
-        factorId: {type: string}
-        factorName: {type: string}
-        lastUsedAt: {type: string, format: date-time}
+        enabled: { type: boolean }
+        factorId: { type: string }
+        factorName: { type: string }
+        lastUsedAt: { type: string, format: date-time }
     VerifyTotpRequest:
       type: object
       additionalProperties: false
       required: [code]
       properties:
-        code: {type: string, pattern: '^[0-9]{6}$'}
+        code: { type: string, pattern: '^[0-9]{6}$' }
     CreateStepUpGrantRequest:
       type: object
       additionalProperties: false
       required: [action, code]
       properties:
-        action: {type: string, enum: [TENANT_LIFECYCLE, CREDENTIAL_ROTATE, PRODUCTION_RELEASE]}
-        code: {type: string, pattern: '^[0-9]{6}$'}
+        action: { type: string, enum: [TENANT_LIFECYCLE, CREDENTIAL_ROTATE, PRODUCTION_RELEASE] }
+        code: { type: string, pattern: '^[0-9]{6}$' }
     CompleteAccountRecoveryRequest:
       type: object
       additionalProperties: false
       required: [identifier, recoveryCode]
       properties:
-        identifier: {type: string, minLength: 1, maxLength: 128, description: Account email or mobile phone}
-        recoveryCode: {type: string, minLength: 1, maxLength: 64, writeOnly: true}
+        identifier: { type: string, minLength: 1, maxLength: 128, description: Account email or mobile phone }
+        recoveryCode: { type: string, minLength: 1, maxLength: 64, writeOnly: true }
     TotpEnrollmentView:
       type: object
       required: [factorId, secret, otpAuthUri, recoveryCodes]
       properties:
-        factorId: {type: string}
-        secret: {type: string, writeOnly: true}
-        otpAuthUri: {type: string, writeOnly: true}
+        factorId: { type: string }
+        secret: { type: string, writeOnly: true }
+        otpAuthUri: { type: string, writeOnly: true }
         recoveryCodes:
           type: array
           writeOnly: true
           minItems: 10
           maxItems: 10
-          items: {type: string}
+          items: { type: string }
     StepUpGrantView:
       type: object
       required: [token, action, expiresAt]
       properties:
-        token: {type: string, writeOnly: true}
-        action: {type: string}
-        expiresAt: {type: string, format: date-time}
+        token: { type: string, writeOnly: true }
+        action: { type: string }
+        expiresAt: { type: string, format: date-time }
     CreateTenantLifecycleRequest:
       type: object
       additionalProperties: false
       required: [operation, reason]
       properties:
-        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
-        reason: {type: string, minLength: 1, maxLength: 255}
+        operation: { type: string, enum: [PAUSE, SUSPEND, RESUME] }
+        reason: { type: string, minLength: 1, maxLength: 255 }
     TenantLifecycleStepView:
       type: object
       required: [stepCode, stepName, stepStatus, stepExecutor, retryCount]
       properties:
-        stepCode: {type: string}
-        stepName: {type: string}
-        stepStatus: {type: string, enum: [PENDING, RUNNING, DONE, FAILED, COMPENSATED]}
-        stepExecutor: {type: string, enum: [CONTROL_PLANE, TEMPORAL_ACTIVITY]}
-        retryCount: {type: integer, minimum: 0}
-        blockingReason: {type: string}
-        startAt: {type: string, format: date-time}
-        doneAt: {type: string, format: date-time}
+        stepCode: { type: string }
+        stepName: { type: string }
+        stepStatus: { type: string, enum: [PENDING, RUNNING, DONE, FAILED, COMPENSATED] }
+        stepExecutor: { type: string, enum: [CONTROL_PLANE, TEMPORAL_ACTIVITY] }
+        retryCount: { type: integer, minimum: 0 }
+        blockingReason: { type: string }
+        startAt: { type: string, format: date-time }
+        doneAt: { type: string, format: date-time }
     TenantLifecycleTaskView:
       type: object
-      required: [taskId, tenantId, operation, sourceStatus, targetStatus, status, currentStepCode,
-                 completionPercent, createdAt, updatedAt, steps]
+      required:
+        [
+          taskId,
+          tenantId,
+          operation,
+          sourceStatus,
+          targetStatus,
+          status,
+          currentStepCode,
+          completionPercent,
+          createdAt,
+          updatedAt,
+          steps,
+        ]
       properties:
-        taskId: {type: string}
-        tenantId: {type: string}
-        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
-        sourceStatus: {type: string}
-        targetStatus: {type: string}
-        sourceTaskId: {type: string}
-        reason: {type: string}
-        status: {type: string, enum: [IN_PROGRESS, DONE, FAILED, CANCELLED]}
-        currentStepCode: {type: string}
-        failureReason: {type: string}
-        completionPercent: {type: number, minimum: 0, maximum: 100}
-        createdAt: {type: string, format: date-time}
-        updatedAt: {type: string, format: date-time}
-        steps: {type: array, items: {$ref: '#/components/schemas/TenantLifecycleStepView'}}
+        taskId: { type: string }
+        tenantId: { type: string }
+        operation: { type: string, enum: [PAUSE, SUSPEND, RESUME] }
+        sourceStatus: { type: string }
+        targetStatus: { type: string }
+        sourceTaskId: { type: string }
+        reason: { type: string }
+        status: { type: string, enum: [IN_PROGRESS, DONE, FAILED, CANCELLED] }
+        currentStepCode: { type: string }
+        failureReason: { type: string }
+        completionPercent: { type: number, minimum: 0, maximum: 100 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        steps: { type: array, items: { $ref: '#/components/schemas/TenantLifecycleStepView' } }
     CreateProductionOnboardingRequest:
       type: object
       required: [workspaceId, appId, environmentId, releaseId]
@@ -1138,666 +1155,806 @@ components:
       additionalProperties: false
       required: [tenant, application]
       properties:
-        tenant: {$ref: '#/components/schemas/CreateTenantRequest'}
-        workspace: {$ref: '#/components/schemas/CreateWorkspaceRequest'}
-        application: {$ref: '#/components/schemas/CreateApplicationRequest'}
+        tenant: { $ref: '#/components/schemas/CreateTenantRequest' }
+        workspace: { $ref: '#/components/schemas/CreateWorkspaceRequest' }
+        application: { $ref: '#/components/schemas/CreateApplicationRequest' }
         environments:
           type: array
           minItems: 1
           uniqueItems: true
-          items: {$ref: '#/components/schemas/CreateEnvironmentRequest'}
+          items: { $ref: '#/components/schemas/CreateEnvironmentRequest' }
     PlatformTenantPageView:
       type: object
       additionalProperties: false
       required: [items, total, page, pageSize, statusCounts]
       properties:
-        items: {type: array, items: {$ref: '#/components/schemas/PlatformTenantView'}}
-        total: {type: integer, format: int64}
-        page: {type: integer}
-        pageSize: {type: integer}
-        statusCounts: {type: object, additionalProperties: {type: integer, format: int64}}
+        items: { type: array, items: { $ref: '#/components/schemas/PlatformTenantView' } }
+        total: { type: integer, format: int64 }
+        page: { type: integer }
+        pageSize: { type: integer }
+        statusCounts: { type: object, additionalProperties: { type: integer, format: int64 } }
     PlatformTenantView:
       allOf:
-        - {$ref: '#/components/schemas/TenantView'}
+        - { $ref: '#/components/schemas/TenantView' }
         - type: object
           properties:
-            industry: {type: [string, 'null']}
-            contactPhone: {type: [string, 'null']}
-            workspaceCount: {type: integer, format: int64}
-            applicationCount: {type: integer, format: int64}
-            environmentCount: {type: integer, format: int64}
-            memberCount: {type: integer, format: int64}
-            trialEndAt: {type: [string, 'null'], format: date-time}
-            activatedAt: {type: [string, 'null'], format: date-time}
+            industry: { type: [string, 'null'] }
+            contactPhone: { type: [string, 'null'] }
+            workspaceCount: { type: integer, format: int64 }
+            applicationCount: { type: integer, format: int64 }
+            environmentCount: { type: integer, format: int64 }
+            memberCount: { type: integer, format: int64 }
+            trialEndAt: { type: [string, 'null'], format: date-time }
+            activatedAt: { type: [string, 'null'], format: date-time }
     PlatformTenantLifecycleRequest:
       type: object
       additionalProperties: false
       required: [operation, reason]
       properties:
-        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
-        reason: {type: string, minLength: 1, maxLength: 255}
+        operation: { type: string, enum: [PAUSE, SUSPEND, RESUME] }
+        reason: { type: string, minLength: 1, maxLength: 255 }
     PlatformTenantLifecycleView:
       type: object
       additionalProperties: false
       required: [taskId, tenantId, operation, sourceStatus, targetStatus, status, currentStepCode, createdAt]
       properties:
-        taskId: {type: string}
-        tenantId: {type: string}
-        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
-        sourceStatus: {type: string}
-        targetStatus: {type: string}
-        status: {type: string}
-        currentStepCode: {type: string}
-        createdAt: {type: string, format: date-time}
+        taskId: { type: string }
+        tenantId: { type: string }
+        operation: { type: string, enum: [PAUSE, SUSPEND, RESUME] }
+        sourceStatus: { type: string }
+        targetStatus: { type: string }
+        status: { type: string }
+        currentStepCode: { type: string }
+        createdAt: { type: string, format: date-time }
     CreateTenantRequest:
       type: object
       additionalProperties: false
       required: [tenantCode, tenantName]
       properties:
-        tenantCode: {type: string, pattern: '^[a-z0-9][a-z0-9_-]{2,63}$'}
-        tenantName: {type: string, minLength: 1, maxLength: 128}
-        displayName: {type: string, maxLength: 128}
-        tenantType: {type: string, enum: [ENTERPRISE, PLATFORM, ISV, TRIAL], default: ENTERPRISE}
-        tenantTier: {type: string, enum: [BASIC, PRO, GOLD, CUSTOM], default: BASIC}
-        isolationLevel: {type: string, enum: [SHARED, ENHANCED, DEDICATED], default: SHARED}
-        industry: {type: string, maxLength: 64}
-        region: {type: string, default: CN}
-        timezone: {type: string, default: Asia/Shanghai}
-        contactName: {type: string, maxLength: 64}
-        contactEmail: {type: string, format: email, maxLength: 128}
-        contactPhone: {type: string, maxLength: 40}
+        tenantCode: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{2,63}$' }
+        tenantName: { type: string, minLength: 1, maxLength: 128 }
+        displayName: { type: string, maxLength: 128 }
+        tenantType: { type: string, enum: [ENTERPRISE, PLATFORM, ISV, TRIAL], default: ENTERPRISE }
+        tenantTier: { type: string, enum: [BASIC, PRO, GOLD, CUSTOM], default: BASIC }
+        isolationLevel: { type: string, enum: [SHARED, ENHANCED, DEDICATED], default: SHARED }
+        industry: { type: string, maxLength: 64 }
+        region: { type: string, default: CN }
+        timezone: { type: string, default: Asia/Shanghai }
+        contactName: { type: string, maxLength: 64 }
+        contactEmail: { type: string, format: email, maxLength: 128 }
+        contactPhone: { type: string, maxLength: 40 }
     CreateWorkspaceRequest:
       type: object
       additionalProperties: false
       required: [workspaceCode, workspaceName]
       properties:
-        workspaceCode: {type: string, pattern: '^[a-z0-9][a-z0-9_-]{2,63}$', default: default}
-        workspaceName: {type: string, minLength: 1, maxLength: 128, default: Default Workspace}
-        description: {type: string, maxLength: 255}
-        ownerMemberId: {type: string}
-        maxMembers: {type: integer, minimum: 1, default: 200}
-        maxApps: {type: integer, minimum: 1, default: 50}
-        defaultWorkspace: {type: boolean, default: true}
-        isolated: {type: boolean, default: false}
+        workspaceCode: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{2,63}$', default: default }
+        workspaceName: { type: string, minLength: 1, maxLength: 128, default: Default Workspace }
+        description: { type: string, maxLength: 255 }
+        ownerMemberId: { type: string }
+        maxMembers: { type: integer, minimum: 1, default: 200 }
+        maxApps: { type: integer, minimum: 1, default: 50 }
+        defaultWorkspace: { type: boolean, default: true }
+        isolated: { type: boolean, default: false }
     CreateApplicationRequest:
       type: object
       additionalProperties: false
       required: [appCode, appName]
       properties:
-        appCode: {type: string, pattern: '^[a-z0-9][a-z0-9_-]{2,63}$'}
-        appName: {type: string, minLength: 1, maxLength: 128}
-        appType: {type: string, enum: [ECOMMERCE, PAYMENT, GAME, GENERAL], default: GENERAL}
-        timezone: {type: string, default: Asia/Shanghai}
-        defaultSubjectType: {type: string, maxLength: 32}
-        industry: {type: string, maxLength: 64}
-        sandbox: {type: boolean, default: false}
-        demo: {type: boolean, default: false}
-        serviceOwnerUserId: {type: string}
-        securityOwnerUserId: {type: string}
-        contactEmail: {type: string, format: email}
-        contactPhone: {type: string}
-        dataRetentionDays: {type: integer, minimum: 1, default: 90}
+        appCode: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{2,63}$' }
+        appName: { type: string, minLength: 1, maxLength: 128 }
+        appType: { type: string, enum: [ECOMMERCE, PAYMENT, GAME, GENERAL], default: GENERAL }
+        timezone: { type: string, default: Asia/Shanghai }
+        defaultSubjectType: { type: string, maxLength: 32 }
+        industry: { type: string, maxLength: 64 }
+        sandbox: { type: boolean, default: false }
+        demo: { type: boolean, default: false }
+        serviceOwnerUserId: { type: string }
+        securityOwnerUserId: { type: string }
+        contactEmail: { type: string, format: email }
+        contactPhone: { type: string }
+        dataRetentionDays: { type: integer, minimum: 1, default: 90 }
     CreateEnvironmentRequest:
       type: object
       additionalProperties: false
       required: [environment]
       properties:
-        environment: {type: string, pattern: '^[a-z0-9][a-z0-9_-]{1,31}$', default: sandbox}
-        decisionMode: {type: string, enum: [SYNC, STREAMING, HYBRID], default: SYNC}
-        failPolicy: {type: string, enum: [FAIL_OPEN, FAIL_CLOSED, STATIC_ACTION], default: FAIL_CLOSED}
-        staticFailAction: {type: string, enum: [ALLOW, WARN, VERIFY, REVIEW, LIMIT, DISABLE, BLOCK], default: REVIEW}
-        decisionTimeoutMs: {type: integer, minimum: 1, default: 3000}
-        maxQps: {type: integer, minimum: 1, default: 1000}
-        maxBurst: {type: integer, minimum: 1, default: 2000}
-        queueTimeoutMs: {type: integer, minimum: 1, default: 2000}
-        circuitBreakerWindowSec: {type: integer, minimum: 1, default: 60}
-        failureThreshold: {type: integer, minimum: 1, default: 20}
-        routingNamespace: {type: string}
-        resourceRouteId: {type: string}
+        environment: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{1,31}$', default: sandbox }
+        decisionMode: { type: string, enum: [SYNC, STREAMING, HYBRID], default: SYNC }
+        failPolicy: { type: string, enum: [FAIL_OPEN, FAIL_CLOSED, STATIC_ACTION], default: FAIL_CLOSED }
+        staticFailAction: { type: string, enum: [ALLOW, WARN, VERIFY, REVIEW, LIMIT, DISABLE, BLOCK], default: REVIEW }
+        decisionTimeoutMs: { type: integer, minimum: 1, default: 3000 }
+        maxQps: { type: integer, minimum: 1, default: 1000 }
+        maxBurst: { type: integer, minimum: 1, default: 2000 }
+        queueTimeoutMs: { type: integer, minimum: 1, default: 2000 }
+        circuitBreakerWindowSec: { type: integer, minimum: 1, default: 60 }
+        failureThreshold: { type: integer, minimum: 1, default: 20 }
+        routingNamespace: { type: string }
+        resourceRouteId: { type: string }
     TenantOnboardingView:
       type: object
       additionalProperties: false
       required: [onboardingTaskId, status, tenant, workspace, application, environments]
       properties:
-        onboardingTaskId: {type: string}
-        status: {type: string, const: BASE_SCOPE_READY}
-        tenant: {$ref: '#/components/schemas/TenantView'}
-        workspace: {$ref: '#/components/schemas/WorkspaceView'}
-        application: {$ref: '#/components/schemas/ApplicationView'}
-        environments: {type: array, items: {$ref: '#/components/schemas/EnvironmentView'}}
+        onboardingTaskId: { type: string }
+        status: { type: string, const: BASE_SCOPE_READY }
+        tenant: { $ref: '#/components/schemas/TenantView' }
+        workspace: { $ref: '#/components/schemas/WorkspaceView' }
+        application: { $ref: '#/components/schemas/ApplicationView' }
+        environments: { type: array, items: { $ref: '#/components/schemas/EnvironmentView' } }
     CompleteTrialOnboardingRequest:
       type: object
       additionalProperties: false
       required: [workspaceId, appId, environmentId, adminEmail]
       properties:
-        workspaceId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
-        adminEmail: {type: string, format: email, maxLength: 128}
-        adminName: {type: string, maxLength: 128}
-        planCode: {type: string, default: trial}
-        planVersion: {type: string, default: v1}
-        credentialName: {type: string, default: trial-default}
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        adminEmail: { type: string, format: email, maxLength: 128 }
+        adminName: { type: string, maxLength: 128 }
+        planCode: { type: string, default: trial }
+        planVersion: { type: string, default: v1 }
+        credentialName: { type: string, default: trial-default }
         credentialScopes:
           type: array
           uniqueItems: true
           default: [decision.evaluate, event.ingest]
-          items: {type: string, enum: [decision.evaluate, event.ingest, event.replay]}
+          items: { type: string, enum: [decision.evaluate, event.ingest, event.replay] }
     CompleteTrialOnboardingView:
       type: object
       additionalProperties: false
       required: [onboardingTaskId, status, tenantId, tenantStatus, administrator, ownerRole, entitlement, credential]
       properties:
-        onboardingTaskId: {type: string}
-        status: {type: string, const: DONE}
-        tenantId: {type: string}
-        tenantStatus: {type: string, const: TRIAL}
-        administrator: {type: object}
-        ownerRole: {type: object}
-        entitlement: {$ref: '#/components/schemas/TrialEntitlementView'}
-        credential: {$ref: '#/components/schemas/CredentialSecretView'}
+        onboardingTaskId: { type: string }
+        status: { type: string, const: DONE }
+        tenantId: { type: string }
+        tenantStatus: { type: string, const: TRIAL }
+        administrator: { type: object }
+        ownerRole: { type: object }
+        entitlement: { $ref: '#/components/schemas/TrialEntitlementView' }
+        credential: { $ref: '#/components/schemas/CredentialSecretView' }
     TrialEntitlementView:
       type: object
       additionalProperties: false
-      required: [subscriptionId, entitlementSnapshotId, tenantId, planCode, planVersion, status, effectiveFrom, effectiveTo]
+      required:
+        [subscriptionId, entitlementSnapshotId, tenantId, planCode, planVersion, status, effectiveFrom, effectiveTo]
       properties:
-        subscriptionId: {type: string}
-        entitlementSnapshotId: {type: string}
-        tenantId: {type: string}
-        planCode: {type: string}
-        planVersion: {type: string}
-        status: {type: string, const: TRIAL}
-        decisionQuota: {type: [integer, 'null'], format: int64}
-        eventQuota: {type: [integer, 'null'], format: int64}
-        effectiveFrom: {type: string, format: date-time}
-        effectiveTo: {type: string, format: date-time}
+        subscriptionId: { type: string }
+        entitlementSnapshotId: { type: string }
+        tenantId: { type: string }
+        planCode: { type: string }
+        planVersion: { type: string }
+        status: { type: string, const: TRIAL }
+        decisionQuota: { type: [integer, 'null'], format: int64 }
+        eventQuota: { type: [integer, 'null'], format: int64 }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveTo: { type: string, format: date-time }
     TenantResourceTreeView:
       type: object
       additionalProperties: false
       required: [tenant, workspaces]
       properties:
-        tenant: {$ref: '#/components/schemas/TenantView'}
-        workspaces: {type: array, items: {$ref: '#/components/schemas/WorkspaceNode'}}
+        tenant: { $ref: '#/components/schemas/TenantView' }
+        workspaces: { type: array, items: { $ref: '#/components/schemas/WorkspaceNode' } }
     WorkspaceNode:
       type: object
       additionalProperties: false
       required: [workspace, applications]
       properties:
-        workspace: {$ref: '#/components/schemas/WorkspaceView'}
-        applications: {type: array, items: {$ref: '#/components/schemas/ApplicationNode'}}
+        workspace: { $ref: '#/components/schemas/WorkspaceView' }
+        applications: { type: array, items: { $ref: '#/components/schemas/ApplicationNode' } }
     ApplicationNode:
       type: object
       additionalProperties: false
       required: [application, environments]
       properties:
-        application: {$ref: '#/components/schemas/ApplicationView'}
-        environments: {type: array, items: {$ref: '#/components/schemas/EnvironmentView'}}
+        application: { $ref: '#/components/schemas/ApplicationView' }
+        environments: { type: array, items: { $ref: '#/components/schemas/EnvironmentView' } }
     TenantView:
       type: object
       additionalProperties: false
-      required: [tenantId, tenantCode, tenantName, displayName, tenantType, tenantTier, isolationLevel, status, region, timezone, createdAt, updatedAt]
+      required:
+        [
+          tenantId,
+          tenantCode,
+          tenantName,
+          displayName,
+          tenantType,
+          tenantTier,
+          isolationLevel,
+          status,
+          region,
+          timezone,
+          createdAt,
+          updatedAt,
+        ]
       properties:
-        tenantId: {type: string}
-        tenantCode: {type: string}
-        tenantName: {type: string}
-        displayName: {type: string}
-        tenantType: {type: string}
-        tenantTier: {type: string}
-        isolationLevel: {type: string}
-        status: {type: string, enum: [PENDING, TRIAL, ACTIVE, PAUSED, SUSPENDED, RESTRICTED, CLOSED]}
-        region: {type: string}
-        timezone: {type: string}
-        contactName: {type: [string, 'null']}
-        contactEmail: {type: [string, 'null']}
-        createdAt: {type: string, format: date-time}
-        updatedAt: {type: string, format: date-time}
+        tenantId: { type: string }
+        tenantCode: { type: string }
+        tenantName: { type: string }
+        displayName: { type: string }
+        tenantType: { type: string }
+        tenantTier: { type: string }
+        isolationLevel: { type: string }
+        status: { type: string, enum: [PENDING, TRIAL, ACTIVE, PAUSED, SUSPENDED, RESTRICTED, CLOSED] }
+        region: { type: string }
+        timezone: { type: string }
+        contactName: { type: [string, 'null'] }
+        contactEmail: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     WorkspaceView:
       type: object
       additionalProperties: false
-      required: [workspaceId, tenantId, workspaceCode, workspaceName, maxMembers, maxApps, defaultWorkspace, isolated, status, createdAt, updatedAt]
+      required:
+        [
+          workspaceId,
+          tenantId,
+          workspaceCode,
+          workspaceName,
+          maxMembers,
+          maxApps,
+          defaultWorkspace,
+          isolated,
+          status,
+          createdAt,
+          updatedAt,
+        ]
       properties:
-        workspaceId: {type: string}
-        tenantId: {type: string}
-        workspaceCode: {type: string}
-        workspaceName: {type: string}
-        description: {type: [string, 'null']}
-        ownerMemberId: {type: [string, 'null']}
-        maxMembers: {type: integer}
-        maxApps: {type: integer}
-        defaultWorkspace: {type: boolean}
-        isolated: {type: boolean}
-        status: {type: string, enum: [ACTIVE, SUSPENDED, ARCHIVED]}
-        createdAt: {type: string, format: date-time}
-        updatedAt: {type: string, format: date-time}
+        workspaceId: { type: string }
+        tenantId: { type: string }
+        workspaceCode: { type: string }
+        workspaceName: { type: string }
+        description: { type: [string, 'null'] }
+        ownerMemberId: { type: [string, 'null'] }
+        maxMembers: { type: integer }
+        maxApps: { type: integer }
+        defaultWorkspace: { type: boolean }
+        isolated: { type: boolean }
+        status: { type: string, enum: [ACTIVE, SUSPENDED, ARCHIVED] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     ApplicationView:
       type: object
       additionalProperties: false
-      required: [appId, tenantId, workspaceId, appCode, appName, appType, timezone, sandbox, demo, status, createdAt, updatedAt]
+      required:
+        [appId, tenantId, workspaceId, appCode, appName, appType, timezone, sandbox, demo, status, createdAt, updatedAt]
       properties:
-        appId: {type: string}
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appCode: {type: string}
-        appName: {type: string}
-        appType: {type: string}
-        timezone: {type: string}
-        defaultSubjectType: {type: [string, 'null']}
-        industry: {type: [string, 'null']}
-        sandbox: {type: boolean}
-        demo: {type: boolean}
-        status: {type: string, enum: [DRAFT, ACTIVE, SUSPENDED, ARCHIVED]}
-        createdAt: {type: string, format: date-time}
-        updatedAt: {type: string, format: date-time}
+        appId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appCode: { type: string }
+        appName: { type: string }
+        appType: { type: string }
+        timezone: { type: string }
+        defaultSubjectType: { type: [string, 'null'] }
+        industry: { type: [string, 'null'] }
+        sandbox: { type: boolean }
+        demo: { type: boolean }
+        status: { type: string, enum: [DRAFT, ACTIVE, SUSPENDED, ARCHIVED] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     EnvironmentView:
       type: object
       additionalProperties: false
-      required: [environmentId, tenantId, appId, workspaceId, environment, decisionMode, failPolicy, staticFailAction, decisionTimeoutMs, maxQps, maxBurst, status, createdAt, updatedAt]
+      required:
+        [
+          environmentId,
+          tenantId,
+          appId,
+          workspaceId,
+          environment,
+          decisionMode,
+          failPolicy,
+          staticFailAction,
+          decisionTimeoutMs,
+          maxQps,
+          maxBurst,
+          status,
+          createdAt,
+          updatedAt,
+        ]
       properties:
-        environmentId: {type: string}
-        tenantId: {type: string}
-        appId: {type: string}
-        workspaceId: {type: string}
-        environment: {type: string}
-        decisionMode: {type: string}
-        failPolicy: {type: string}
-        staticFailAction: {type: string}
-        decisionTimeoutMs: {type: integer}
-        maxQps: {type: integer}
-        maxBurst: {type: integer}
-        status: {type: string, enum: [OFFLINE, ONLINE, MAINTENANCE, SUSPENDED]}
-        routingNamespace: {type: [string, 'null']}
-        resourceRouteId: {type: [string, 'null']}
-        createdAt: {type: string, format: date-time}
-        updatedAt: {type: string, format: date-time}
+        environmentId: { type: string }
+        tenantId: { type: string }
+        appId: { type: string }
+        workspaceId: { type: string }
+        environment: { type: string }
+        decisionMode: { type: string }
+        failPolicy: { type: string }
+        staticFailAction: { type: string }
+        decisionTimeoutMs: { type: integer }
+        maxQps: { type: integer }
+        maxBurst: { type: integer }
+        status: { type: string, enum: [OFFLINE, ONLINE, MAINTENANCE, SUSPENDED] }
+        routingNamespace: { type: [string, 'null'] }
+        resourceRouteId: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     CreateCredentialRequest:
       type: object
       additionalProperties: false
       required: [credentialName, reason]
       properties:
-        credentialName: {type: string, maxLength: 128}
-        credentialType: {type: string, enum: [API_KEY, OAUTH_CLIENT], default: API_KEY}
-        scopes: {type: array, uniqueItems: true, items: {type: string}}
-        rateLimitPerMinute: {type: integer, minimum: 1, default: 6000}
-        rateLimitPerHour: {type: integer, minimum: 1, default: 100000}
-        rotateIntervalDays: {type: integer, minimum: 1, default: 90}
-        validTo: {type: string, format: date-time}
-        reason: {type: string, minLength: 1, maxLength: 255}
+        credentialName: { type: string, maxLength: 128 }
+        credentialType: { type: string, enum: [API_KEY, OAUTH_CLIENT], default: API_KEY }
+        scopes: { type: array, uniqueItems: true, items: { type: string } }
+        rateLimitPerMinute: { type: integer, minimum: 1, default: 6000 }
+        rateLimitPerHour: { type: integer, minimum: 1, default: 100000 }
+        rotateIntervalDays: { type: integer, minimum: 1, default: 90 }
+        validTo: { type: string, format: date-time }
+        reason: { type: string, minLength: 1, maxLength: 255 }
     CredentialOperationRequest:
       type: object
       additionalProperties: false
       required: [reason]
       properties:
-        reason: {type: string, minLength: 1, maxLength: 255}
+        reason: { type: string, minLength: 1, maxLength: 255 }
     CredentialView:
       type: object
       additionalProperties: false
-      required: [credentialId, tenantId, workspaceId, appId, environmentId, credentialName, keyId, credentialType, secretVersion, scopes, status]
+      required:
+        [
+          credentialId,
+          tenantId,
+          workspaceId,
+          appId,
+          environmentId,
+          credentialName,
+          keyId,
+          credentialType,
+          secretVersion,
+          scopes,
+          status,
+        ]
       properties:
-        credentialId: {type: string}
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
-        credentialName: {type: string}
-        keyId: {type: string}
-        credentialType: {type: string, enum: [API_KEY, OAUTH_CLIENT]}
-        secretVersion: {type: string}
-        scopes: {type: array, uniqueItems: true, items: {type: string}}
-        rateLimitPerMinute: {type: integer}
-        rateLimitPerHour: {type: integer}
-        rotateIntervalDays: {type: integer}
-        lastRotatedAt: {type: string, format: date-time}
-        nextRotateAt: {type: string, format: date-time}
-        validFrom: {type: string, format: date-time}
-        validTo: {type: string, format: date-time}
-        status: {type: string, enum: [ACTIVE, ROTATING, EXPIRED, REVOKED]}
-        disabledAt: {type: string, format: date-time}
-        disableReason: {type: string}
-        createdAt: {type: string, format: date-time}
-        updatedAt: {type: string, format: date-time}
+        credentialId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        credentialName: { type: string }
+        keyId: { type: string }
+        credentialType: { type: string, enum: [API_KEY, OAUTH_CLIENT] }
+        secretVersion: { type: string }
+        scopes: { type: array, uniqueItems: true, items: { type: string } }
+        rateLimitPerMinute: { type: integer }
+        rateLimitPerHour: { type: integer }
+        rotateIntervalDays: { type: integer }
+        lastRotatedAt: { type: string, format: date-time }
+        nextRotateAt: { type: string, format: date-time }
+        validFrom: { type: string, format: date-time }
+        validTo: { type: string, format: date-time }
+        status: { type: string, enum: [ACTIVE, ROTATING, EXPIRED, REVOKED] }
+        disabledAt: { type: string, format: date-time }
+        disableReason: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     CredentialSecretView:
       type: object
       additionalProperties: false
       required: [credential, clientSecret, displayOnce]
       properties:
-        credential: {$ref: '#/components/schemas/CredentialView'}
-        clientSecret: {type: string, writeOnly: true, description: Returned only by create and rotate operations}
-        displayOnce: {type: boolean, const: true}
+        credential: { $ref: '#/components/schemas/CredentialView' }
+        clientSecret: { type: string, writeOnly: true, description: Returned only by create and rotate operations }
+        displayOnce: { type: boolean, const: true }
     CurrentAccessView:
       type: object
       additionalProperties: false
       required: [userId, scopeKey, allowedPermissions, deniedPermissions, menus]
       properties:
-        userId: {type: string}
-        scopeKey: {type: string}
+        userId: { type: string }
+        scopeKey: { type: string }
         allowedPermissions:
           type: array
           uniqueItems: true
-          items: {type: string}
+          items: { type: string }
         deniedPermissions:
           type: array
           uniqueItems: true
-          items: {type: string}
+          items: { type: string }
         menus:
           type: array
-          items: {$ref: '#/components/schemas/MenuItem'}
+          items: { $ref: '#/components/schemas/MenuItem' }
     MenuItem:
       type: object
       additionalProperties: false
       required: [key, path, label, icon, order, requiredPermission]
       properties:
-        key: {type: string}
-        path: {type: string}
-        label: {type: string}
-        icon: {type: string}
-        order: {type: integer}
-        requiredPermission: {type: string}
+        key: { type: string }
+        path: { type: string }
+        label: { type: string }
+        icon: { type: string }
+        order: { type: integer }
+        requiredPermission: { type: string }
     AvailableScopesView:
       type: object
       additionalProperties: false
       required: [userId, currentScope, tenants]
       properties:
-        userId: {type: string}
-        currentScope: {$ref: '#/components/schemas/ScopeSelection'}
+        userId: { type: string }
+        currentScope: { $ref: '#/components/schemas/ScopeSelection' }
         tenants:
           type: array
-          items: {$ref: '#/components/schemas/TenantScope'}
+          items: { $ref: '#/components/schemas/TenantScope' }
     ScopeSelection:
       type: object
       additionalProperties: false
       required: [tenantId, workspaceId, appId, environmentId]
       properties:
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
     TenantScope:
       type: object
       additionalProperties: false
       required: [tenantId, tenantCode, tenantName, status, memberId, workspaces]
       properties:
-        tenantId: {type: string}
-        tenantCode: {type: string}
-        tenantName: {type: string}
-        status: {type: string, enum: [TRIAL, ACTIVE, RESTRICTED]}
-        memberId: {type: string}
-        workspaces: {type: array, items: {$ref: '#/components/schemas/WorkspaceScope'}}
+        tenantId: { type: string }
+        tenantCode: { type: string }
+        tenantName: { type: string }
+        status: { type: string, enum: [TRIAL, ACTIVE, RESTRICTED] }
+        memberId: { type: string }
+        workspaces: { type: array, items: { $ref: '#/components/schemas/WorkspaceScope' } }
     WorkspaceScope:
       type: object
       additionalProperties: false
       required: [workspaceId, workspaceCode, workspaceName, defaultWorkspace, applications]
       properties:
-        workspaceId: {type: string}
-        workspaceCode: {type: string}
-        workspaceName: {type: string}
-        defaultWorkspace: {type: boolean}
-        applications: {type: array, items: {$ref: '#/components/schemas/ApplicationScope'}}
+        workspaceId: { type: string }
+        workspaceCode: { type: string }
+        workspaceName: { type: string }
+        defaultWorkspace: { type: boolean }
+        applications: { type: array, items: { $ref: '#/components/schemas/ApplicationScope' } }
     ApplicationScope:
       type: object
       additionalProperties: false
       required: [appId, appCode, appName, status, environments]
       properties:
-        appId: {type: string}
-        appCode: {type: string}
-        appName: {type: string}
-        status: {type: string}
-        environments: {type: array, items: {$ref: '#/components/schemas/EnvironmentScope'}}
+        appId: { type: string }
+        appCode: { type: string }
+        appName: { type: string }
+        status: { type: string }
+        environments: { type: array, items: { $ref: '#/components/schemas/EnvironmentScope' } }
     EnvironmentScope:
       type: object
       additionalProperties: false
       required: [environmentId, environment, status, current]
       properties:
-        environmentId: {type: string}
-        environment: {type: string}
-        status: {type: string}
-        current: {type: boolean}
+        environmentId: { type: string }
+        environment: { type: string }
+        status: { type: string }
+        current: { type: boolean }
     CreateSessionRequest:
       type: object
       additionalProperties: false
       required: [memberId, workspaceId, appId, environment, identityProvider, providerSubject]
       properties:
-        memberId: {type: string, minLength: 1}
-        workspaceId: {type: string, minLength: 1}
-        appId: {type: string, minLength: 1}
-        environment: {type: string, minLength: 1}
-        sessionPurpose: {type: [string, 'null'], enum: [WEB, ADMIN_API, SUPPORT_TOOL, EMERGENCY_TOOL, null]}
-        expiresInSeconds: {type: [integer, 'null'], format: int64, minimum: 60, maximum: 86400}
-        identityProvider: {type: string, minLength: 1}
-        providerSubject: {type: string, minLength: 1}
+        memberId: { type: string, minLength: 1 }
+        workspaceId: { type: string, minLength: 1 }
+        appId: { type: string, minLength: 1 }
+        environment: { type: string, minLength: 1 }
+        sessionPurpose: { type: [string, 'null'], enum: [WEB, ADMIN_API, SUPPORT_TOOL, EMERGENCY_TOOL, null] }
+        expiresInSeconds: { type: [integer, 'null'], format: int64, minimum: 60, maximum: 86400 }
+        identityProvider: { type: string, minLength: 1 }
+        providerSubject: { type: string, minLength: 1 }
     RefreshSessionRequest:
       type: object
       additionalProperties: false
       required: [refreshToken]
       properties:
-        refreshToken: {type: string, minLength: 32}
+        refreshToken: { type: string, minLength: 32 }
     SessionView:
       type: object
       additionalProperties: false
-      required: [accessToken, refreshToken, tokenType, jti, expiresInSeconds, refreshExpiresInSeconds, userId, memberId, tenantId, workspaceId, appId, environment]
+      required:
+        [
+          accessToken,
+          refreshToken,
+          tokenType,
+          jti,
+          expiresInSeconds,
+          refreshExpiresInSeconds,
+          userId,
+          memberId,
+          tenantId,
+          workspaceId,
+          appId,
+          environment,
+        ]
       properties:
-        accessToken: {type: string}
-        refreshToken: {type: string}
-        tokenType: {type: string, const: Bearer}
-        jti: {type: string}
-        expiresInSeconds: {type: integer, format: int64, minimum: 60}
-        refreshExpiresInSeconds: {type: integer, format: int64, minimum: 60}
-        userId: {type: string}
-        memberId: {type: string}
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appId: {type: string}
-        environment: {type: string}
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, const: Bearer }
+        jti: { type: string }
+        expiresInSeconds: { type: integer, format: int64, minimum: 60 }
+        refreshExpiresInSeconds: { type: integer, format: int64, minimum: 60 }
+        userId: { type: string }
+        memberId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environment: { type: string }
     DecisionRequest:
       type: object
       additionalProperties: false
-      required: [requestId, decisionId, tenantId, workspaceId, appId, environment, subjectId, eventType, runtimeProfileVersion, occurredAt]
+      required:
+        [
+          requestId,
+          decisionId,
+          tenantId,
+          workspaceId,
+          appId,
+          environment,
+          subjectId,
+          eventType,
+          runtimeProfileVersion,
+          occurredAt,
+        ]
       properties:
-        requestId: {type: string, minLength: 1}
-        decisionId: {type: string, minLength: 1}
-        tenantId: {type: string, minLength: 1}
-        workspaceId: {type: string, minLength: 1}
-        appId: {type: string, minLength: 1}
-        environment: {type: string, minLength: 1}
-        subjectId: {type: string, minLength: 1}
-        eventType: {type: string, minLength: 1}
-        runtimeProfileVersion: {type: string, minLength: 1}
-        occurredAt: {type: integer, format: int64, minimum: 1}
-        features: {type: object, additionalProperties: true}
-        attributes: {type: object, additionalProperties: true}
+        requestId: { type: string, minLength: 1 }
+        decisionId: { type: string, minLength: 1 }
+        tenantId: { type: string, minLength: 1 }
+        workspaceId: { type: string, minLength: 1 }
+        appId: { type: string, minLength: 1 }
+        environment: { type: string, minLength: 1 }
+        subjectId: { type: string, minLength: 1 }
+        eventType: { type: string, minLength: 1 }
+        runtimeProfileVersion: { type: string, minLength: 1 }
+        occurredAt: { type: integer, format: int64, minimum: 1 }
+        features: { type: object, additionalProperties: true }
+        attributes: { type: object, additionalProperties: true }
     DecisionResponse:
       type: object
       additionalProperties: false
-      required: [requestId, decisionId, eventId, tenantId, workspaceId, appId, environment, subjectId, runtimeProfileVersion, riskLevel, riskScore, action, matchedRuleIds, decidedAt]
+      required:
+        [
+          requestId,
+          decisionId,
+          eventId,
+          tenantId,
+          workspaceId,
+          appId,
+          environment,
+          subjectId,
+          runtimeProfileVersion,
+          riskLevel,
+          riskScore,
+          action,
+          matchedRuleIds,
+          decidedAt,
+        ]
       properties:
-        requestId: {type: string}
-        decisionId: {type: string}
-        eventId: {type: string}
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appId: {type: string}
-        environment: {type: string}
-        subjectId: {type: string}
-        runtimeProfileVersion: {type: string}
-        riskLevel: {$ref: '#/components/schemas/RiskLevel'}
-        riskScore: {type: integer, minimum: 0, maximum: 100}
-        action: {type: string}
-        matchedRuleIds: {type: array, items: {type: string}}
-        decidedAt: {type: integer, format: int64}
+        requestId: { type: string }
+        decisionId: { type: string }
+        eventId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environment: { type: string }
+        subjectId: { type: string }
+        runtimeProfileVersion: { type: string }
+        riskLevel: { $ref: '#/components/schemas/RiskLevel' }
+        riskScore: { type: integer, minimum: 0, maximum: 100 }
+        action: { type: string }
+        matchedRuleIds: { type: array, items: { type: string } }
+        decidedAt: { type: integer, format: int64 }
     CreateRuleSetRequest:
       type: object
       additionalProperties: false
       required: [ruleSetCode, ruleSetName, scenario, purpose]
       properties:
-        ruleSetCode: {type: string, minLength: 1}
-        ruleSetName: {type: string, minLength: 1}
-        scenario: {type: string, enum: [LOGIN, OFFER, ORDER, ACTIVITY, CUSTOM]}
-        purpose: {type: string, enum: [BLOCK, VERIFY, RISK_SCORE]}
-        tagsJson: {type: [string, 'null']}
+        ruleSetCode: { type: string, minLength: 1 }
+        ruleSetName: { type: string, minLength: 1 }
+        scenario: { type: string, enum: [LOGIN, OFFER, ORDER, ACTIVITY, CUSTOM] }
+        purpose: { type: string, enum: [BLOCK, VERIFY, RISK_SCORE] }
+        tagsJson: { type: [string, 'null'] }
     RuleSetView:
       type: object
-      required: [ruleSetId, tenantId, workspaceId, appId, environmentId, ruleSetCode, ruleSetName, scenario, purpose, status, createdAt]
+      required:
+        [
+          ruleSetId,
+          tenantId,
+          workspaceId,
+          appId,
+          environmentId,
+          ruleSetCode,
+          ruleSetName,
+          scenario,
+          purpose,
+          status,
+          createdAt,
+        ]
       properties:
-        ruleSetId: {type: string}
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
-        ruleSetCode: {type: string}
-        ruleSetName: {type: string}
-        scenario: {type: string}
-        purpose: {type: string}
-        status: {type: string}
-        activeVersionNo: {type: [integer, 'null'], format: int64}
-        draftVersionNo: {type: [integer, 'null'], format: int64}
-        createdAt: {type: string, format: date-time}
+        ruleSetId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        ruleSetCode: { type: string }
+        ruleSetName: { type: string }
+        scenario: { type: string }
+        purpose: { type: string }
+        status: { type: string }
+        activeVersionNo: { type: [integer, 'null'], format: int64 }
+        draftVersionNo: { type: [integer, 'null'], format: int64 }
+        createdAt: { type: string, format: date-time }
     CreateRuleRequest:
       type: object
       additionalProperties: false
       required: [ruleCode, ruleName, ruleCategory, ruleType, actionRecommendation]
       properties:
-        ruleCode: {type: string, minLength: 1}
-        ruleName: {type: string, minLength: 1}
-        ruleCategory: {type: string, minLength: 1}
-        ruleType: {type: string, minLength: 1}
-        actionRecommendation: {type: string, minLength: 1}
-        priority: {type: [integer, 'null']}
-        riskScoreWeight: {type: [integer, 'null']}
-        description: {type: [string, 'null']}
-        rationale: {type: [string, 'null']}
+        ruleCode: { type: string, minLength: 1 }
+        ruleName: { type: string, minLength: 1 }
+        ruleCategory: { type: string, minLength: 1 }
+        ruleType: { type: string, minLength: 1 }
+        actionRecommendation: { type: string, minLength: 1 }
+        priority: { type: [integer, 'null'] }
+        riskScoreWeight: { type: [integer, 'null'] }
+        description: { type: [string, 'null'] }
+        rationale: { type: [string, 'null'] }
     RuleView:
       type: object
-      required: [ruleId, ruleSetId, tenantId, appId, environmentId, ruleCode, ruleName, ruleCategory, ruleType, actionRecommendation, status, createdAt]
+      required:
+        [
+          ruleId,
+          ruleSetId,
+          tenantId,
+          appId,
+          environmentId,
+          ruleCode,
+          ruleName,
+          ruleCategory,
+          ruleType,
+          actionRecommendation,
+          status,
+          createdAt,
+        ]
       properties:
-        ruleId: {type: string}
-        ruleSetId: {type: string}
-        tenantId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
-        ruleCode: {type: string}
-        ruleName: {type: string}
-        ruleCategory: {type: string}
-        ruleType: {type: string}
-        actionRecommendation: {type: string}
-        priority: {type: [integer, 'null']}
-        riskScoreWeight: {type: [integer, 'null']}
-        status: {type: string}
-        currentVersionNo: {type: [integer, 'null'], format: int64}
-        activeVersionNo: {type: [integer, 'null'], format: int64}
-        createdAt: {type: string, format: date-time}
+        ruleId: { type: string }
+        ruleSetId: { type: string }
+        tenantId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        ruleCode: { type: string }
+        ruleName: { type: string }
+        ruleCategory: { type: string }
+        ruleType: { type: string }
+        actionRecommendation: { type: string }
+        priority: { type: [integer, 'null'] }
+        riskScoreWeight: { type: [integer, 'null'] }
+        status: { type: string }
+        currentVersionNo: { type: [integer, 'null'], format: int64 }
+        activeVersionNo: { type: [integer, 'null'], format: int64 }
+        createdAt: { type: string, format: date-time }
     CreateRuleVersionRequest:
       type: object
       additionalProperties: false
       required: [dslLanguage, dslText]
       properties:
-        sourceVersionId: {type: [string, 'null']}
-        dslLanguage: {type: string, minLength: 1}
-        dslText: {type: string, minLength: 1}
-        actionJson: {type: [string, 'null']}
-        featureRefsJson: {type: [string, 'null']}
-        inputValidationSchema: {type: [string, 'null']}
-        publishForApprovalReason: {type: [string, 'null']}
+        sourceVersionId: { type: [string, 'null'] }
+        dslLanguage: { type: string, minLength: 1 }
+        dslText: { type: string, minLength: 1 }
+        actionJson: { type: [string, 'null'] }
+        featureRefsJson: { type: [string, 'null'] }
+        inputValidationSchema: { type: [string, 'null'] }
+        publishForApprovalReason: { type: [string, 'null'] }
     RuleVersionView:
       type: object
-      required: [ruleVersionId, ruleId, tenantId, appId, environmentId, versionNo, dslLanguage, dslText, status, createdAt]
+      required:
+        [ruleVersionId, ruleId, tenantId, appId, environmentId, versionNo, dslLanguage, dslText, status, createdAt]
       properties:
-        ruleVersionId: {type: string}
-        ruleId: {type: string}
-        tenantId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
-        versionNo: {type: integer, format: int64}
-        dslLanguage: {type: string}
-        dslText: {type: string}
-        compiledChecksum: {type: [string, 'null']}
-        status: {type: string}
-        approvedBy: {type: [string, 'null']}
-        approvedAt: {type: [string, 'null'], format: date-time}
-        createdAt: {type: string, format: date-time}
+        ruleVersionId: { type: string }
+        ruleId: { type: string }
+        tenantId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        versionNo: { type: integer, format: int64 }
+        dslLanguage: { type: string }
+        dslText: { type: string }
+        compiledChecksum: { type: [string, 'null'] }
+        status: { type: string }
+        approvedBy: { type: [string, 'null'] }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
     RuleDiagnosticRequest:
       type: object
       additionalProperties: false
       required: [expression]
       properties:
-        expression: {type: string, minLength: 1}
-        sampleJson: {type: [string, 'null']}
+        expression: { type: string, minLength: 1 }
+        sampleJson: { type: [string, 'null'] }
     RuleDiagnosticView:
       type: object
       required: [valid, durationMicros]
       properties:
-        valid: {type: boolean}
-        matched: {type: [boolean, 'null']}
-        durationMicros: {type: integer, format: int64, minimum: 0}
-        errorCode: {type: [string, 'null']}
-        errorMessage: {type: [string, 'null']}
+        valid: { type: boolean }
+        matched: { type: [boolean, 'null'] }
+        durationMicros: { type: integer, format: int64, minimum: 0 }
+        errorCode: { type: [string, 'null'] }
+        errorMessage: { type: [string, 'null'] }
     CreateReleaseRequest:
       type: object
       additionalProperties: false
       required: [ruleSetId, releaseType]
       properties:
-        ruleSetId: {type: string, minLength: 1}
-        releaseType: {type: string, enum: [FULL, INCREMENTAL, ROLLBACK, HOT_FIX]}
-        releaseNote: {type: [string, 'null']}
-        expectedRuntimeCount: {type: [integer, 'null'], minimum: 1}
+        ruleSetId: { type: string, minLength: 1 }
+        releaseType: { type: string, enum: [FULL, INCREMENTAL, ROLLBACK, HOT_FIX] }
+        releaseNote: { type: [string, 'null'] }
+        expectedRuntimeCount: { type: [integer, 'null'], minimum: 1 }
     ReleaseView:
       type: object
-      required: [releaseId, releaseNo, tenantId, workspaceId, appId, environmentId, releaseType, releaseStatus, createdAt, updatedAt]
+      required:
+        [
+          releaseId,
+          releaseNo,
+          tenantId,
+          workspaceId,
+          appId,
+          environmentId,
+          releaseType,
+          releaseStatus,
+          createdAt,
+          updatedAt,
+        ]
       properties:
-        releaseId: {type: string}
-        releaseNo: {type: string}
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
-        releaseType: {type: string}
-        releaseStatus: {type: string}
-        sourceRuntimeSnapshotId: {type: [string, 'null']}
-        targetRuntimeSnapshotId: {type: [string, 'null']}
-        rolloutPlanJson: {type: [string, 'null']}
-        createdAt: {type: string, format: date-time}
-        updatedAt: {type: string, format: date-time}
+        releaseId: { type: string }
+        releaseNo: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        releaseType: { type: string }
+        releaseStatus: { type: string }
+        sourceRuntimeSnapshotId: { type: [string, 'null'] }
+        targetRuntimeSnapshotId: { type: [string, 'null'] }
+        rolloutPlanJson: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     ReleaseAckRequest:
       type: object
       additionalProperties: false
       required: [workspaceId, runtimeType, instanceId, stage, status]
       properties:
-        workspaceId: {type: string}
-        runtimeType: {type: string, enum: [ONLINE, FLINK]}
-        instanceId: {type: string}
-        stage: {type: string, enum: [PREPARE, ACTIVATE, ROLLBACK]}
-        status: {type: string}
-        runtimeVersion: {type: [string, 'null']}
-        message: {type: [string, 'null']}
+        workspaceId: { type: string }
+        runtimeType: { type: string, enum: [ONLINE, FLINK] }
+        instanceId: { type: string }
+        stage: { type: string, enum: [PREPARE, ACTIVATE, ROLLBACK] }
+        status: { type: string }
+        runtimeVersion: { type: [string, 'null'] }
+        message: { type: [string, 'null'] }
     SnapshotView:
       type: object
       required: [snapshotId, releaseId, tenantId, workspaceId, appId, environmentId, snapshotVersion, snapshotStatus]
       properties:
-        snapshotId: {type: string}
-        releaseId: {type: string}
-        tenantId: {type: string}
-        workspaceId: {type: string}
-        appId: {type: string}
-        environmentId: {type: string}
-        snapshotVersion: {type: integer, format: int64}
-        contentUri: {type: [string, 'null']}
-        contentSizeBytes: {type: [integer, 'null'], format: int64}
-        contentSha256: {type: [string, 'null']}
-        snapshotStatus: {type: string}
-        maxRuleCount: {type: [integer, 'null']}
-        ruleSetCount: {type: [integer, 'null']}
-        compiledAt: {type: [string, 'null'], format: date-time}
+        snapshotId: { type: string }
+        releaseId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        snapshotVersion: { type: integer, format: int64 }
+        contentUri: { type: [string, 'null'] }
+        contentSizeBytes: { type: [integer, 'null'], format: int64 }
+        contentSha256: { type: [string, 'null'] }
+        snapshotStatus: { type: string }
+        maxRuleCount: { type: [integer, 'null'] }
+        ruleSetCount: { type: [integer, 'null'] }
+        compiledAt: { type: [string, 'null'], format: date-time }
     RuntimeAckView:
       type: object
       required: [ackId, releaseId, runtimeType, instanceId, stage, status, receivedAt]
       properties:
-        ackId: {type: string}
-        releaseId: {type: string}
-        runtimeType: {type: string}
-        instanceId: {type: string}
-        stage: {type: string}
-        status: {type: string}
-        runtimeVersion: {type: [string, 'null']}
-        message: {type: [string, 'null']}
-        receivedAt: {type: string, format: date-time}
+        ackId: { type: string }
+        releaseId: { type: string }
+        runtimeType: { type: string }
+        instanceId: { type: string }
+        stage: { type: string }
+        status: { type: string }
+        runtimeVersion: { type: [string, 'null'] }
+        message: { type: [string, 'null'] }
+        receivedAt: { type: string, format: date-time }
     RiskLevel:
       type: string
       enum: [LOW, MEDIUM, HIGH, CRITICAL]
@@ -1806,7 +1963,7 @@ components:
       additionalProperties: false
       required: [timestamp, status, code, message]
       properties:
-        timestamp: {type: string, format: date-time}
-        status: {type: integer, minimum: 400, maximum: 599}
-        code: {type: string, enum: [INVALID_REQUEST, STATE_CONFLICT, INTERNAL_ERROR]}
-        message: {type: string}
+        timestamp: { type: string, format: date-time }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        code: { type: string, enum: [INVALID_REQUEST, STATE_CONFLICT, INTERNAL_ERROR] }
+        message: { type: string }

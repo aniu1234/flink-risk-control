@@ -6,8 +6,7 @@ public final class TenantContextHolder {
 
     private static final ThreadLocal<TenantContext> CURRENT = new ThreadLocal<>();
 
-    private TenantContextHolder() {
-    }
+    private TenantContextHolder() {}
 
     public static void set(TenantContext context) {
         CURRENT.set(context);

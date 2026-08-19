@@ -18,21 +18,21 @@ RiskFlow 当前工程存在三种运行时诉求：
 
 采用“前沿架构、稳定内核、分层演进”的技术路线：
 
-| 能力 | 最终选型 | 采用边界 |
-|---|---|---|
-| 控制面 | Java 25 LTS + Spring Boot 4.1 | 新控制面和平台 API；现有 Web 模块分阶段迁移 |
-| 在线决策 | Java 25 + Spring Boot 4.1 + Virtual Threads | 仅用于有界 I/O；规则执行和缓存访问仍有 deadline/bulkhead |
-| 流式计算 | Flink 2.3.0 + Java 17 + CEP/DataStream/SQL | 独立 Maven 模块、独立镜像、独立状态和发布链路 |
-| 规则语言 | CEL 兼容表达式 + 编译 IR | Aviator 作为迁移兼容层，不新增 Aviator 专属语法 |
-| 事件契约 | OpenAPI 3.1、AsyncAPI 3.0、JSON Schema、Protobuf | REST、消息、Webhook、跨进程 RPC 分别使用合适契约 |
-| 边缘网关 | Envoy Gateway + Kubernetes Gateway API | 统一 TLS、认证、限流、灰度、HTTP/gRPC 路由 |
-| 消息总线 | Kafka 4.3.x KRaft + Schema Registry | 事件、事实、用量、Outbox、重放和 DLQ |
-| 在线状态 | Redis 8.x Cluster | 幂等、特征、窗口、限流和短期缓存；不保存权威事实 |
-| 事务事实 | MySQL 8.0.x | V1 继续承载已经梳理的控制面和业务事实 Schema |
-| 分析与归档 | ClickHouse + S3/Paimon | 风险分析、看板、用量投影、原始事件和审计归档 |
-| 长流程 | Temporal | 开通、通知、导出、计费补偿和支持流程；不进入同步决策路径 |
-| 可观测性 | OpenTelemetry SDK + Collector + Prometheus/Grafana/Loki/Tempo | 统一 OTLP、采样、脱敏、批处理和多后端导出 |
-| 部署 | Kubernetes + Flink Kubernetes Operator + Argo CD | 多环境、声明式发布、灰度、回滚和状态作业管理 |
+| 能力       | 最终选型                                                      | 采用边界                                                 |
+| ---------- | ------------------------------------------------------------- | -------------------------------------------------------- |
+| 控制面     | Java 25 LTS + Spring Boot 4.1                                 | 新控制面和平台 API；现有 Web 模块分阶段迁移              |
+| 在线决策   | Java 25 + Spring Boot 4.1 + Virtual Threads                   | 仅用于有界 I/O；规则执行和缓存访问仍有 deadline/bulkhead |
+| 流式计算   | Flink 2.3.0 + Java 17 + CEP/DataStream/SQL                    | 独立 Maven 模块、独立镜像、独立状态和发布链路            |
+| 规则语言   | CEL 兼容表达式 + 编译 IR                                      | Aviator 作为迁移兼容层，不新增 Aviator 专属语法          |
+| 事件契约   | OpenAPI 3.1、AsyncAPI 3.0、JSON Schema、Protobuf              | REST、消息、Webhook、跨进程 RPC 分别使用合适契约         |
+| 边缘网关   | Envoy Gateway + Kubernetes Gateway API                        | 统一 TLS、认证、限流、灰度、HTTP/gRPC 路由               |
+| 消息总线   | Kafka 4.3.x KRaft + Schema Registry                           | 事件、事实、用量、Outbox、重放和 DLQ                     |
+| 在线状态   | Redis 8.x Cluster                                             | 幂等、特征、窗口、限流和短期缓存；不保存权威事实         |
+| 事务事实   | MySQL 8.0.x                                                   | V1 继续承载已经梳理的控制面和业务事实 Schema             |
+| 分析与归档 | ClickHouse + S3/Paimon                                        | 风险分析、看板、用量投影、原始事件和审计归档             |
+| 长流程     | Temporal                                                      | 开通、通知、导出、计费补偿和支持流程；不进入同步决策路径 |
+| 可观测性   | OpenTelemetry SDK + Collector + Prometheus/Grafana/Loki/Tempo | 统一 OTLP、采样、脱敏、批处理和多后端导出                |
+| 部署       | Kubernetes + Flink Kubernetes Operator + Argo CD              | 多环境、声明式发布、灰度、回滚和状态作业管理             |
 
 ## 3. 为什么这样选
 

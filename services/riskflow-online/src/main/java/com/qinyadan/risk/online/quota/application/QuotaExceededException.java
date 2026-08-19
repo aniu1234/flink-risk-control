@@ -10,9 +10,13 @@ public class QuotaExceededException extends RuntimeException {
     private final long limit;
     private final long retryAfterSeconds;
 
-    public QuotaExceededException(String metricCode, String policy, long used, long limit, long retryAfterSeconds) {
+    public QuotaExceededException(
+            String metricCode, String policy, long used, long limit, long retryAfterSeconds) {
         super("quota exceeded for " + metricCode);
-        this.metricCode = metricCode; this.policy = policy; this.used = used; this.limit = limit;
+        this.metricCode = metricCode;
+        this.policy = policy;
+        this.used = used;
+        this.limit = limit;
         this.retryAfterSeconds = retryAfterSeconds;
     }
 }

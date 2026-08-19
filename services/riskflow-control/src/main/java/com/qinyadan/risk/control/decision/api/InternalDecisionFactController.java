@@ -24,13 +24,15 @@ public class InternalDecisionFactController {
 
     @PostMapping
     public ResponseEntity<DecisionFactPublishReceipt> publish(
-            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false) String assertion,
+            @RequestHeader(value = "X-RiskFlow-Service-Assertion", required = false)
+                    String assertion,
             @RequestBody DecisionFact fact) {
         if (!serviceAssertionVerifier.isTrusted(assertion)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         DecisionFactPublishReceipt receipt = applicationService.publish(fact);
-        return ResponseEntity.status(receipt.duplicate() ? HttpStatus.OK : HttpStatus.ACCEPTED).body(receipt);
+        return ResponseEntity.status(receipt.duplicate() ? HttpStatus.OK : HttpStatus.ACCEPTED)
+                .body(receipt);
     }
 
     @ExceptionHandler(DecisionFactConflictException.class)

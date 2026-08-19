@@ -4,5 +4,4 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface TenantRolePermissionMapper extends BaseMapper<TenantRolePermissionEntity> {
-}
+public interface TenantRolePermissionMapper extends BaseMapper<TenantRolePermissionEntity> {}

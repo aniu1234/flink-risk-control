@@ -32,7 +32,8 @@ public class EventIngestController {
         if ("INVALID".equals(receipt.validationStatus())) {
             return ResponseEntity.unprocessableEntity().body(receipt);
         }
-        return ResponseEntity.status(receipt.duplicate() ? HttpStatus.OK : HttpStatus.ACCEPTED).body(receipt);
+        return ResponseEntity.status(receipt.duplicate() ? HttpStatus.OK : HttpStatus.ACCEPTED)
+                .body(receipt);
     }
 
     @GetMapping("/{eventId}")
@@ -50,7 +51,10 @@ public class EventIngestController {
             @RequestBody EventEnvelope event) {
         authenticationService.authenticate(authorization, event, true);
         EventIngestReceipt receipt = applicationService.replay(eventId, event);
-        return ResponseEntity.status("INVALID".equals(receipt.validationStatus())
-                ? HttpStatus.UNPROCESSABLE_ENTITY : HttpStatus.ACCEPTED).body(receipt);
+        return ResponseEntity.status(
+                        "INVALID".equals(receipt.validationStatus())
+                                ? HttpStatus.UNPROCESSABLE_ENTITY
+                                : HttpStatus.ACCEPTED)
+                .body(receipt);
     }
 }

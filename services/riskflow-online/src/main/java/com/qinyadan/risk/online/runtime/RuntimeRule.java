@@ -2,8 +2,8 @@ package com.qinyadan.risk.online.runtime;
 
 import com.qinyadan.risk.contracts.decision.RiskLevel;
 import com.qinyadan.risk.kernel.compiler.CompiledRule;
-import lombok.Value;
 import java.util.List;
+import lombok.Value;
 
 @Value
 public class RuntimeRule {

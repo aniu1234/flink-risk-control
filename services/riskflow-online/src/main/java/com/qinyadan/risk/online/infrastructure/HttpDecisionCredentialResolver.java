@@ -7,14 +7,13 @@ import com.qinyadan.risk.contracts.credential.CredentialScope;
 import com.qinyadan.risk.online.application.DecisionAuthenticationException;
 import com.qinyadan.risk.online.application.DecisionCredentialResolver;
 import com.qinyadan.risk.platform.redis.RedisClient;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class HttpDecisionCredentialResolver implements DecisionCredentialResolver {
@@ -53,8 +52,11 @@ public class HttpDecisionCredentialResolver implements DecisionCredentialResolve
         String cacheKey = CredentialCacheKeys.scope(keyId, clientSecret);
         CredentialScope cached = read(cacheKey);
         if (cached != null) return cached;
-        return redisClient.withLock(CredentialCacheKeys.lock(keyId, clientSecret),
-                lockWaitMillis, lockLeaseMillis, () -> {
+        return redisClient.withLock(
+                CredentialCacheKeys.lock(keyId, clientSecret),
+                lockWaitMillis,
+                lockLeaseMillis,
+                () -> {
                     CredentialScope lockedCached = read(cacheKey);
                     if (lockedCached != null) return lockedCached;
                     CredentialScope resolved = callControl(keyId, clientSecret);
@@ -65,20 +67,28 @@ public class HttpDecisionCredentialResolver implements DecisionCredentialResolve
 
     private CredentialScope callControl(String keyId, String clientSecret) {
         if (serviceAssertion == null || serviceAssertion.length() < 32) {
-            throw new IllegalStateException("internal credential resolver assertion is not configured");
+            throw new IllegalStateException(
+                    "internal credential resolver assertion is not configured");
         }
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(resolveUrl))
-                    .timeout(requestTimeout)
-                    .header("Content-Type", "application/json")
-                    .header("X-RiskFlow-Service-Assertion", serviceAssertion)
-                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(
-                            new CredentialResolveRequest(keyId, clientSecret))))
-                    .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() == 401) throw new DecisionAuthenticationException("credential is invalid");
+            HttpRequest request =
+                    HttpRequest.newBuilder(URI.create(resolveUrl))
+                            .timeout(requestTimeout)
+                            .header("Content-Type", "application/json")
+                            .header("X-RiskFlow-Service-Assertion", serviceAssertion)
+                            .POST(
+                                    HttpRequest.BodyPublishers.ofString(
+                                            objectMapper.writeValueAsString(
+                                                    new CredentialResolveRequest(
+                                                            keyId, clientSecret))))
+                            .build();
+            HttpResponse<String> response =
+                    httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 401)
+                throw new DecisionAuthenticationException("credential is invalid");
             if (response.statusCode() != 200) {
-                throw new IllegalStateException("credential resolver returned HTTP " + response.statusCode());
+                throw new IllegalStateException(
+                        "credential resolver returned HTTP " + response.statusCode());
             }
             return objectMapper.readValue(response.body(), CredentialScope.class);
         } catch (DecisionAuthenticationException rejected) {
@@ -109,7 +119,9 @@ public class HttpDecisionCredentialResolver implements DecisionCredentialResolve
     }
 
     private static String stripTrailingSlash(String value) {
-        return value != null && value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
+        return value != null && value.endsWith("/")
+                ? value.substring(0, value.length() - 1)
+                : value;
     }
 
     private static long positive(long value, String name) {

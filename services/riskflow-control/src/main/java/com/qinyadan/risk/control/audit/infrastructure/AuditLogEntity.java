@@ -3,15 +3,19 @@ package com.qinyadan.risk.control.audit.infrastructure;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("audit_log")
 public class AuditLogEntity {
     @TableId(value = "audit_id", type = IdType.INPUT)
     private String auditId;
+
     private String tenantId;
     private String workspaceId;
     private String appId;

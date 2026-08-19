@@ -1,18 +1,5 @@
 package com.qinyadan.risk.control.decision.application;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.qinyadan.risk.contracts.decision.DecisionFact;
-import com.qinyadan.risk.contracts.decision.RiskLevel;
-import com.qinyadan.risk.control.decision.infrastructure.DecisionRequestEntity;
-import com.qinyadan.risk.control.decision.infrastructure.DecisionRequestMapper;
-import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventEntity;
-import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventMapper;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,11 +8,24 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.qinyadan.risk.contracts.decision.DecisionFact;
+import com.qinyadan.risk.contracts.decision.RiskLevel;
+import com.qinyadan.risk.control.decision.infrastructure.DecisionRequestEntity;
+import com.qinyadan.risk.control.decision.infrastructure.DecisionRequestMapper;
+import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventEntity;
+import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventMapper;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+
 class DecisionFactOutboxApplicationServiceTest {
     private final DecisionRequestMapper requestMapper = mock(DecisionRequestMapper.class);
     private final OutboxEventMapper outboxMapper = mock(OutboxEventMapper.class);
-    private final DecisionFactOutboxApplicationService service = new DecisionFactOutboxApplicationService(
-            requestMapper, outboxMapper, new ObjectMapper());
+    private final DecisionFactOutboxApplicationService service =
+            new DecisionFactOutboxApplicationService(
+                    requestMapper, outboxMapper, new ObjectMapper());
 
     @Test
     void storesRequestAndOutboxInThePublicationTransaction() {

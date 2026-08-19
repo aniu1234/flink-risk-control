@@ -4,5 +4,6 @@ import com.qinyadan.risk.contracts.lifecycle.TenantLifecycleCommand;
 
 public interface TenantLifecycleWorkflowGateway {
     boolean enabled();
+
     String start(TenantLifecycleCommand command);
 }

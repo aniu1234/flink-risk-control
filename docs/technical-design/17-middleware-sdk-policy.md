@@ -10,16 +10,16 @@ Domain/Application -> Port -> Infrastructure Adapter -> Official SDK -> Middlewa
 
 ## 2. SDK 选型
 
-| 中间件 | SDK/客户端 | 使用边界 |
-|---|---|---|
-| Redis/Valkey | Redisson 4.4.x | `riskflow-platform-kernel` 统一封装对象、TTL、锁、限流和集群配置 |
-| Kafka | Apache Kafka Client + Flink Kafka Connector | Kafka Producer/Consumer 只在消息 Adapter 和 Flink Source/Sink 中出现 |
-| MySQL | MySQL Connector/J + MyBatis-Plus | 数据库连接、事务和 SQL 访问只在 Repository/Mapper 层出现 |
-| ClickHouse | ClickHouse 官方 Java Client/JDBC | 只在 Analytics Projection 和查询 Adapter 中出现 |
-| S3/Object Storage | AWS SDK for Java 2.x | 快照、归档和大对象访问统一由 ObjectStoragePort 实现 |
-| Temporal | Temporal Java SDK | Webhook、发布、迁移和补偿工作流统一由 Worker 调用 |
-| OpenTelemetry | OpenTelemetry Java SDK/Agent | Trace、Metric、Log 由 instrumentation 层统一接入 |
-| Protobuf/gRPC | Protobuf Java Runtime + gRPC Java | 仅用于跨进程内部服务调用，不用于领域内部调用 |
+| 中间件            | SDK/客户端                                  | 使用边界                                                             |
+| ----------------- | ------------------------------------------- | -------------------------------------------------------------------- |
+| Redis/Valkey      | Redisson 4.4.x                              | `riskflow-platform-kernel` 统一封装对象、TTL、锁、限流和集群配置     |
+| Kafka             | Apache Kafka Client + Flink Kafka Connector | Kafka Producer/Consumer 只在消息 Adapter 和 Flink Source/Sink 中出现 |
+| MySQL             | MySQL Connector/J + MyBatis-Plus            | 数据库连接、事务和 SQL 访问只在 Repository/Mapper 层出现             |
+| ClickHouse        | ClickHouse 官方 Java Client/JDBC            | 只在 Analytics Projection 和查询 Adapter 中出现                      |
+| S3/Object Storage | AWS SDK for Java 2.x                        | 快照、归档和大对象访问统一由 ObjectStoragePort 实现                  |
+| Temporal          | Temporal Java SDK                           | Webhook、发布、迁移和补偿工作流统一由 Worker 调用                    |
+| OpenTelemetry     | OpenTelemetry Java SDK/Agent                | Trace、Metric、Log 由 instrumentation 层统一接入                     |
+| Protobuf/gRPC     | Protobuf Java Runtime + gRPC Java           | 仅用于跨进程内部服务调用，不用于领域内部调用                         |
 
 ## 3. Redis 适配规则
 

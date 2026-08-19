@@ -5,17 +5,17 @@
 
 ## 1. 测试分层
 
-| 层级 | 目标 | 建议工具 |
-|---|---|---|
-| 单元测试 | 领域规则、编译器、聚合、权限 | JUnit 5、Mockito |
-| 属性/模糊测试 | DSL、事件模式、幂等边界 | jqwik/QuickTheories、fuzzer |
-| 组件测试 | MySQL/Redis/Kafka/Flink 交互 | Testcontainers、Flink Test Harness |
-| 契约测试 | HTTP、Kafka、Webhook、SDK | OpenAPI/Schema compatibility |
-| 集成测试 | 控制面到数据面 | Docker/K8s 临时环境 |
-| E2E | 租户全流程 | Playwright + API runner |
-| 性能测试 | 吞吐、时延、状态、容量 | k6/Gatling、自定义 Kafka 发生器 |
-| 故障测试 | 降级、恢复、数据完整性 | Chaos 工具 + Runbook |
-| 安全测试 | 越权、注入、供应链 | SAST/DAST/SCA/渗透 |
+| 层级          | 目标                         | 建议工具                           |
+| ------------- | ---------------------------- | ---------------------------------- |
+| 单元测试      | 领域规则、编译器、聚合、权限 | JUnit 5、Mockito                   |
+| 属性/模糊测试 | DSL、事件模式、幂等边界      | jqwik/QuickTheories、fuzzer        |
+| 组件测试      | MySQL/Redis/Kafka/Flink 交互 | Testcontainers、Flink Test Harness |
+| 契约测试      | HTTP、Kafka、Webhook、SDK    | OpenAPI/Schema compatibility       |
+| 集成测试      | 控制面到数据面               | Docker/K8s 临时环境                |
+| E2E           | 租户全流程                   | Playwright + API runner            |
+| 性能测试      | 吞吐、时延、状态、容量       | k6/Gatling、自定义 Kafka 发生器    |
+| 故障测试      | 降级、恢复、数据完整性       | Chaos 工具 + Runbook               |
+| 安全测试      | 越权、注入、供应链           | SAST/DAST/SCA/渗透                 |
 
 ## 2. 关键测试模型
 

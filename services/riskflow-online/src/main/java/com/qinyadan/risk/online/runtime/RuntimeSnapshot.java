@@ -1,8 +1,8 @@
 package com.qinyadan.risk.online.runtime;
 
-import lombok.Value;
-import java.util.List;
 import com.qinyadan.risk.online.quota.domain.QuotaPolicy;
+import java.util.List;
+import lombok.Value;
 
 @Value
 public class RuntimeSnapshot {

@@ -1,17 +1,15 @@
 package com.qinyadan.risk.contracts.event;
 
-/**
- * 登录事件
- */
+/** 登录事件 */
 public class LoginEvent extends Event {
     private static final long serialVersionUID = 1L;
 
-    private String ip;                 // 登录IP
-    private String deviceId;           // 设备ID
-    private boolean success;           // 是否成功
-    private String failureReason;      // 失败原因
-    private String location;           // 登录地点
-    private String browser;            // 浏览器信息
+    private String ip; // 登录IP
+    private String deviceId; // 设备ID
+    private boolean success; // 是否成功
+    private String failureReason; // 失败原因
+    private String location; // 登录地点
+    private String browser; // 浏览器信息
 
     public LoginEvent() {
         super();
@@ -79,16 +77,32 @@ public class LoginEvent extends Event {
 
     @Override
     public String toString() {
-        return "LoginEvent{" +
-                "userId='" + userId + '\'' +
-                ", eventId='" + eventId + '\'' +
-                ", timestamp=" + timestamp +
-                ", ip='" + ip + '\'' +
-                ", deviceId='" + deviceId + '\'' +
-                ", success=" + success +
-                ", failureReason='" + failureReason + '\'' +
-                ", location='" + location + '\'' +
-                ", browser='" + browser + '\'' +
-                '}';
+        return "LoginEvent{"
+                + "userId='"
+                + userId
+                + '\''
+                + ", eventId='"
+                + eventId
+                + '\''
+                + ", timestamp="
+                + timestamp
+                + ", ip='"
+                + ip
+                + '\''
+                + ", deviceId='"
+                + deviceId
+                + '\''
+                + ", success="
+                + success
+                + ", failureReason='"
+                + failureReason
+                + '\''
+                + ", location='"
+                + location
+                + '\''
+                + ", browser='"
+                + browser
+                + '\''
+                + '}';
     }
 }

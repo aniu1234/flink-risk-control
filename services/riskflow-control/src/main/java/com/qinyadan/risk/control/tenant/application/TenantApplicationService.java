@@ -5,10 +5,9 @@ import com.qinyadan.risk.control.tenant.api.TenantView;
 import com.qinyadan.risk.control.tenant.infrastructure.TenantEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.TenantMapper;
 import com.qinyadan.risk.platform.id.RiskIds;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
 
 @Service
 public class TenantApplicationService {
@@ -25,7 +24,8 @@ public class TenantApplicationService {
     }
 
     @Transactional
-    public TenantView create(CreateTenantRequest request, String operatorId, String requestId, String traceId) {
+    public TenantView create(
+            CreateTenantRequest request, String operatorId, String requestId, String traceId) {
         validate(request);
 
         TenantEntity entity = new TenantEntity();
@@ -74,7 +74,8 @@ public class TenantApplicationService {
         }
         require(request.getTenantCode(), "tenantCode");
         if (!request.getTenantCode().matches("[a-z0-9][a-z0-9_-]{2,63}")) {
-            throw new IllegalArgumentException("tenantCode must contain lowercase letters, digits, '_' or '-'");
+            throw new IllegalArgumentException(
+                    "tenantCode must contain lowercase letters, digits, '_' or '-'");
         }
         require(request.getTenantName(), "tenantName");
     }
@@ -104,7 +105,6 @@ public class TenantApplicationService {
                 entity.getContactName(),
                 entity.getContactEmail(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
+                entity.getUpdatedAt());
     }
 }

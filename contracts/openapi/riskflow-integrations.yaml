@@ -1,48 +1,48 @@
 openapi: 3.1.0
-info: {title: RiskFlow Developer Integration API, version: 1.0.0}
-servers: [{url: /api/v1}]
-security: [{bearerAuth: []}]
+info: { title: RiskFlow Developer Integration API, version: 1.0.0 }
+servers: [{ url: /api/v1 }]
+security: [{ bearerAuth: [] }]
 paths:
   /tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/integrations/status:
-    get: {operationId: getIntegrationStatus, responses: {'200': {description: Integration health}}}
+    get: { operationId: getIntegrationStatus, responses: { '200': { description: Integration health } } }
   /tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/integrations/managed-channel:
-    get: {operationId: getManagedChannel, responses: {'200': {description: Managed data route}}}
+    get: { operationId: getManagedChannel, responses: { '200': { description: Managed data route } } }
   /tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/integrations/debug-events:
-    post: {operationId: debugEvent, responses: {'200': {description: Event validation receipt}}}
+    post: { operationId: debugEvent, responses: { '200': { description: Event validation receipt } } }
   /tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/integrations/webhooks:
-    get: {operationId: listWebhooks, responses: {'200': {description: Webhook endpoints}}}
-    post: {operationId: createWebhook, responses: {'201': {description: Webhook created}}}
+    get: { operationId: listWebhooks, responses: { '200': { description: Webhook endpoints } } }
+    post: { operationId: createWebhook, responses: { '201': { description: Webhook created } } }
   /tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/integrations/connectors:
-    get: {operationId: listConnectors, responses: {'200': {description: Enterprise connectors}}}
-    post: {operationId: createConnector, responses: {'201': {description: Connector created}}}
+    get: { operationId: listConnectors, responses: { '200': { description: Enterprise connectors } } }
+    post: { operationId: createConnector, responses: { '201': { description: Connector created } } }
 components:
-  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
+  securitySchemes: { bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT } }
   schemas:
     DebugEventRequest:
       type: object
       required: [eventType, subjectId, payload]
       properties:
-        eventId: {type: string}
-        eventType: {type: string}
-        subjectType: {type: string, default: USER}
-        subjectId: {type: string}
-        schemaVersion: {type: string, default: v1}
-        occurredAt: {type: integer, format: int64}
-        payload: {type: object, additionalProperties: true}
+        eventId: { type: string }
+        eventType: { type: string }
+        subjectType: { type: string, default: USER }
+        subjectId: { type: string }
+        schemaVersion: { type: string, default: v1 }
+        occurredAt: { type: integer, format: int64 }
+        payload: { type: object, additionalProperties: true }
     WebhookRequest:
       type: object
       required: [endpointName, callbackUrl, secretRef]
       properties:
-        endpointName: {type: string}
-        callbackUrl: {type: string, format: uri}
-        eventTypes: {type: array, items: {type: string}}
-        secretRef: {type: string, description: Secret reference only; raw secret material is forbidden}
+        endpointName: { type: string }
+        callbackUrl: { type: string, format: uri }
+        eventTypes: { type: array, items: { type: string } }
+        secretRef: { type: string, description: Secret reference only; raw secret material is forbidden }
     ConnectorRequest:
       type: object
       required: [connectorName, connectorType, config, secretRef]
       properties:
-        connectorName: {type: string}
-        connectorType: {type: string, enum: [KAFKA, MYSQL_CDC, OBJECT_STORAGE]}
-        direction: {type: string, enum: [SOURCE, SINK, BIDIRECTIONAL]}
-        config: {type: object, additionalProperties: true}
-        secretRef: {type: string}
+        connectorName: { type: string }
+        connectorType: { type: string, enum: [KAFKA, MYSQL_CDC, OBJECT_STORAGE] }
+        direction: { type: string, enum: [SOURCE, SINK, BIDIRECTIONAL] }
+        config: { type: object, additionalProperties: true }
+        secretRef: { type: string }

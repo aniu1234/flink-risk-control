@@ -1,14 +1,13 @@
 package com.qinyadan.risk.control.identity.infrastructure;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class MfaSecretProtector {
@@ -16,7 +15,8 @@ public class MfaSecretProtector {
     private static final String PREFIX = "enc:v1:";
     private final String configuredKey;
 
-    public MfaSecretProtector(@Value("${riskflow.security.mfa.encryption-key:}") String configuredKey) {
+    public MfaSecretProtector(
+            @Value("${riskflow.security.mfa.encryption-key:}") String configuredKey) {
         this.configuredKey = configuredKey;
     }
 
@@ -37,7 +37,8 @@ public class MfaSecretProtector {
     }
 
     public String reveal(String reference) {
-        if (reference == null || !reference.startsWith(PREFIX)) throw new IllegalStateException("invalid MFA secret reference");
+        if (reference == null || !reference.startsWith(PREFIX))
+            throw new IllegalStateException("invalid MFA secret reference");
         try {
             byte[] value = Base64.getUrlDecoder().decode(reference.substring(PREFIX.length()));
             byte[] nonce = java.util.Arrays.copyOfRange(value, 0, 12);
@@ -52,12 +53,17 @@ public class MfaSecretProtector {
 
     private SecretKeySpec key() {
         if (configuredKey == null || configuredKey.isBlank()) {
-            throw new IllegalStateException("riskflow.security.mfa.encryption-key must be configured");
+            throw new IllegalStateException(
+                    "riskflow.security.mfa.encryption-key must be configured");
         }
         byte[] decoded;
-        try { decoded = Base64.getDecoder().decode(configuredKey); }
-        catch (IllegalArgumentException exception) { throw new IllegalStateException("MFA encryption key must be Base64", exception); }
-        if (decoded.length != 32) throw new IllegalStateException("MFA encryption key must contain 32 bytes");
+        try {
+            decoded = Base64.getDecoder().decode(configuredKey);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("MFA encryption key must be Base64", exception);
+        }
+        if (decoded.length != 32)
+            throw new IllegalStateException("MFA encryption key must contain 32 bytes");
         return new SecretKeySpec(decoded, "AES");
     }
 }

@@ -109,24 +109,24 @@ flink-risk-control/
 
 ## 技术栈
 
-| 层级 | 技术 | 版本 |
-|------|------|------|
-| 流处理 | Apache Flink | **2.2.1** |
-| 规则引擎 | AviatorExpression | 5.3.3 |
-| 消息队列 | Apache Kafka | **4.1.x** (cp-kafka:8.1.4) |
-| Kafka 模式 | KRaft (无 Zookeeper) | — |
-| 公共模块 Java | Java | 8 |
-| Web 后端 | Spring Boot | 3.2.0 |
-| Web 后端 Java | Java | 17 |
-| ORM | MyBatis Plus | 3.5.5 |
-| 数据库 | MySQL | 8.0+ |
-| 缓存 | Redis | **8.8** |
-| JSON 处理 | Jackson | 2.17.2 |
-| 前端框架 | React | 18.3.1 |
-| UI 组件 | Ant Design | **5.29.3** |
-| Pro 组件 | @ant-design/pro-components | **2.8.10** |
-| 构建工具 | Vite | 5.4.x |
-| 后端构建 | Maven | 3.8+ |
+| 层级          | 技术                       | 版本                       |
+| ------------- | -------------------------- | -------------------------- |
+| 流处理        | Apache Flink               | **2.2.1**                  |
+| 规则引擎      | AviatorExpression          | 5.3.3                      |
+| 消息队列      | Apache Kafka               | **4.1.x** (cp-kafka:8.1.4) |
+| Kafka 模式    | KRaft (无 Zookeeper)       | —                          |
+| 公共模块 Java | Java                       | 8                          |
+| Web 后端      | Spring Boot                | 3.2.0                      |
+| Web 后端 Java | Java                       | 17                         |
+| ORM           | MyBatis Plus               | 3.5.5                      |
+| 数据库        | MySQL                      | 8.0+                       |
+| 缓存          | Redis                      | **8.8**                    |
+| JSON 处理     | Jackson                    | 2.17.2                     |
+| 前端框架      | React                      | 18.3.1                     |
+| UI 组件       | Ant Design                 | **5.29.3**                 |
+| Pro 组件      | @ant-design/pro-components | **2.8.10**                 |
+| 构建工具      | Vite                       | 5.4.x                      |
+| 后端构建      | Maven                      | 3.8+                       |
 
 ---
 
@@ -134,41 +134,41 @@ flink-risk-control/
 
 ### flink-risk-common（公共模块）
 
-| 类 | 职责 |
-|----|------|
-| `LoginEvent` / `OrderEvent` / `ActivityEvent` | 事件 POJO，实现 `Event` 接口 |
-| `Event` | 事件统一接口，提供 `getUserId()` / `getEventType()` |
-| `AviatorRuleEngine` | Aviator 表达式执行引擎，支持动态规则 |
-| `RiskResult` | 风险结果封装（userId, riskLevel, ruleName...） |
-| `RedisResultWriter` | Redis 写入工具类（Flink 2.x 适配） |
-| `RiskLevel` | 枚举：LOW / MEDIUM / HIGH |
-| `KafkaEventDeserializer` | Kafka JSON → Event 反序列化（通用） |
-| `LoginEventDeserializer` | Kafka JSON → LoginEvent 反序列化 |
-| `OrderEventDeserializer` | Kafka JSON → OrderEvent 反序列化 |
-| `ActivityEventDeserializer` | Kafka JSON → ActivityEvent 反序列化 |
+| 类                                            | 职责                                                |
+| --------------------------------------------- | --------------------------------------------------- |
+| `LoginEvent` / `OrderEvent` / `ActivityEvent` | 事件 POJO，实现 `Event` 接口                        |
+| `Event`                                       | 事件统一接口，提供 `getUserId()` / `getEventType()` |
+| `AviatorRuleEngine`                           | Aviator 表达式执行引擎，支持动态规则                |
+| `RiskResult`                                  | 风险结果封装（userId, riskLevel, ruleName...）      |
+| `RedisResultWriter`                           | Redis 写入工具类（Flink 2.x 适配）                  |
+| `RiskLevel`                                   | 枚举：LOW / MEDIUM / HIGH                           |
+| `KafkaEventDeserializer`                      | Kafka JSON → Event 反序列化（通用）                 |
+| `LoginEventDeserializer`                      | Kafka JSON → LoginEvent 反序列化                    |
+| `OrderEventDeserializer`                      | Kafka JSON → OrderEvent 反序列化                    |
+| `ActivityEventDeserializer`                   | Kafka JSON → ActivityEvent 反序列化                 |
 
 ### flink-risk-job（Flink 作业模块）
 
-| 类 | 职责 |
-|----|------|
-| `RiskControlApplication` | Flink 作业入口，`main()` 启动流处理 |
-| `KafkaSourceFactory` | KafkaSource 工厂类（Flink 2.x 新 API） |
-| `LoginCepJob` | 登录异常 CEP 检测 |
-| `OrderCepJob` | 订单异常 CEP 检测 |
-| `ActivityCepJob` | 活动薅羊毛 CEP 检测 |
-| `PatternFactory` | CEP Pattern 构建工厂（Flink 2.x API） |
-| `RuleSourceFunction` | MySQL 规则定时拉取（广播流源） |
-| `RuleEvaluationFunction` | 广播规则动态评估 |
+| 类                       | 职责                                   |
+| ------------------------ | -------------------------------------- |
+| `RiskControlApplication` | Flink 作业入口，`main()` 启动流处理    |
+| `KafkaSourceFactory`     | KafkaSource 工厂类（Flink 2.x 新 API） |
+| `LoginCepJob`            | 登录异常 CEP 检测                      |
+| `OrderCepJob`            | 订单异常 CEP 检测                      |
+| `ActivityCepJob`         | 活动薅羊毛 CEP 检测                    |
+| `PatternFactory`         | CEP Pattern 构建工厂（Flink 2.x API）  |
+| `RuleSourceFunction`     | MySQL 规则定时拉取（广播流源）         |
+| `RuleEvaluationFunction` | 广播规则动态评估                       |
 
 ### flink-risk-web（管理后端模块）
 
-| 类 | 职责 |
-|----|------|
-| `RiskWebApplication` | Spring Boot 启动类 |
-| `RuleController` | REST API：`/api/rules` CRUD |
-| `RuleService` | 规则业务逻辑 |
-| `RuleMapper` | MyBatis Plus 数据访问 |
-| `Rule` | 规则实体（对应 `rule_config` 表） |
+| 类                   | 职责                              |
+| -------------------- | --------------------------------- |
+| `RiskWebApplication` | Spring Boot 启动类                |
+| `RuleController`     | REST API：`/api/rules` CRUD       |
+| `RuleService`        | 规则业务逻辑                      |
+| `RuleMapper`         | MyBatis Plus 数据访问             |
+| `Rule`               | 规则实体（对应 `rule_config` 表） |
 
 ---
 
@@ -210,6 +210,7 @@ DataStream<PatternMatchResult> loginMatches = LoginCepJob.process(loginStream);
 ### Kafka Topic 格式
 
 **login-events** (JSON):
+
 ```json
 {
   "userId": "user001",
@@ -223,6 +224,7 @@ DataStream<PatternMatchResult> loginMatches = LoginCepJob.process(loginStream);
 ```
 
 **order-events** (JSON):
+
 ```json
 {
   "userId": "user001",
@@ -236,6 +238,7 @@ DataStream<PatternMatchResult> loginMatches = LoginCepJob.process(loginStream);
 ```
 
 **activity-events** (JSON):
+
 ```json
 {
   "userId": "user001",
@@ -287,13 +290,13 @@ CREATE TABLE risk_result (
 
 ### 规则管理接口
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| `GET` | `/api/rules` | 分页查询规则列表 |
-| `GET` | `/api/rules/{id}` | 查询单条规则 |
-| `POST` | `/api/rules` | 新建规则 |
-| `PUT` | `/api/rules` | 更新规则 |
-| `DELETE` | `/api/rules/{id}` | 删除规则 |
+| 方法     | 路径              | 说明             |
+| -------- | ----------------- | ---------------- |
+| `GET`    | `/api/rules`      | 分页查询规则列表 |
+| `GET`    | `/api/rules/{id}` | 查询单条规则     |
+| `POST`   | `/api/rules`      | 新建规则         |
+| `PUT`    | `/api/rules`      | 更新规则         |
+| `DELETE` | `/api/rules/{id}` | 删除规则         |
 
 ### 请求/响应示例
 
@@ -324,33 +327,36 @@ CREATE TABLE risk_result (
 
 ## Flink 2.x 兼容性说明
 
-| 旧 API (1.14.x) | 新 API (2.2.1) | 说明 |
-|------|------|------|
-| `RichSinkFunction` | 普通类 + `SinkFunction` | Sink API 重构 |
-| `addSink()` | `sinkTo()` | Flink 2.x 新 Sink 接口 |
-| `addSource()` | `fromSource()` | 新 Source API（推荐） |
-| `Time.seconds()` | `Duration.ofSeconds()` | 时间 API 改为 `java.time` |
-| `SimpleCondition` | 匿名内部类 | 函数式接口变更 |
-| `flink-connector-kafka` | 独立版本 `5.0.0-2.2` | 需单独引入 connector |
-| `IterativeCondition` | 匿名内部类 | 函数式接口变更 |
-| `open(Configuration)` | `open(OpenContext)` | RichFunction API 变更 |
-| `getBroadcastState()` | `getBroadcastState()` (返回 `ReadOnlyBroadcastState`) | 广播状态 API 变更 |
+| 旧 API (1.14.x)         | 新 API (2.2.1)                                        | 说明                      |
+| ----------------------- | ----------------------------------------------------- | ------------------------- |
+| `RichSinkFunction`      | 普通类 + `SinkFunction`                               | Sink API 重构             |
+| `addSink()`             | `sinkTo()`                                            | Flink 2.x 新 Sink 接口    |
+| `addSource()`           | `fromSource()`                                        | 新 Source API（推荐）     |
+| `Time.seconds()`        | `Duration.ofSeconds()`                                | 时间 API 改为 `java.time` |
+| `SimpleCondition`       | 匿名内部类                                            | 函数式接口变更            |
+| `flink-connector-kafka` | 独立版本 `5.0.0-2.2`                                  | 需单独引入 connector      |
+| `IterativeCondition`    | 匿名内部类                                            | 函数式接口变更            |
+| `open(Configuration)`   | `open(OpenContext)`                                   | RichFunction API 变更     |
+| `getBroadcastState()`   | `getBroadcastState()` (返回 `ReadOnlyBroadcastState`) | 广播状态 API 变更         |
 
 ---
 
 ## 扩展设计
 
 ### 水平扩展
+
 - 增加 Flink TaskManager 并行度
 - Kafka Topic 增加 partition 数
 - Redis 使用 Cluster 模式
 
 ### 规则热更新（已实现）
+
 - Web 后端修改规则 → 写入 MySQL
 - Flink Job 定时轮询 MySQL（`RuleSourceFunction`，parallelism=1）
 - 动态更新 `AviatorRuleEngine` 中的规则表达式
 
 ### 告警通知（规划中）
+
 - 高风险结果写入 Redis 后，触发 WebHook
 - 支持邮件 / 企业微信 / 钉钉通知
 
@@ -358,23 +364,23 @@ CREATE TABLE risk_result (
 
 ## 容错设计
 
-| 机制 | 配置 |
-|------|------|
-| Checkpoint 间隔 | 60 秒 |
-| 语义保证 | Exactly-Once |
-| 状态后端 | RocksDB |
-| 保留策略 | 最近 3 个 Checkpoint |
-| 失败恢复 | 自动从最近 Checkpoint 恢复 |
+| 机制            | 配置                       |
+| --------------- | -------------------------- |
+| Checkpoint 间隔 | 60 秒                      |
+| 语义保证        | Exactly-Once               |
+| 状态后端        | RocksDB                    |
+| 保留策略        | 最近 3 个 Checkpoint       |
+| 失败恢复        | 自动从最近 Checkpoint 恢复 |
 
 ---
 
 ## 前端功能
 
-| 页面 | 路径 | 功能 |
-|------|------|------|
-| 系统概览 | `/` | 规则统计、风险事件数、Flink 状态 |
-| 规则管理 | `/rules` | 规则 CRUD、参考配置模板、启用/停用 |
-| 风险记录 | `/risks` | 风险结果查询、等级筛选 |
+| 页面     | 路径         | 功能                                   |
+| -------- | ------------ | -------------------------------------- |
+| 系统概览 | `/`          | 规则统计、风险事件数、Flink 状态       |
+| 规则管理 | `/rules`     | 规则 CRUD、参考配置模板、启用/停用     |
+| 风险记录 | `/risks`     | 风险结果查询、等级筛选                 |
 | 数据看板 | `/dashboard` | 风险趋势图、规则命中排行（待接入数据） |
 
 ---
@@ -414,17 +420,17 @@ flink run target/flink-risk-job-2.0.1.jar \
 
 ## Docker 服务说明
 
-| 服务 | 镜像 | 端口 | 说明 |
-|--------|------|------|------|
-| MySQL | `mysql:8.0` | `3306` | 规则配置 + 风险结果存储 |
-| Redis | `redis:8.8` | `6379` | 风险结果实时缓存（密码 `redis123`） |
-| Kafka | `confluentinc/cp-kafka:8.1.4` | `9092` | KRaft 模式（无 Zookeeper） |
-| Kafka UI | `kafka-ui:latest` | `9090` | Kafka 可视化管理 |
-| Flink JobManager | `apache/flink:2.2.1` | `8081` | Flink 作业管理界面 |
-| Flink TaskManager | `apache/flink:2.2.1` | — | 4 个 Slot |
-| risk-web | 本地构建 | `8080` | Web 管理后端 |
-| Adminer | `adminer:latest` | `8082` | MySQL 可视化管理 |
+| 服务              | 镜像                          | 端口   | 说明                                |
+| ----------------- | ----------------------------- | ------ | ----------------------------------- |
+| MySQL             | `mysql:8.0`                   | `3306` | 规则配置 + 风险结果存储             |
+| Redis             | `redis:8.8`                   | `6379` | 风险结果实时缓存（密码 `redis123`） |
+| Kafka             | `confluentinc/cp-kafka:8.1.4` | `9092` | KRaft 模式（无 Zookeeper）          |
+| Kafka UI          | `kafka-ui:latest`             | `9090` | Kafka 可视化管理                    |
+| Flink JobManager  | `apache/flink:2.2.1`          | `8081` | Flink 作业管理界面                  |
+| Flink TaskManager | `apache/flink:2.2.1`          | —      | 4 个 Slot                           |
+| risk-web          | 本地构建                      | `8080` | Web 管理后端                        |
+| Adminer           | `adminer:latest`              | `8082` | MySQL 可视化管理                    |
 
 ---
 
-*文档版本：v2.1 | 更新时间：2026-06-19*
+_文档版本：v2.1 | 更新时间：2026-06-19_

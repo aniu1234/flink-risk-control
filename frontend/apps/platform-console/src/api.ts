@@ -1,11 +1,17 @@
-import type { CreateTenantInput, PlatformLoginRequest, PlatformSession, PlatformTenant, PlatformTenantPage } from './types';
+import type {
+  CreateTenantInput,
+  PlatformLoginRequest,
+  PlatformSession,
+  PlatformTenant,
+  PlatformTenantPage,
+} from './types';
 
 const SESSION_KEY = 'riskflow.platform.session';
 
 export function readSession(): PlatformSession | null {
   try {
     const value = localStorage.getItem(SESSION_KEY);
-    return value ? JSON.parse(value) as PlatformSession : null;
+    return value ? (JSON.parse(value) as PlatformSession) : null;
   } catch {
     return null;
   }
@@ -19,7 +25,7 @@ async function parse<T>(response: Response): Promise<T> {
   if (response.ok) return response.json() as Promise<T>;
   let message = `请求失败 (${response.status})`;
   try {
-    const body = await response.json() as { message?: string };
+    const body = (await response.json()) as { message?: string };
     if (body.message) message = body.message;
   } catch {
     // Keep the HTTP status fallback when the server returns an empty error body.
@@ -71,18 +77,23 @@ export function listTenants(session: PlatformSession, keyword: string, status: s
 }
 
 export function getTenant(session: PlatformSession, tenantId: string) {
-  return fetch(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}`, { headers: headers(session) })
-    .then(parse<PlatformTenant>);
+  return fetch(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}`, { headers: headers(session) }).then(
+    parse<PlatformTenant>,
+  );
 }
 
 export function createTenant(session: PlatformSession, input: CreateTenantInput) {
   return fetch('/api/v1/platform/tenants', {
-    method: 'POST', headers: headers(session), body: JSON.stringify(input),
+    method: 'POST',
+    headers: headers(session),
+    body: JSON.stringify(input),
   }).then(parse<PlatformTenant>);
 }
 
 export function changeTenantLifecycle(session: PlatformSession, tenantId: string, operation: string, reason: string) {
   return fetch(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/lifecycle-tasks`, {
-    method: 'POST', headers: headers(session), body: JSON.stringify({ operation, reason }),
-  }).then(parse<{ taskId: string } >);
+    method: 'POST',
+    headers: headers(session),
+    body: JSON.stringify({ operation, reason }),
+  }).then(parse<{ taskId: string }>);
 }

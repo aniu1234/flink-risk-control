@@ -2,10 +2,9 @@ package com.qinyadan.risk.online.application;
 
 import com.qinyadan.risk.contracts.credential.CredentialScope;
 import com.qinyadan.risk.contracts.decision.DecisionRequest;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -18,9 +17,11 @@ public class DecisionAuthenticationService {
     public DecisionRequest authenticate(String authorization, DecisionRequest request) {
         if (request == null) throw new IllegalArgumentException("request must not be null");
         Credential credential = parse(authorization);
-        CredentialScope trusted = credentialResolver.resolve(credential.keyId(), credential.clientSecret());
+        CredentialScope trusted =
+                credentialResolver.resolve(credential.keyId(), credential.clientSecret());
         if (!trusted.scopes().contains(DECISION_SCOPE)) {
-            throw new DecisionAccessDeniedException("credential does not allow decision evaluation");
+            throw new DecisionAccessDeniedException(
+                    "credential does not allow decision evaluation");
         }
         assertConsistent(request.getTenantId(), trusted.tenantId());
         assertConsistent(request.getWorkspaceId(), trusted.workspaceId());
@@ -50,6 +51,5 @@ public class DecisionAuthenticationService {
         }
     }
 
-    private record Credential(String keyId, String clientSecret) {
-    }
+    private record Credential(String keyId, String clientSecret) {}
 }

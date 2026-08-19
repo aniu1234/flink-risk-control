@@ -12,6 +12,4 @@ public record CreateEnvironmentRequest(
         Integer circuitBreakerWindowSec,
         Integer failureThreshold,
         String routingNamespace,
-        String resourceRouteId
-) {
-}
+        String resourceRouteId) {}

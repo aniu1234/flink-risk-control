@@ -3,15 +3,19 @@ package com.qinyadan.risk.control.entitlement.infrastructure;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("plan_version")
 public class PlanVersionEntity {
     @TableId(value = "plan_version_id", type = IdType.INPUT)
     private String planVersionId;
+
     private String planId;
     private String planVersion;
     private String versionName;

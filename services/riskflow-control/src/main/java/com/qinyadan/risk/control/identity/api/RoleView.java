@@ -10,6 +10,4 @@ public record RoleView(
         String description,
         String scopeType,
         String status,
-        LocalDateTime createdAt
-) {
-}
+        LocalDateTime createdAt) {}

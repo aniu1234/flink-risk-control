@@ -40,16 +40,16 @@ services/riskflow-control/src/main/java/com/qinyadan/risk/control/
 
 当前代码与目标架构的主要差异：
 
-| 当前模块 | 当前职责 | 目标归属 | 处理方式 |
-|---|---|---|---|
-| `contracts` | 事件 DTO、RiskResult、RiskLevel | `riskflow-contracts` | 已完成第一轮契约拆分 |
-| `libs/riskflow-decision-kernel` | 规则执行和规则模型 | `riskflow-decision-kernel` | 已完成第一轮无状态内核拆分 |
-| `streaming/riskflow-streaming-common` | Kafka/Flink 反序列化 | `riskflow-streaming-common` | 已完成流处理适配拆分 |
-| `libs/riskflow-platform-kernel` | Redis 连接和结果写入 | `riskflow-platform-kernel` | 后续继续按副作用迁移 |
-| `streaming/riskflow-flink-job/cep` | CEP 规则处理 | `riskflow-flink-job` | 已迁移，后续按 source/process/state/sink 重组 |
-| `streaming/riskflow-flink-job/sink` | 多路结果写入 | Fact Writer、Projection Worker | Phase 5 迁移为 Worker 事件消费 |
-| `services/riskflow-control` | 规则、结果、统计 API | `riskflow-control` | 已迁移，后续按领域拆分控制面 |
-| `frontend` | 管理后台 | `riskflow-console` | 按页面域和 API client 组织 |
+| 当前模块                              | 当前职责                        | 目标归属                       | 处理方式                                      |
+| ------------------------------------- | ------------------------------- | ------------------------------ | --------------------------------------------- |
+| `contracts`                           | 事件 DTO、RiskResult、RiskLevel | `riskflow-contracts`           | 已完成第一轮契约拆分                          |
+| `libs/riskflow-decision-kernel`       | 规则执行和规则模型              | `riskflow-decision-kernel`     | 已完成第一轮无状态内核拆分                    |
+| `streaming/riskflow-streaming-common` | Kafka/Flink 反序列化            | `riskflow-streaming-common`    | 已完成流处理适配拆分                          |
+| `libs/riskflow-platform-kernel`       | Redis 连接和结果写入            | `riskflow-platform-kernel`     | 后续继续按副作用迁移                          |
+| `streaming/riskflow-flink-job/cep`    | CEP 规则处理                    | `riskflow-flink-job`           | 已迁移，后续按 source/process/state/sink 重组 |
+| `streaming/riskflow-flink-job/sink`   | 多路结果写入                    | Fact Writer、Projection Worker | Phase 5 迁移为 Worker 事件消费                |
+| `services/riskflow-control`           | 规则、结果、统计 API            | `riskflow-control`             | 已迁移，后续按领域拆分控制面                  |
+| `frontend`                            | 管理后台                        | `riskflow-console`             | 按页面域和 API client 组织                    |
 
 ## 3. V1 目标目录结构
 
@@ -220,15 +220,15 @@ flowchart LR
 
 依赖规则：
 
-| 模块 | 可以依赖 | 禁止依赖 |
-|---|---|---|
-| `contracts` | Protobuf、JSON Schema、基础类型 | Spring、MyBatis、Redis、Kafka 客户端、业务实现 |
-| `platform-kernel` | 日志、ID、时间、错误码抽象 | 具体领域和数据库 |
-| `decision-kernel` | 编译器、规则 IR、纯函数运行时 | Web、MySQL、Redis、Kafka |
-| `riskflow-control` | contracts、platform-kernel、基础设施 Adapter | online 内部包、Flink Job 内部包 |
-| `riskflow-online` | contracts、platform-kernel、decision-kernel | 控制面 Mapper、Flink State |
-| `riskflow-flink-job` | contracts、streaming-common、decision-kernel | Spring Boot 控制面、控制面数据库 |
-| `riskflow-worker` | contracts、platform-kernel | 页面代码、Flink 运行时内部状态 |
+| 模块                 | 可以依赖                                     | 禁止依赖                                       |
+| -------------------- | -------------------------------------------- | ---------------------------------------------- |
+| `contracts`          | Protobuf、JSON Schema、基础类型              | Spring、MyBatis、Redis、Kafka 客户端、业务实现 |
+| `platform-kernel`    | 日志、ID、时间、错误码抽象                   | 具体领域和数据库                               |
+| `decision-kernel`    | 编译器、规则 IR、纯函数运行时                | Web、MySQL、Redis、Kafka                       |
+| `riskflow-control`   | contracts、platform-kernel、基础设施 Adapter | online 内部包、Flink Job 内部包                |
+| `riskflow-online`    | contracts、platform-kernel、decision-kernel  | 控制面 Mapper、Flink State                     |
+| `riskflow-flink-job` | contracts、streaming-common、decision-kernel | Spring Boot 控制面、控制面数据库               |
+| `riskflow-worker`    | contracts、platform-kernel                   | 页面代码、Flink 运行时内部状态                 |
 
 ## 8. 迁移顺序
 

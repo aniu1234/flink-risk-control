@@ -1,1 +1,33 @@
-.diagnostic-strip{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:10px;min-height:58px;margin:-10px 0 18px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#f3f0e9}.diagnostic-strip.valid{border-color:rgba(102,136,95,.45);background:#edf2e9}.diagnostic-strip.invalid{border-color:rgba(184,73,61,.38);background:#f7eae7}.diagnostic-strip strong,.diagnostic-strip small{display:block}.diagnostic-strip small{color:#737b76;font-size:11px}.sample-editor{font-family:'IBM Plex Mono',monospace!important;background:#f5f1e9!important;line-height:1.55!important}
+.diagnostic-strip {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  margin: -10px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f3f0e9;
+}
+.diagnostic-strip.valid {
+  border-color: rgba(102, 136, 95, 0.45);
+  background: #edf2e9;
+}
+.diagnostic-strip.invalid {
+  border-color: rgba(184, 73, 61, 0.38);
+  background: #f7eae7;
+}
+.diagnostic-strip strong,
+.diagnostic-strip small {
+  display: block;
+}
+.diagnostic-strip small {
+  color: #737b76;
+  font-size: 11px;
+}
+.sample-editor {
+  font-family: 'IBM Plex Mono', monospace !important;
+  background: #f5f1e9 !important;
+  line-height: 1.55 !important;
+}

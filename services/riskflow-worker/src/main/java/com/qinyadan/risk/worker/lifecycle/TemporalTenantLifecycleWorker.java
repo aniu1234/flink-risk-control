@@ -24,9 +24,12 @@ public class TemporalTenantLifecycleWorker {
 
     public TemporalTenantLifecycleWorker(
             ControlPlaneTenantLifecycleActivities activities,
-            @Value("${riskflow.worker.tenant-lifecycle.temporal-target:127.0.0.1:7233}") String target,
-            @Value("${riskflow.worker.tenant-lifecycle.temporal-namespace:default}") String namespace,
-            @Value("${riskflow.worker.tenant-lifecycle.task-queue:riskflow-tenant-lifecycle}") String taskQueue) {
+            @Value("${riskflow.worker.tenant-lifecycle.temporal-target:127.0.0.1:7233}")
+                    String target,
+            @Value("${riskflow.worker.tenant-lifecycle.temporal-namespace:default}")
+                    String namespace,
+            @Value("${riskflow.worker.tenant-lifecycle.task-queue:riskflow-tenant-lifecycle}")
+                    String taskQueue) {
         this.activities = activities;
         this.target = target;
         this.namespace = namespace;
@@ -35,10 +38,13 @@ public class TemporalTenantLifecycleWorker {
 
     @PostConstruct
     void start() {
-        serviceStubs = WorkflowServiceStubs.newServiceStubs(
-                WorkflowServiceStubsOptions.newBuilder().setTarget(target).build());
-        WorkflowClient client = WorkflowClient.newInstance(serviceStubs,
-                WorkflowClientOptions.newBuilder().setNamespace(namespace).build());
+        serviceStubs =
+                WorkflowServiceStubs.newServiceStubs(
+                        WorkflowServiceStubsOptions.newBuilder().setTarget(target).build());
+        WorkflowClient client =
+                WorkflowClient.newInstance(
+                        serviceStubs,
+                        WorkflowClientOptions.newBuilder().setNamespace(namespace).build());
         workerFactory = WorkerFactory.newInstance(client);
         Worker worker = workerFactory.newWorker(taskQueue);
         worker.registerWorkflowImplementationTypes(TenantLifecycleWorkflowImpl.class);

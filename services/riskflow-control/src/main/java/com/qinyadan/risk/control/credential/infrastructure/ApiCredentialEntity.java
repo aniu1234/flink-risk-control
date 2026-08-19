@@ -3,15 +3,19 @@ package com.qinyadan.risk.control.credential.infrastructure;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @TableName("api_credential")
 public class ApiCredentialEntity {
     @TableId(value = "credential_id", type = IdType.INPUT)
     private String credentialId;
+
     private String tenantId;
     private String appId;
     private String environmentId;

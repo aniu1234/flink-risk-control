@@ -4,14 +4,12 @@
 
 Flink Job 提交到集群运行时，依赖分为两部分：
 
-| 分类 | 说明 | 来源 |
-|------|------|------|
-| **集群 lib/ 目录** | Flink 框架级 JAR，所有 Job 共享 | 手动放入 Flink `lib/` 目录 |
-| **Job fat-jar 内置** | 第三方业务 JAR，随 Job 打包提交 | `mvn package` 自动打包 |
+| 分类                 | 说明                            | 来源                       |
+| -------------------- | ------------------------------- | -------------------------- |
+| **集群 lib/ 目录**   | Flink 框架级 JAR，所有 Job 共享 | 手动放入 Flink `lib/` 目录 |
+| **Job fat-jar 内置** | 第三方业务 JAR，随 Job 打包提交 | `mvn package` 自动打包     |
 
-> **Docker 镜像**: `apache/flink:2.2.1-scala_2.12-java8`
-> **Flink 安装目录**: `/opt/flink`
-> **lib 目录**: `/opt/flink/lib`
+> **Docker 镜像**: `apache/flink:2.2.1-scala_2.12-java8` > **Flink 安装目录**: `/opt/flink` > **lib 目录**: `/opt/flink/lib`
 
 ---
 
@@ -22,8 +20,8 @@ Flink 官方镜像 `lib/` 目录已内置核心 JAR（flink-core、flink-streami
 
 ### 2.1 Flink CEP 库
 
-| JAR 文件 | 版本 | 说明 |
-|----------|------|------|
+| JAR 文件                   | 版本  | 说明                                                      |
+| -------------------------- | ----- | --------------------------------------------------------- |
 | `flink-cep_2.12-2.2.1.jar` | 2.2.1 | CEP 模式匹配库，官方镜像中在 `opt/` 目录，需复制到 `lib/` |
 
 **获取方式**（二选一）：
@@ -39,10 +37,10 @@ wget https://repo1.maven.org/maven2/org/apache/flink/flink-cep_2.12/2.2.1/flink-
 
 ### 2.2 Flink Kafka Connector
 
-| JAR 文件 | 版本 | 说明 |
-|----------|------|------|
+| JAR 文件                              | 版本      | 说明                                         |
+| ------------------------------------- | --------- | -------------------------------------------- |
 | `flink-connector-kafka-5.0.0-2.2.jar` | 5.0.0-2.2 | Kafka Source/Sink 连接器（Flink 2.x 新 API） |
-| `kafka-clients-4.2.0.jar` | 4.2.0 | Kafka 客户端库（connector 的传递依赖） |
+| `kafka-clients-4.2.0.jar`             | 4.2.0     | Kafka 客户端库（connector 的传递依赖）       |
 
 **获取方式**：
 
@@ -82,30 +80,30 @@ docker cp kafka-clients-4.2.0.jar flink-risk-taskmanager:/opt/flink/lib/
 
 以下 JAR 通过 `maven-shade-plugin` 打包进 `riskflow-flink-job-2.0.1-SNAPSHOT.jar`，提交 Job 时自动加载，**无需手动放入 lib/**：
 
-| JAR 文件 | 版本 | 用途 |
-|----------|------|------|
-| `aviator-5.4.3.jar` | 5.4.3 | Aviator 规则引擎表达式执行 |
-| `jedis-5.2.0.jar` | 5.2.0 | Redis 客户端 |
-| `commons-pool2-2.12.0.jar` | 2.12.0 | Jedis 传递依赖（连接池） |
-| `json-20240303.jar` | 20240303 | Jedis 传递依赖（JSON 处理） |
-| `fastjson2-2.0.43.jar` | 2.0.43 | JSON 序列化/反序列化 |
-| `gson-2.10.1.jar` | 2.10.1 | JSON 处理 |
-| `jackson-databind-2.17.2.jar` | 2.17.2 | Kafka 事件反序列化 |
-| `jackson-core-2.17.2.jar` | 2.17.2 | Jackson 核心 |
-| `jackson-annotations-2.17.2.jar` | 2.17.2 | Jackson 注解 |
-| `snakeyaml-2.2.jar` | 2.2 | YAML 配置解析 |
-| `guava-33.0.0-jre.jar` | 33.0.0-jre | Guava 工具库 |
-| `commons-lang3-3.14.0.jar` | 3.14.0 | Apache Commons 工具 |
-| `mysql-connector-j-8.1.0.jar` | 8.1.0 | MySQL JDBC 驱动（规则数据源） |
-| `slf4j-api-1.7.36.jar` | 1.7.36 | 日志门面 |
-| `log4j-slf4j-impl-2.21.1.jar` | 2.21.1 | SLF4J → Log4j2 桥接 |
-| `log4j-core-2.21.1.jar` | 2.21.1 | Log4j2 核心 |
-| `log4j-api-2.21.1.jar` | 2.21.1 | Log4j2 API |
-| `jsr305-1.3.9.jar` | 1.3.9 | FindBugs 注解（传递依赖） |
-| `failureaccess-1.0.2.jar` | 1.0.2 | Guava 传递依赖 |
-| `checker-qual-3.41.0.jar` | 3.41.0 | Guava 传递依赖 |
-| `error_prone_annotations-2.23.0.jar` | 2.23.0 | Guava 传递依赖 |
-| `j2objc-annotations-2.8.jar` | 2.8 | Guava 传递依赖 |
+| JAR 文件                             | 版本       | 用途                          |
+| ------------------------------------ | ---------- | ----------------------------- |
+| `aviator-5.4.3.jar`                  | 5.4.3      | Aviator 规则引擎表达式执行    |
+| `jedis-5.2.0.jar`                    | 5.2.0      | Redis 客户端                  |
+| `commons-pool2-2.12.0.jar`           | 2.12.0     | Jedis 传递依赖（连接池）      |
+| `json-20240303.jar`                  | 20240303   | Jedis 传递依赖（JSON 处理）   |
+| `fastjson2-2.0.43.jar`               | 2.0.43     | JSON 序列化/反序列化          |
+| `gson-2.10.1.jar`                    | 2.10.1     | JSON 处理                     |
+| `jackson-databind-2.17.2.jar`        | 2.17.2     | Kafka 事件反序列化            |
+| `jackson-core-2.17.2.jar`            | 2.17.2     | Jackson 核心                  |
+| `jackson-annotations-2.17.2.jar`     | 2.17.2     | Jackson 注解                  |
+| `snakeyaml-2.2.jar`                  | 2.2        | YAML 配置解析                 |
+| `guava-33.0.0-jre.jar`               | 33.0.0-jre | Guava 工具库                  |
+| `commons-lang3-3.14.0.jar`           | 3.14.0     | Apache Commons 工具           |
+| `mysql-connector-j-8.1.0.jar`        | 8.1.0      | MySQL JDBC 驱动（规则数据源） |
+| `slf4j-api-1.7.36.jar`               | 1.7.36     | 日志门面                      |
+| `log4j-slf4j-impl-2.21.1.jar`        | 2.21.1     | SLF4J → Log4j2 桥接           |
+| `log4j-core-2.21.1.jar`              | 2.21.1     | Log4j2 核心                   |
+| `log4j-api-2.21.1.jar`               | 2.21.1     | Log4j2 API                    |
+| `jsr305-1.3.9.jar`                   | 1.3.9      | FindBugs 注解（传递依赖）     |
+| `failureaccess-1.0.2.jar`            | 1.0.2      | Guava 传递依赖                |
+| `checker-qual-3.41.0.jar`            | 3.41.0     | Guava 传递依赖                |
+| `error_prone_annotations-2.23.0.jar` | 2.23.0     | Guava 传递依赖                |
+| `j2objc-annotations-2.8.jar`         | 2.8        | Guava 传递依赖                |
 
 ---
 
@@ -165,8 +163,8 @@ docker exec flink-risk-jobmanager flink run \
 flink-jobmanager:
   image: apache/flink:2.2.1-scala_2.12-java8
   volumes:
-    - ./flink-lib:/opt/flink/usrlib    # Job fat-jar
-    - ./flink-extra-lib:/opt/flink/extra-lib  # 额外 JAR
+    - ./flink-lib:/opt/flink/usrlib # Job fat-jar
+    - ./flink-extra-lib:/opt/flink/extra-lib # 额外 JAR
   command: >
     bash -c "
       cp /opt/flink/extra-lib/*.jar /opt/flink/lib/ 2>/dev/null || true;
@@ -231,6 +229,7 @@ flink-risk-job (fat-jar)
 **原因**: `flink-cep` JAR 未放入 `lib/` 目录
 
 **解决**:
+
 ```bash
 docker exec flink-risk-jobmanager cp /opt/flink/opt/flink-cep_2.12-2.2.1.jar /opt/flink/lib/
 docker exec flink-risk-taskmanager cp /opt/flink/opt/flink-cep_2.12-2.2.1.jar /opt/flink/lib/
@@ -254,6 +253,7 @@ docker restart flink-risk-jobmanager flink-risk-taskmanager
 **原因**: 修改 `lib/` 后需要重启 Flink 集群
 
 **解决**:
+
 ```bash
 docker restart flink-risk-jobmanager flink-risk-taskmanager
 ```

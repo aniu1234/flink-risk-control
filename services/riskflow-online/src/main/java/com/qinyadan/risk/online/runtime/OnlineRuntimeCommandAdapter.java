@@ -1,15 +1,14 @@
 package com.qinyadan.risk.online.runtime;
 
 import com.qinyadan.risk.config.distributor.KafkaRuntimeCommandConsumer;
+import com.qinyadan.risk.config.distributor.RuntimeAckPublisher;
 import com.qinyadan.risk.config.distributor.RuntimeCommandConsumerProperties;
 import com.qinyadan.risk.config.distributor.RuntimeCommandHandler;
-import com.qinyadan.risk.config.distributor.RuntimeAckPublisher;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 
 @Component
 @ConditionalOnProperty(name = "riskflow.runtime-consumer.enabled", havingValue = "true")
@@ -20,7 +19,8 @@ public class OnlineRuntimeCommandAdapter {
     public OnlineRuntimeCommandAdapter(
             RuntimeSnapshotCommandHandler handler,
             HttpRuntimeAckPublisher ackPublisher,
-            @Value("${riskflow.runtime-consumer.bootstrap-servers:localhost:9092}") String bootstrapServers,
+            @Value("${riskflow.runtime-consumer.bootstrap-servers:localhost:9092}")
+                    String bootstrapServers,
             @Value("${riskflow.runtime-consumer.group-id:riskflow-online}") String groupId,
             @Value("${riskflow.runtime-consumer.topic:riskflow.config.commands}") String topic,
             @Value("${riskflow.runtime-consumer.instance-id:online-local}") String instanceId) {
@@ -33,7 +33,8 @@ public class OnlineRuntimeCommandAdapter {
         properties.setRuntimeType("ONLINE");
         RuntimeCommandHandler commandHandler = handler;
         RuntimeAckPublisher runtimeAckPublisher = ackPublisher;
-        this.consumer = new KafkaRuntimeCommandConsumer(properties, commandHandler, runtimeAckPublisher);
+        this.consumer =
+                new KafkaRuntimeCommandConsumer(properties, commandHandler, runtimeAckPublisher);
     }
 
     @PostConstruct

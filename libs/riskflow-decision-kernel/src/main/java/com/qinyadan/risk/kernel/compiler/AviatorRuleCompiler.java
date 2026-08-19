@@ -8,15 +8,18 @@ public final class AviatorRuleCompiler implements RuleCompiler {
     @Override
     public CompiledRule compile(String ruleId, String expression) {
         if (ruleId == null || ruleId.trim().isEmpty()) {
-            throw new IllegalArgumentException(ErrorCode.RULE_COMPILATION_FAILED.name() + ": ruleId is blank");
+            throw new IllegalArgumentException(
+                    ErrorCode.RULE_COMPILATION_FAILED.name() + ": ruleId is blank");
         }
         if (expression == null || expression.trim().isEmpty()) {
-            throw new IllegalArgumentException(ErrorCode.RULE_COMPILATION_FAILED.name() + ": expression is blank");
+            throw new IllegalArgumentException(
+                    ErrorCode.RULE_COMPILATION_FAILED.name() + ": expression is blank");
         }
         try {
             return new CompiledRule(ruleId, expression, AviatorEvaluator.compile(expression));
         } catch (RuntimeException ex) {
-            throw new IllegalArgumentException(ErrorCode.RULE_COMPILATION_FAILED.name() + ": " + ruleId, ex);
+            throw new IllegalArgumentException(
+                    ErrorCode.RULE_COMPILATION_FAILED.name() + ": " + ruleId, ex);
         }
     }
 }

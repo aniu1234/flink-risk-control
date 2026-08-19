@@ -9,14 +9,13 @@ import com.qinyadan.risk.control.tenant.infrastructure.OnboardingStepEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.OnboardingStepMapper;
 import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.OnboardingTaskMapper;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class ProductionOnboardingWorkflowDispatcher {
@@ -26,10 +25,11 @@ public class ProductionOnboardingWorkflowDispatcher {
     private final ProductionOnboardingWorkflowGateway workflowGateway;
     private final ObjectMapper objectMapper;
 
-    public ProductionOnboardingWorkflowDispatcher(OnboardingTaskMapper taskMapper,
-                                                  OnboardingStepMapper stepMapper,
-                                                  ProductionOnboardingWorkflowGateway workflowGateway,
-                                                  ObjectMapper objectMapper) {
+    public ProductionOnboardingWorkflowDispatcher(
+            OnboardingTaskMapper taskMapper,
+            OnboardingStepMapper stepMapper,
+            ProductionOnboardingWorkflowGateway workflowGateway,
+            ObjectMapper objectMapper) {
         this.taskMapper = taskMapper;
         this.stepMapper = stepMapper;
         this.workflowGateway = workflowGateway;
@@ -39,33 +39,45 @@ public class ProductionOnboardingWorkflowDispatcher {
     @Scheduled(fixedDelayString = "${riskflow.temporal.dispatcher.fixed-delay-ms:3000}")
     public void dispatchPending() {
         if (!workflowGateway.enabled()) return;
-        List<OnboardingTaskEntity> tasks = taskMapper.selectList(new LambdaQueryWrapper<OnboardingTaskEntity>()
-                .eq(OnboardingTaskEntity::getTaskType, "PRODUCTION_ONLINE")
-                .eq(OnboardingTaskEntity::getStatus, "IN_PROGRESS")
-                .eq(OnboardingTaskEntity::getCurrentStepCode, "START_WORKFLOW")
-                .eq(OnboardingTaskEntity::getRowStatus, "ACTIVE")
-                .orderByAsc(OnboardingTaskEntity::getUpdatedAt)
-                .last("LIMIT 20"));
+        List<OnboardingTaskEntity> tasks =
+                taskMapper.selectList(
+                        new LambdaQueryWrapper<OnboardingTaskEntity>()
+                                .eq(OnboardingTaskEntity::getTaskType, "PRODUCTION_ONLINE")
+                                .eq(OnboardingTaskEntity::getStatus, "IN_PROGRESS")
+                                .eq(OnboardingTaskEntity::getCurrentStepCode, "START_WORKFLOW")
+                                .eq(OnboardingTaskEntity::getRowStatus, "ACTIVE")
+                                .orderByAsc(OnboardingTaskEntity::getUpdatedAt)
+                                .last("LIMIT 20"));
         tasks.forEach(this::dispatchOne);
     }
 
     @Transactional
     public void dispatchOne(OnboardingTaskEntity task) {
-        OnboardingStepEntity startStep = stepMapper.selectOne(new LambdaQueryWrapper<OnboardingStepEntity>()
-                .eq(OnboardingStepEntity::getTenantId, task.getTenantId())
-                .eq(OnboardingStepEntity::getTaskId, task.getTaskId())
-                .eq(OnboardingStepEntity::getStepCode, "START_WORKFLOW")
-                .eq(OnboardingStepEntity::getStepStatus, "RUNNING")
-                .eq(OnboardingStepEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        OnboardingStepEntity startStep =
+                stepMapper.selectOne(
+                        new LambdaQueryWrapper<OnboardingStepEntity>()
+                                .eq(OnboardingStepEntity::getTenantId, task.getTenantId())
+                                .eq(OnboardingStepEntity::getTaskId, task.getTaskId())
+                                .eq(OnboardingStepEntity::getStepCode, "START_WORKFLOW")
+                                .eq(OnboardingStepEntity::getStepStatus, "RUNNING")
+                                .eq(OnboardingStepEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (startStep == null) return;
         OnboardingStepEntity approval = requireStep(task, "APPROVAL");
         Map<String, String> input = readInput(approval.getExpectedInputJson());
         try {
-            String workflowId = workflowGateway.start(new ProductionOnboardingCommand(
-                    task.getTaskId(), task.getTenantId(), input.get("workspaceId"), task.getRelatedAppId(),
-                    input.get("environmentId"), input.get("releaseId"), task.getReviewerUserId(),
-                    task.getRequestId(), task.getTraceId()));
+            String workflowId =
+                    workflowGateway.start(
+                            new ProductionOnboardingCommand(
+                                    task.getTaskId(),
+                                    task.getTenantId(),
+                                    input.get("workspaceId"),
+                                    task.getRelatedAppId(),
+                                    input.get("environmentId"),
+                                    input.get("releaseId"),
+                                    task.getReviewerUserId(),
+                                    task.getRequestId(),
+                                    task.getTraceId()));
             LocalDateTime now = LocalDateTime.now();
             startStep.setStepStatus("DONE");
             startStep.setActualOutputJson(writeOutput(workflowId));
@@ -91,7 +103,8 @@ public class ProductionOnboardingWorkflowDispatcher {
             if (retries >= MAX_RETRIES) {
                 startStep.setStepStatus("BLOCKED");
                 task.setStatus("BLOCKED");
-                task.setFailureReason("Temporal workflow start failed after " + retries + " attempts");
+                task.setFailureReason(
+                        "Temporal workflow start failed after " + retries + " attempts");
                 task.setUpdatedAt(now);
                 task.setUpdatedBy(task.getReviewerUserId());
                 task.setRowVersion(task.getRowVersion() + 1L);
@@ -102,12 +115,14 @@ public class ProductionOnboardingWorkflowDispatcher {
     }
 
     private OnboardingStepEntity requireStep(OnboardingTaskEntity task, String code) {
-        OnboardingStepEntity step = stepMapper.selectOne(new LambdaQueryWrapper<OnboardingStepEntity>()
-                .eq(OnboardingStepEntity::getTenantId, task.getTenantId())
-                .eq(OnboardingStepEntity::getTaskId, task.getTaskId())
-                .eq(OnboardingStepEntity::getStepCode, code)
-                .eq(OnboardingStepEntity::getRowStatus, "ACTIVE")
-                .last("LIMIT 1"));
+        OnboardingStepEntity step =
+                stepMapper.selectOne(
+                        new LambdaQueryWrapper<OnboardingStepEntity>()
+                                .eq(OnboardingStepEntity::getTenantId, task.getTenantId())
+                                .eq(OnboardingStepEntity::getTaskId, task.getTaskId())
+                                .eq(OnboardingStepEntity::getStepCode, code)
+                                .eq(OnboardingStepEntity::getRowStatus, "ACTIVE")
+                                .last("LIMIT 1"));
         if (step == null) throw new IllegalStateException("onboarding step not found: " + code);
         return step;
     }

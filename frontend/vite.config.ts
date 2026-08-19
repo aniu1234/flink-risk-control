@@ -13,19 +13,21 @@ export default defineConfig(async ({ command }) => {
 
   if (command === 'build') {
     const { cloudflare } = await import('@cloudflare/vite-plugin');
-    plugins.push(...cloudflare({
-      viteEnvironment: {
-        name: 'server',
-      },
-      config: {
-        main: './worker/index.ts',
-        compatibility_date: '2026-08-16',
-        assets: {
-          binding: 'ASSETS',
-          not_found_handling: 'single-page-application',
+    plugins.push(
+      ...cloudflare({
+        viteEnvironment: {
+          name: 'server',
         },
-      },
-    }));
+        config: {
+          main: './worker/index.ts',
+          compatibility_date: '2026-08-16',
+          assets: {
+            binding: 'ASSETS',
+            not_found_handling: 'single-page-application',
+          },
+        },
+      }),
+    );
   }
 
   return {

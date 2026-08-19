@@ -5,5 +5,4 @@ import com.qinyadan.risk.control.entity.RiskResult;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface RiskResultMapper extends BaseMapper<RiskResult> {
-}
+public interface RiskResultMapper extends BaseMapper<RiskResult> {}

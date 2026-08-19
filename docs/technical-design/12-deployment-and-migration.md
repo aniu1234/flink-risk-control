@@ -37,17 +37,17 @@ Kubernetes namespace 建议按环境和运行面划分；专属租户独立 name
 
 ## 3. 工作负载
 
-| 工作负载 | 扩容方式 | 有状态 |
-|---|---|---|
-| Web frontend | CDN/多副本 | 否 |
-| Gateway | HPA | 否 |
-| Control plane | HPA，模块化单体 | 否 |
-| Decision service | HPA + 预热 | 本地快照缓存 |
-| Config distributor | leader/分片 worker | Outbox 状态 |
-| Async worker | 队列深度扩容 | 否 |
-| Flink shared pool | Slot/Job 扩容 | Checkpoint/Savepoint |
-| Flink dedicated | 租户资源路由 | 独立状态 |
-| Observability collectors | Daemon/Deployment | 缓冲 |
+| 工作负载                 | 扩容方式           | 有状态               |
+| ------------------------ | ------------------ | -------------------- |
+| Web frontend             | CDN/多副本         | 否                   |
+| Gateway                  | HPA                | 否                   |
+| Control plane            | HPA，模块化单体    | 否                   |
+| Decision service         | HPA + 预热         | 本地快照缓存         |
+| Config distributor       | leader/分片 worker | Outbox 状态          |
+| Async worker             | 队列深度扩容       | 否                   |
+| Flink shared pool        | Slot/Job 扩容      | Checkpoint/Savepoint |
+| Flink dedicated          | 租户资源路由       | 独立状态             |
+| Observability collectors | Daemon/Deployment  | 缓冲                 |
 
 ## 4. 配置与密钥
 
@@ -71,14 +71,14 @@ Kubernetes namespace 建议按环境和运行面划分；专属租户独立 name
 
 建议 V1 目标：
 
-| 数据/服务 | RPO | RTO |
-|---|---:|---:|
-| 在线决策服务 | 近 0 | 15 分钟 |
-| MySQL 控制面 | ≤ 5 分钟 | 30 分钟 |
-| Kafka 事实流 | 近 0（同地域） | 30 分钟 |
-| Flink 状态 | 最近成功 checkpoint | 30 分钟 |
-| Redis 在线特征 | ≤ 5 分钟或可重建 | 30 分钟 |
-| 对象存储快照/归档 | 近 0 | 4 小时 |
+| 数据/服务         |                 RPO |     RTO |
+| ----------------- | ------------------: | ------: |
+| 在线决策服务      |                近 0 | 15 分钟 |
+| MySQL 控制面      |            ≤ 5 分钟 | 30 分钟 |
+| Kafka 事实流      |      近 0（同地域） | 30 分钟 |
+| Flink 状态        | 最近成功 checkpoint | 30 分钟 |
+| Redis 在线特征    |    ≤ 5 分钟或可重建 | 30 分钟 |
+| 对象存储快照/归档 |                近 0 |  4 小时 |
 
 同地域多可用区为 V1 必需；跨地域主动-被动先用于灾备。跨地域切换前必须明确 tenant data region、DNS TTL、Kafka/数据库复制和密钥可用性。
 

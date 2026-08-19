@@ -1,5 +1,10 @@
 package com.qinyadan.risk.control.entitlement.application;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qinyadan.risk.control.entitlement.api.TrialEntitlementView;
 import com.qinyadan.risk.control.entitlement.infrastructure.EntitlementSnapshotMapper;
@@ -8,17 +13,14 @@ import com.qinyadan.risk.control.entitlement.infrastructure.PlanMapper;
 import com.qinyadan.risk.control.entitlement.infrastructure.TenantSubscriptionMapper;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 class TrialEntitlementApplicationServiceTest {
     private final PlanMapper planMapper = mock(PlanMapper.class);
-    private final TenantSubscriptionMapper subscriptionMapper = mock(TenantSubscriptionMapper.class);
+    private final TenantSubscriptionMapper subscriptionMapper =
+            mock(TenantSubscriptionMapper.class);
     private final EntitlementSnapshotMapper snapshotMapper = mock(EntitlementSnapshotMapper.class);
-    private final TrialEntitlementApplicationService service = new TrialEntitlementApplicationService(
-            planMapper, subscriptionMapper, snapshotMapper, new ObjectMapper());
+    private final TrialEntitlementApplicationService service =
+            new TrialEntitlementApplicationService(
+                    planMapper, subscriptionMapper, snapshotMapper, new ObjectMapper());
 
     @Test
     void createsImmutableTrialSubscriptionAndEntitlementSnapshot() {
@@ -36,9 +38,14 @@ class TrialEntitlementApplicationServiceTest {
         when(subscriptionMapper.insert(any())).thenReturn(1);
         when(snapshotMapper.insert(any())).thenReturn(1);
 
-        TrialEntitlementView result = service.createTrial(
-                "ten_0000000000000000000001", "trial", "v1",
-                "operator-1", "request-1", "trace-1");
+        TrialEntitlementView result =
+                service.createTrial(
+                        "ten_0000000000000000000001",
+                        "trial",
+                        "v1",
+                        "operator-1",
+                        "request-1",
+                        "trace-1");
 
         assertEquals("TRIAL", result.status());
         assertEquals(100_000L, result.decisionQuota());

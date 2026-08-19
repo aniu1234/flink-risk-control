@@ -16,8 +16,7 @@ public record ProductionOnboardingView(
         String relatedAppId,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        List<Step> steps
-) {
+        List<Step> steps) {
     public record Step(
             String stepCode,
             String stepName,
@@ -26,7 +25,5 @@ public record ProductionOnboardingView(
             Integer retryCount,
             String blockingReason,
             LocalDateTime startAt,
-            LocalDateTime doneAt
-    ) {
-    }
+            LocalDateTime doneAt) {}
 }

@@ -13,6 +13,4 @@ public record CompleteTrialOnboardingView(
         MemberView administrator,
         RoleView ownerRole,
         TrialEntitlementView entitlement,
-        CredentialSecretView credential
-) {
-}
+        CredentialSecretView credential) {}

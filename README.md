@@ -15,17 +15,17 @@ RiskFlow 是面向多租户业务的实时风险决策平台。它将事件接�
 
 ## 平台能力
 
-| 领域 | 当前能力 | 状态 |
-|---|---|---|
-| 身份与租户 | 可信身份交换、Access/Refresh Token、四级 Scope、RBAC、服务端菜单、MFA、账户恢复 | `implemented` |
-| 租户管理 | 试用入驻、生产上线编排、租户暂停/恢复/注销 Saga、资源路由 | `implemented / in progress` |
-| 事件与决策 | 可信事件信封、幂等接入、在线特征、超时降级、同步 Decision API | `implemented` |
-| 规则与发布 | Aviator 规则内核、不可变运行快照、PREPARE/ACTIVATE、组件 ACK | `implemented / in progress` |
-| 流式计算 | Kafka Source、Flink CEP、租户 Key、广播规则、事实输出 | `implemented / in progress` |
-| 事实与计量 | DecisionFact、Outbox/Inbox、用量账本、权益与 Redis 配额 | `implemented / in progress` |
-| 风险运营 | 决策检索、命中解释、人工反馈、业务处置、案件状态机、标签和控制台工作台 | `in progress` |
-| 分析与可靠输出 | ClickHouse 投影、租户汇总 API；Webhook、通知、DLQ 管理界面 | `partial / planned` |
-| 交付运维 | Docker Compose、Kafka 初始化、Helm Chart、数据库迁移和回滚说明 | `implemented / in progress` |
+| 领域           | 当前能力                                                                        | 状态                        |
+| -------------- | ------------------------------------------------------------------------------- | --------------------------- |
+| 身份与租户     | 可信身份交换、Access/Refresh Token、四级 Scope、RBAC、服务端菜单、MFA、账户恢复 | `implemented`               |
+| 租户管理       | 试用入驻、生产上线编排、租户暂停/恢复/注销 Saga、资源路由                       | `implemented / in progress` |
+| 事件与决策     | 可信事件信封、幂等接入、在线特征、超时降级、同步 Decision API                   | `implemented`               |
+| 规则与发布     | Aviator 规则内核、不可变运行快照、PREPARE/ACTIVATE、组件 ACK                    | `implemented / in progress` |
+| 流式计算       | Kafka Source、Flink CEP、租户 Key、广播规则、事实输出                           | `implemented / in progress` |
+| 事实与计量     | DecisionFact、Outbox/Inbox、用量账本、权益与 Redis 配额                         | `implemented / in progress` |
+| 风险运营       | 决策检索、命中解释、人工反馈、业务处置、案件状态机、标签和控制台工作台          | `in progress`               |
+| 分析与可靠输出 | ClickHouse 投影、租户汇总 API；Webhook、通知、DLQ 管理界面                      | `partial / planned`         |
+| 交付运维       | Docker Compose、Kafka 初始化、Helm Chart、数据库迁移和回滚说明                  | `implemented / in progress` |
 
 `implemented` 只表示代码和对应交付物已经存在；是否通过当前迭代验收，必须查看 [任务级验收记录](docs/verification/) 和开发计划状态。
 
@@ -70,18 +70,18 @@ flowchart LR
 
 ## 技术基线
 
-| 层级 | 当前选型 |
-|---|---|
-| Java 运行时 | Java 17 |
-| 控制面 | Spring Boot 3.2、MyBatis Plus、MySQL Connector/J |
-| 流处理 | Apache Flink 2.2.1、Flink CEP、Flink Kafka Connector |
-| 规则执行 | Aviator 5.4.3，无状态 Decision Kernel |
-| 消息与缓存 | Kafka KRaft、Kafka SDK、Redis、Redisson 4.4 |
-| 工作流 | Temporal Java SDK 1.37 |
-| 分析存储 | ClickHouse、ClickHouse JDBC 0.9.8 |
-| 前端 | React 18.3、TypeScript 5.5、Vite 8、Ant Design 5、TanStack Query 5 |
-| 契约 | OpenAPI 3.1、AsyncAPI 3.0、JSON Schema、Java Contracts |
-| 部署 | Docker Compose、Helm、Kubernetes Gateway API |
+| 层级        | 当前选型                                                           |
+| ----------- | ------------------------------------------------------------------ |
+| Java 运行时 | Java 17                                                            |
+| 控制面      | Spring Boot 3.2、MyBatis Plus、MySQL Connector/J                   |
+| 流处理      | Apache Flink 2.2.1、Flink CEP、Flink Kafka Connector               |
+| 规则执行    | Aviator 5.4.3，无状态 Decision Kernel                              |
+| 消息与缓存  | Kafka KRaft、Kafka SDK、Redis、Redisson 4.4                        |
+| 工作流      | Temporal Java SDK 1.37                                             |
+| 分析存储    | ClickHouse、ClickHouse JDBC 0.9.8                                  |
+| 前端        | React 18.3、TypeScript 5.5、Vite 8、Ant Design 5、TanStack Query 5 |
+| 契约        | OpenAPI 3.1、AsyncAPI 3.0、JSON Schema、Java Contracts             |
+| 部署        | Docker Compose、Helm、Kubernetes Gateway API                       |
 
 目标演进基线是控制面 Java 25 + Spring Boot 4.1、数据面 Flink 2.3。该升级仍属于 `planned`，必须先完成兼容性 PoC 和回滚方案，当前代码默认使用 Java 17。
 
@@ -199,27 +199,27 @@ mvn -pl streaming/riskflow-flink-job -am package
 
 数据库唯一权威入口是 [`db/`](db/README.md)：
 
-| 路径 | 用途 |
-|---|---|
-| `db/schema/riskflow_saas_mysql8_full_schema.sql` | V1 SaaS 完整 MySQL 8 模型 |
-| `db/init/` | 仅用于空数据库顺序初始化 |
-| `db/migrations/` | 已有数据库增量升级 |
-| `db/rollback/` | 回滚脚本和说明 |
-| `db/fixtures/` | 显式导入的任务验收数据 |
-| `db/verification/` | 初始化、迁移和回滚演练记录 |
+| 路径                                             | 用途                       |
+| ------------------------------------------------ | -------------------------- |
+| `db/schema/riskflow_saas_mysql8_full_schema.sql` | V1 SaaS 完整 MySQL 8 模型  |
+| `db/init/`                                       | 仅用于空数据库顺序初始化   |
+| `db/migrations/`                                 | 已有数据库增量升级         |
+| `db/rollback/`                                   | 回滚脚本和说明             |
+| `db/fixtures/`                                   | 显式导入的任务验收数据     |
+| `db/verification/`                               | 初始化、迁移和回滚演练记录 |
 
 已有数据库禁止重新执行 `db/init/`。Schema 变更必须同时提供正向迁移、回滚说明、数据兼容策略，并同步完整 Schema。
 
 ## API 与事件契约
 
-| 契约 | 入口 |
-|---|---|
-| Control API | [`contracts/openapi/riskflow-control.yaml`](contracts/openapi/riskflow-control.yaml) |
-| Risk Operations API | [`contracts/openapi/riskflow-operations.yaml`](contracts/openapi/riskflow-operations.yaml) |
-| Entitlements API | [`contracts/openapi/riskflow-entitlements.yaml`](contracts/openapi/riskflow-entitlements.yaml) |
-| Internal API | [`contracts/openapi/riskflow-internal.yaml`](contracts/openapi/riskflow-internal.yaml) |
-| 事件契约 | [`contracts/asyncapi/`](contracts/asyncapi/) |
-| JSON Schema | [`contracts/json-schema/`](contracts/json-schema/) |
+| 契约                | 入口                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| Control API         | [`contracts/openapi/riskflow-control.yaml`](contracts/openapi/riskflow-control.yaml)           |
+| Risk Operations API | [`contracts/openapi/riskflow-operations.yaml`](contracts/openapi/riskflow-operations.yaml)     |
+| Entitlements API    | [`contracts/openapi/riskflow-entitlements.yaml`](contracts/openapi/riskflow-entitlements.yaml) |
+| Internal API        | [`contracts/openapi/riskflow-internal.yaml`](contracts/openapi/riskflow-internal.yaml)         |
+| 事件契约            | [`contracts/asyncapi/`](contracts/asyncapi/)                                                   |
+| JSON Schema         | [`contracts/json-schema/`](contracts/json-schema/)                                             |
 
 所有请求、事件和事实必须携带 `tenantId`、`workspaceId`、`appId`、`environment`，以及 `eventId` 或 `decisionId`。HTTP 请求体中的 Scope 不作为可信来源，运行时 Scope 必须由身份会话或应用凭证解析。
 
@@ -255,16 +255,16 @@ bash scripts/infra-smoke.sh
 
 ## 文档导航
 
-| 文档 | 用途 |
-|---|---|
-| [文档总入口](docs/README.md) | 文档目录和维护规则 |
-| [产品 PRD](docs/product-prd/README.md) | 产品目标、角色、能力和验收口径 |
-| [技术方案](docs/technical-design/README.md) | 架构、领域、安全、发布、计量和演进方案 |
-| [研发执行计划](docs/DEVELOPMENT_PLAN.md) | 任务 ID、状态、交付物和验收标准 |
-| [控制台使用指南](docs/guides/console-operations.md) | 控制台模块、权限和操作说明 |
-| [开发者快速接入](docs/guides/developer-quickstart.md) | 入驻、凭证、事件和 Decision API 接入 |
-| [数据库说明](db/README.md) | 初始化、迁移、回滚和 fixture 约束 |
-| [基础设施说明](infra/README.md) | Compose、Kafka、ClickHouse 和 Helm |
+| 文档                                                  | 用途                                   |
+| ----------------------------------------------------- | -------------------------------------- |
+| [文档总入口](docs/README.md)                          | 文档目录和维护规则                     |
+| [产品 PRD](docs/product-prd/README.md)                | 产品目标、角色、能力和验收口径         |
+| [技术方案](docs/technical-design/README.md)           | 架构、领域、安全、发布、计量和演进方案 |
+| [研发执行计划](docs/DEVELOPMENT_PLAN.md)              | 任务 ID、状态、交付物和验收标准        |
+| [控制台使用指南](docs/guides/console-operations.md)   | 控制台模块、权限和操作说明             |
+| [开发者快速接入](docs/guides/developer-quickstart.md) | 入驻、凭证、事件和 Decision API 接入   |
+| [数据库说明](db/README.md)                            | 初始化、迁移、回滚和 fixture 约束      |
+| [基础设施说明](infra/README.md)                       | Compose、Kafka、ClickHouse 和 Helm     |
 
 ## 当前开发重点
 

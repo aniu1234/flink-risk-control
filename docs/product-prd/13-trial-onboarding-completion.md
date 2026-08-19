@@ -20,6 +20,7 @@
 - 完成接口只接受 `B5-01` 创建且仍为 `IN_PROGRESS` 的 `TRIAL_SETUP` 任务。
 - `workspaceId/appId/environmentId` 必须属于任务租户，且 `appId` 必须与任务关联应用一致。
 - 重复或并发完成返回冲突，不重新展示 Secret，也不创建第二个订阅或管理员。
+- 首个凭证 Scope 只能从 `decision:write`、`event:write` 能力目录选择，未知或通配 Scope 必须拒绝。
 - 试用套餐默认 `trial:v1`，14 天、10 万次决策、100 万事件、100 QPS。
 - `TRIAL` 不等于生产可用；生产审批、专属资源、首个规则发布进入 `B5-03`。
 

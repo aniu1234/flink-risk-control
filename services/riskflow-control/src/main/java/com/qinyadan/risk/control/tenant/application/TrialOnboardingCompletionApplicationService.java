@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.qinyadan.risk.control.credential.api.CreateCredentialRequest;
 import com.qinyadan.risk.control.credential.api.CredentialSecretView;
 import com.qinyadan.risk.control.credential.application.CredentialApplicationService;
+import com.qinyadan.risk.control.credential.domain.CredentialScopeCatalog;
 import com.qinyadan.risk.control.entitlement.api.TrialEntitlementView;
 import com.qinyadan.risk.control.entitlement.application.TrialEntitlementApplicationService;
 import com.qinyadan.risk.control.identity.api.BindMemberRoleRequest;
@@ -176,11 +177,8 @@ public class TrialOnboardingCompletionApplicationService {
     }
 
     private static List<String> normalizeScopes(List<String> scopes) {
-        if (scopes == null || scopes.isEmpty()) return DEFAULT_SCOPES;
-        List<String> normalized = scopes.stream().filter(value -> value != null && !value.isBlank())
-                .map(String::trim).distinct().toList();
-        if (normalized.isEmpty()) throw new IllegalArgumentException("credentialScopes must not be empty");
-        return normalized;
+        return CredentialScopeCatalog.requireAllowed(
+                scopes == null || scopes.isEmpty() ? DEFAULT_SCOPES : scopes);
     }
 
     private static void require(String value, String field) {

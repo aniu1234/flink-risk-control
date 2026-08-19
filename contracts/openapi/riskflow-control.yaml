@@ -632,7 +632,7 @@ components:
           type: array
           uniqueItems: true
           default: [decision:write, event:write]
-          items: {type: string}
+          items: {type: string, enum: [decision:write, event:write]}
     CompleteTrialOnboardingView:
       type: object
       additionalProperties: false

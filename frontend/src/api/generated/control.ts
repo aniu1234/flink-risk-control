@@ -111,6 +111,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenant-onboardings/{taskId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete trial identity, entitlement and credential provisioning atomically
+         * @description The credential secret is returned once. Replays and concurrent completion attempts return 409.
+         */
+        post: operations["completeTrialTenantOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments/{environmentId}/credentials": {
         parameters: {
             query?: never;
@@ -576,6 +596,56 @@ export interface components {
             workspace: components["schemas"]["WorkspaceView"];
             application: components["schemas"]["ApplicationView"];
             environments: components["schemas"]["EnvironmentView"][];
+        };
+        CompleteTrialOnboardingRequest: {
+            workspaceId: string;
+            appId: string;
+            environmentId: string;
+            /** Format: email */
+            adminEmail: string;
+            adminName?: string;
+            /** @default trial */
+            planCode: string;
+            /** @default v1 */
+            planVersion: string;
+            /** @default trial-default */
+            credentialName: string;
+            /**
+             * @default [
+             *       "decision:write",
+             *       "event:write"
+             *     ]
+             */
+            credentialScopes: ("decision:write" | "event:write")[];
+        };
+        CompleteTrialOnboardingView: {
+            onboardingTaskId: string;
+            /** @constant */
+            status: "DONE";
+            tenantId: string;
+            /** @constant */
+            tenantStatus: "TRIAL";
+            administrator: Record<string, never>;
+            ownerRole: Record<string, never>;
+            entitlement: components["schemas"]["TrialEntitlementView"];
+            credential: components["schemas"]["CredentialSecretView"];
+        };
+        TrialEntitlementView: {
+            subscriptionId: string;
+            entitlementSnapshotId: string;
+            tenantId: string;
+            planCode: string;
+            planVersion: string;
+            /** @constant */
+            status: "TRIAL";
+            /** Format: int64 */
+            decisionQuota?: number | null;
+            /** Format: int64 */
+            eventQuota?: number | null;
+            /** Format: date-time */
+            effectiveFrom: string;
+            /** Format: date-time */
+            effectiveTo: string;
         };
         TenantView: {
             tenantId: string;
@@ -1179,6 +1249,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantOnboardingView"];
+                };
+            };
+            409: components["responses"]["ErrorResponse"];
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    completeTrialTenantOnboarding: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Operator-Id"?: components["parameters"]["OperatorId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteTrialOnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description Trial tenant activated; clientSecret is visible only in this response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteTrialOnboardingView"];
                 };
             };
             409: components["responses"]["ErrorResponse"];

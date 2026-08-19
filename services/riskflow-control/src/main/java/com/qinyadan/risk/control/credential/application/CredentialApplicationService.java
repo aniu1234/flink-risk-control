@@ -9,6 +9,7 @@ import com.qinyadan.risk.control.audit.application.AuditCommand;
 import com.qinyadan.risk.control.audit.application.AuditLogWriter;
 import com.qinyadan.risk.control.credential.api.CreateCredentialRequest;
 import com.qinyadan.risk.control.credential.api.CredentialSecretView;
+import com.qinyadan.risk.control.credential.domain.CredentialScopeCatalog;
 import com.qinyadan.risk.control.credential.api.CredentialView;
 import com.qinyadan.risk.control.credential.api.RevokeCredentialRequest;
 import com.qinyadan.risk.control.credential.api.RotateCredentialRequest;
@@ -68,7 +69,7 @@ public class CredentialApplicationService {
         entity.setSecretVersion("1");
         entity.setRateLimitPerMinute(request.rateLimitPerMinute() == null ? 6000 : request.rateLimitPerMinute());
         entity.setRateLimitPerHour(request.rateLimitPerHour() == null ? 100000 : request.rateLimitPerHour());
-        entity.setScopeJson(toJson(normalizeScopes(request.scopes())));
+        entity.setScopeJson(toJson(CredentialScopeCatalog.requireAllowed(normalizeScopes(request.scopes()))));
         entity.setRotateIntervalDays(rotateDays);
         entity.setLastRotatedAt(now);
         entity.setNextRotateAt(now.plusDays(rotateDays));

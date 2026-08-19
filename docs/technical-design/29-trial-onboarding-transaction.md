@@ -22,6 +22,7 @@ POST complete
 - `tenant_subscription.tenant_id` 唯一约束防止同租户重复订阅。
 - 租户和任务使用 `status + row_version` 条件更新，解决并发完成竞争。
 - 凭证沿用 `CredentialApplicationService` 的请求审计和 Secret 哈希机制。
+- 所有凭证创建入口统一调用 `CredentialScopeCatalog`；当前只允许 `decision:write` 和 `event:write`，禁止由请求自行扩展权限。
 - 完成操作不做成功重放，因为 Secret 不允许再次展示；重复请求明确返回 `409`。
 
 ## 29.3 数据兼容

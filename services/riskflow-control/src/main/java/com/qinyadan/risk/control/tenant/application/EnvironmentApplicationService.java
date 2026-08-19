@@ -5,6 +5,7 @@ import com.qinyadan.risk.control.tenant.api.CreateEnvironmentRequest;
 import com.qinyadan.risk.control.tenant.api.EnvironmentView;
 import com.qinyadan.risk.control.tenant.infrastructure.EnvironmentEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.EnvironmentMapper;
+import com.qinyadan.risk.control.tenant.infrastructure.ManagedDataChannelProvisioner;
 import com.qinyadan.risk.platform.id.RiskIds;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +17,14 @@ import java.util.List;
 public class EnvironmentApplicationService {
     private final ApplicationApplicationService applicationApplicationService;
     private final EnvironmentMapper environmentMapper;
+    private final ManagedDataChannelProvisioner managedDataChannelProvisioner;
 
     public EnvironmentApplicationService(ApplicationApplicationService applicationApplicationService,
-                                         EnvironmentMapper environmentMapper) {
+                                         EnvironmentMapper environmentMapper,
+                                         ManagedDataChannelProvisioner managedDataChannelProvisioner) {
         this.applicationApplicationService = applicationApplicationService;
         this.environmentMapper = environmentMapper;
+        this.managedDataChannelProvisioner = managedDataChannelProvisioner;
     }
 
     @Transactional
@@ -61,6 +65,11 @@ public class EnvironmentApplicationService {
         entity.setSourceRequestId(requestId);
 
         environmentMapper.insert(entity);
+        ManagedDataChannelProvisioner.ProvisionedRoute route = managedDataChannelProvisioner.provision(
+                tenantId, workspaceId, appId, entity.getEnvironmentId(), entity.getMaxQps(),
+                operatorId, requestId, traceId);
+        entity.setResourceRouteId(route.resourceRouteId());
+        entity.setRoutingNamespace(route.routingNamespace());
         return toView(entity);
     }
 

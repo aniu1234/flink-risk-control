@@ -476,6 +476,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenantId}/resource-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the trusted tenant workspace, application and environment tree */
+        get: operations["getTenantResourceTree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenantId}/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listTenantWorkspaces"];
+        put?: never;
+        post: operations["createTenantWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listWorkspaceApplications"];
+        put?: never;
+        post: operations["createWorkspaceApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                workspaceId: string;
+                appId: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listApplicationEnvironments"];
+        put?: never;
+        post: operations["createApplicationEnvironment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/account-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeAccountRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/security/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAccountSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/security/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revokeAccountSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/mfa/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMfaStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/mfa/totp/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enrollTotpFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/mfa/totp/enrollments/{factorId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activateTotpFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/mfa/step-up-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createStepUpGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenantId}/lifecycle-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTenantLifecycleTasks"];
+        put?: never;
+        post: operations["createTenantLifecycleTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenantId}/lifecycle-tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTenantLifecycleTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenantId}/production-onboardings": {
         parameters: {
             query?: never;
@@ -544,6 +762,98 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RevokeAccountSessionRequest: {
+            reason?: string;
+        };
+        AccountSessionView: {
+            sessionId: string;
+            tenantId?: string;
+            deviceName: string;
+            deviceFingerprint?: string;
+            ipFingerprint?: string;
+            sessionPurpose: string;
+            current: boolean;
+            active: boolean;
+            /** Format: date-time */
+            loginAt: string;
+            /** Format: date-time */
+            lastSeenAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+        };
+        MfaStatusView: {
+            enabled: boolean;
+            factorId?: string;
+            factorName?: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+        };
+        VerifyTotpRequest: {
+            code: string;
+        };
+        CreateStepUpGrantRequest: {
+            /** @enum {string} */
+            action: "TENANT_LIFECYCLE" | "CREDENTIAL_ROTATE" | "PRODUCTION_RELEASE";
+            code: string;
+        };
+        CompleteAccountRecoveryRequest: {
+            /** @description Account email or mobile phone */
+            identifier: string;
+            recoveryCode: string;
+        };
+        TotpEnrollmentView: {
+            factorId: string;
+            secret: string;
+            otpAuthUri: string;
+            recoveryCodes: string[];
+        };
+        StepUpGrantView: {
+            token: string;
+            action: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        CreateTenantLifecycleRequest: {
+            /** @enum {string} */
+            operation: "PAUSE" | "SUSPEND" | "RESUME";
+            reason: string;
+        };
+        TenantLifecycleStepView: {
+            stepCode: string;
+            stepName: string;
+            /** @enum {string} */
+            stepStatus: "PENDING" | "RUNNING" | "DONE" | "FAILED" | "COMPENSATED";
+            /** @enum {string} */
+            stepExecutor: "CONTROL_PLANE" | "TEMPORAL_ACTIVITY";
+            retryCount: number;
+            blockingReason?: string;
+            /** Format: date-time */
+            startAt?: string;
+            /** Format: date-time */
+            doneAt?: string;
+        };
+        TenantLifecycleTaskView: {
+            taskId: string;
+            tenantId: string;
+            /** @enum {string} */
+            operation: "PAUSE" | "SUSPEND" | "RESUME";
+            sourceStatus: string;
+            targetStatus: string;
+            sourceTaskId?: string;
+            reason?: string;
+            /** @enum {string} */
+            status: "IN_PROGRESS" | "DONE" | "FAILED" | "CANCELLED";
+            currentStepCode: string;
+            failureReason?: string;
+            completionPercent: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            steps: components["schemas"]["TenantLifecycleStepView"][];
+        };
         CreateProductionOnboardingRequest: {
             workspaceId: string;
             appId: string;
@@ -752,6 +1062,18 @@ export interface components {
             /** Format: date-time */
             effectiveTo: string;
         };
+        TenantResourceTreeView: {
+            tenant: components["schemas"]["TenantView"];
+            workspaces: components["schemas"]["WorkspaceNode"][];
+        };
+        WorkspaceNode: {
+            workspace: components["schemas"]["WorkspaceView"];
+            applications: components["schemas"]["ApplicationNode"][];
+        };
+        ApplicationNode: {
+            application: components["schemas"]["ApplicationView"];
+            environments: components["schemas"]["EnvironmentView"][];
+        };
         TenantView: {
             tenantId: string;
             tenantCode: string;
@@ -760,8 +1082,8 @@ export interface components {
             tenantType: string;
             tenantTier: string;
             isolationLevel: string;
-            /** @constant */
-            status: "PENDING";
+            /** @enum {string} */
+            status: "PENDING" | "TRIAL" | "ACTIVE" | "PAUSED" | "SUSPENDED" | "RESTRICTED" | "CLOSED";
             region: string;
             timezone: string;
             contactName?: string | null;
@@ -782,8 +1104,8 @@ export interface components {
             maxApps: number;
             defaultWorkspace: boolean;
             isolated: boolean;
-            /** @constant */
-            status: "ACTIVE";
+            /** @enum {string} */
+            status: "ACTIVE" | "SUSPENDED" | "ARCHIVED";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -801,8 +1123,8 @@ export interface components {
             industry?: string | null;
             sandbox: boolean;
             demo: boolean;
-            /** @constant */
-            status: "DRAFT";
+            /** @enum {string} */
+            status: "DRAFT" | "ACTIVE" | "SUSPENDED" | "ARCHIVED";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -820,8 +1142,8 @@ export interface components {
             decisionTimeoutMs: number;
             maxQps: number;
             maxBurst: number;
-            /** @constant */
-            status: "OFFLINE";
+            /** @enum {string} */
+            status: "OFFLINE" | "ONLINE" | "MAINTENANCE" | "SUSPENDED";
             routingNamespace?: string | null;
             resourceRouteId?: string | null;
             /** Format: date-time */
@@ -1985,6 +2307,446 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuntimeAckView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    getTenantResourceTree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant resource tree */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantResourceTreeView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listTenantWorkspaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspaces in the tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createTenantWorkspace: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Workspace created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listWorkspaceApplications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Applications in the workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createWorkspaceApplication: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path: {
+                tenantId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApplicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Application created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listApplicationEnvironments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                workspaceId: string;
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Environments in the application */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvironmentView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createApplicationEnvironment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path: {
+                tenantId: string;
+                workspaceId: string;
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEnvironmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Environment created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvironmentView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    completeAccountRecovery: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteAccountRecoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Recovery request accepted. The response does not disclose whether the account or code exists. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listAccountSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current account login history and device sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSessionView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    revokeAccountSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RevokeAccountSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Session revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    getMfaStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current account MFA status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatusView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    enrollTotpFactor: {
+        parameters: {
+            query?: {
+                factorName?: string;
+            };
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TOTP enrollment created; secret is returned once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpEnrollmentView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    activateTotpFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                factorId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyTotpRequest"];
+            };
+        };
+        responses: {
+            /** @description TOTP factor activated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createStepUpGrant: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStepUpGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Short-lived single-use step-up grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUpGrantView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listTenantLifecycleTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant lifecycle tasks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantLifecycleTaskView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createTenantLifecycleTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description Tenant lifecycle task accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantLifecycleTaskView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    getTenantLifecycleTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant lifecycle task */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantLifecycleTaskView"];
                 };
             };
             default: components["responses"]["ErrorResponse"];

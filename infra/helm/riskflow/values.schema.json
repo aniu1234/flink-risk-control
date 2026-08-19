@@ -16,7 +16,21 @@
       "properties": {
         "create": {"type": "boolean"},
         "existingSecret": {"type": "string"},
-        "values": {"type": "object"}
+        "values": {
+          "type": "object",
+          "properties": {
+            "mysqlUsername": {"type": "string"},
+            "mysqlPassword": {"type": "string"},
+            "redisPassword": {"type": "string"},
+            "clickhouseUsername": {"type": "string"},
+            "clickhousePassword": {"type": "string"},
+            "jwtSecret": {"type": "string"},
+            "mfaEncryptionKey": {
+              "type": "string",
+              "description": "Base64-encoded 32-byte AES key used to protect TOTP secrets"
+            }
+          }
+        }
       }
     },
     "externalServices": {
@@ -65,4 +79,3 @@
   },
   "required": ["runtimeSecret", "externalServices", "services", "flink"]
 }
-

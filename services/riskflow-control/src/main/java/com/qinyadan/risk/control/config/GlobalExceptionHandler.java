@@ -2,6 +2,7 @@ package com.qinyadan.risk.control.config;
 
 import com.qinyadan.risk.platform.context.TenantContext;
 import com.qinyadan.risk.platform.context.TenantContextHolder;
+import com.qinyadan.risk.control.identity.application.StepUpRequiredException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -28,6 +29,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>> handleConflict(IllegalStateException e) {
         return response(HttpStatus.CONFLICT, "STATE_CONFLICT", e.getMessage());
+    }
+
+    @ExceptionHandler(StepUpRequiredException.class)
+    public ResponseEntity<Map<String, Object>> handleStepUpRequired(StepUpRequiredException e) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString());
+        body.put("status", HttpStatus.PRECONDITION_REQUIRED.value());
+        body.put("code", "MFA_STEP_UP_REQUIRED");
+        body.put("message", e.getMessage());
+        body.put("action", e.getAction());
+        return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED).body(body);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

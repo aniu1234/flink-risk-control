@@ -2,6 +2,7 @@ package com.qinyadan.risk.online.runtime;
 
 import lombok.Value;
 import java.util.List;
+import com.qinyadan.risk.online.quota.domain.QuotaPolicy;
 
 @Value
 public class RuntimeSnapshot {
@@ -13,5 +14,6 @@ public class RuntimeSnapshot {
     String failPolicy;
     String staticFailAction;
     int decisionTimeoutMs;
+    QuotaPolicy quotaPolicy;
     List<RuntimeRule> rules;
 }

@@ -56,6 +56,9 @@ public class JwtTenantContextFilter extends OncePerRequestFilter {
                     token.tenantId(), token.workspaceId(), token.appId(), token.environment(), token.userId());
             TenantContextHolder.set(context);
             request.setAttribute(TenantContextHolder.REQUEST_ATTRIBUTE, context);
+            request.setAttribute(StepUpInterceptor.SESSION_ATTRIBUTE, session.getIdentitySessionId());
+            LocalDateTime seenAt = LocalDateTime.now();
+            identitySessionMapper.touchLastSeen(session.getIdentitySessionId(), seenAt, seenAt.minusMinutes(5));
             filterChain.doFilter(request, response);
         } catch (IllegalArgumentException e) {
             unauthorized(response, "access token is invalid");

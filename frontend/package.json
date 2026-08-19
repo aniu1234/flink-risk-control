@@ -4,8 +4,8 @@
   "description": "Flink 规则引擎管理界面 (Ant Design 5.x)",
   "scripts": {
     "dev": "vite",
-    "generate:api": "openapi-typescript ../contracts/openapi/riskflow-control.yaml -o src/api/generated/control.ts",
-    "check:api": "npm run generate:api && git diff --exit-code -- src/api/generated/control.ts",
+    "generate:api": "openapi-typescript ../contracts/openapi/riskflow-control.yaml -o src/api/generated/control.ts && openapi-typescript ../contracts/openapi/riskflow-operations.yaml -o src/api/generated/risk-operations.ts && openapi-typescript ../contracts/openapi/riskflow-entitlements.yaml -o src/api/generated/entitlements.ts",
+    "check:api": "npm run generate:api && git diff --exit-code -- src/api/generated/control.ts src/api/generated/risk-operations.ts src/api/generated/entitlements.ts",
     "check": "npm run check:api && npm run lint && npm run build",
     "build": "tsc && vite build",
     "preview": "vite preview",

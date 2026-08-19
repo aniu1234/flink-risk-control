@@ -19,3 +19,12 @@ riskflow:
       group-id: riskflow-fact-writer-v1
       max-attempts: 3
       poll-delay-ms: 500
+    production-onboarding:
+      enabled: ${PRODUCTION_ONBOARDING_WORKER_ENABLED:false}
+      temporal-target: ${RISKFLOW_TEMPORAL_TARGET:127.0.0.1:7233}
+      temporal-namespace: ${RISKFLOW_TEMPORAL_NAMESPACE:default}
+      task-queue: ${RISKFLOW_PRODUCTION_ONBOARDING_TASK_QUEUE:riskflow-production-onboarding}
+      control-base-url: ${RISKFLOW_CONTROL_BASE_URL:http://127.0.0.1:8080}
+      internal-service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
+      connect-timeout-ms: ${RISKFLOW_CONTROL_CONNECT_TIMEOUT_MS:2000}
+      read-timeout-ms: ${RISKFLOW_CONTROL_READ_TIMEOUT_MS:10000}

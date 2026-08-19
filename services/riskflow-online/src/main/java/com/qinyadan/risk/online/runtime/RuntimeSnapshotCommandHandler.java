@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import com.qinyadan.risk.online.quota.domain.QuotaPolicy;
 
 @Component
 public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
@@ -49,10 +50,11 @@ public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
             }
             JsonNode content = objectMapper.readTree(contentJson);
             List<RuntimeRuleSpec> specs = readRules(content.path("rules"));
+            QuotaPolicy quotaPolicy = readQuotaPolicy(content.path("quotaPolicy"));
             snapshotStore.prepare(tenantId, workspaceId, appId, environmentId, version,
                     text(content, "failPolicy", "FAIL_CLOSED"),
                     text(content, "staticFailAction", "REVIEW"),
-                    content.path("decisionTimeoutMs").asInt(3000), specs);
+                    content.path("decisionTimeoutMs").asInt(3000), quotaPolicy, specs);
             if (activate) snapshotStore.activate(tenantId, workspaceId, appId, environmentId, version);
             return new RuntimeAck(releaseId, tenantId, workspaceId, appId, environmentId,
                     runtimeType, instanceId, stage, stage, version,
@@ -82,6 +84,17 @@ public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
             if (value != null && !value.isBlank()) refs.add(value);
         });
         return List.copyOf(refs);
+    }
+    private static QuotaPolicy readQuotaPolicy(JsonNode node) {
+        if (!node.isObject()) return QuotaPolicy.unlimited();
+        return new QuotaPolicy(text(node, "metricCode", "decision.sync.request"),
+                text(node, "period", "MONTH"), text(node, "limitType", "UNLIMITED"),
+                nullableLong(node, "softLimit"), nullableLong(node, "hardLimit"),
+                node.path("failOpen").asBoolean(true));
+    }
+    private static Long nullableLong(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? null : value.asLong();
     }
 
     private static String required(JsonNode node, String field) {

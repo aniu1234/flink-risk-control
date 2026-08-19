@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 @Data
 @TableName("plan")
 public class PlanEntity {
@@ -14,11 +17,19 @@ public class PlanEntity {
     private String planName;
     private String planVersion;
     private String billingCycle;
+    private BigDecimal baseFee;
+    private String currency;
     private Integer trialDays;
     private Long includedDecisions;
     private Long includedEvents;
     private Integer maxQpsDefault;
     private String status;
     private String featureFlagsJson;
+    private String description;
     private String rowStatus;
+    private LocalDateTime createdAt;
+    private String createdBy;
+    private LocalDateTime updatedAt;
+    private String updatedBy;
+    private Long rowVersion;
 }

@@ -83,6 +83,8 @@ tenant(PENDING)
 
 ## 3. 完整调用示例
 
+### 3.1 创建基础作用域
+
 直接运行仓库示例：
 
 ```bash
@@ -103,6 +105,34 @@ curl -i -X POST http://127.0.0.1:8080/api/v1/tenant-onboardings \
 ```
 
 保存响应中的 `tenantId`、`workspaceId`、`appId` 和 `environmentId`。后续创建凭证、策略集和发布单时，四个 ID 必须作为完整租户作用域一起传递，不能只使用 `tenantId`。
+
+### 3.2 完成试用身份、权益与凭证
+
+使用基础作用域响应中的任务和资源 ID：
+
+```bash
+curl -i -X POST \
+  http://127.0.0.1:8080/api/v1/tenant-onboardings/onb_xxx/complete \
+  -H 'Content-Type: application/json' \
+  -H 'X-Request-Id: complete-acme-demo-001' \
+  -H 'X-Operator-Id: platform-admin-001' \
+  -H 'X-Trace-Id: trace-complete-acme-demo-001' \
+  --data '{
+    "workspaceId": "wsp_xxx",
+    "appId": "app_xxx",
+    "environmentId": "env_xxx",
+    "adminEmail": "owner@example.com",
+    "adminName": "Tenant Owner",
+    "planCode": "trial",
+    "planVersion": "v1",
+    "credentialName": "trial-default",
+    "credentialScopes": ["decision.evaluate", "event.ingest"]
+  }'
+```
+
+成功响应返回 `status = DONE`、`tenantStatus = TRIAL`，以及首位管理员、Owner 角色、试用权益和凭证。`credential.clientSecret` 只在这次响应中返回；关闭终端或控制台弹窗前必须保存到 Secrets Manager/KMS。
+
+完整的在线决策调用见[开发者快速接入](developer-quickstart.md)。
 
 ## 4. 幂等、事务与错误
 

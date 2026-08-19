@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RiskFlow HTTP APIs
-  version: 1.7.0
+  version: 2.2.0
   description: Implemented tenant onboarding base scope, identity session, synchronous decision, strategy and release APIs.
 servers:
   - url: /api
@@ -504,6 +504,278 @@ paths:
               schema: {type: array, items: {$ref: '#/components/schemas/RuntimeAckView'}}
         default: {$ref: '#/components/responses/ErrorResponse'}
 
+  /api/v1/tenants/{tenantId}/resource-tree:
+    get:
+      tags: [Tenant Onboarding]
+      operationId: getTenantResourceTree
+      summary: Get the trusted tenant workspace, application and environment tree
+      parameters:
+        - {name: tenantId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Tenant resource tree
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TenantResourceTreeView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/tenants/{tenantId}/workspaces:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Tenant Onboarding]
+      operationId: listTenantWorkspaces
+      responses:
+        '200':
+          description: Workspaces in the tenant
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/WorkspaceView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Tenant Onboarding]
+      operationId: createTenantWorkspace
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateWorkspaceRequest'}
+      responses:
+        '201':
+          description: Workspace created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string}}
+      - {name: workspaceId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Tenant Onboarding]
+      operationId: listWorkspaceApplications
+      responses:
+        '200':
+          description: Applications in the workspace
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ApplicationView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Tenant Onboarding]
+      operationId: createWorkspaceApplication
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateApplicationRequest'}
+      responses:
+        '201':
+          description: Application created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications/{appId}/environments:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string}}
+      - {name: workspaceId, in: path, required: true, schema: {type: string}}
+      - {name: appId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Tenant Onboarding]
+      operationId: listApplicationEnvironments
+      responses:
+        '200':
+          description: Environments in the application
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/EnvironmentView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Tenant Onboarding]
+      operationId: createApplicationEnvironment
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateEnvironmentRequest'}
+      responses:
+        '201':
+          description: Environment created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EnvironmentView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/auth/account-recovery:
+    post:
+      tags: [Account Security]
+      operationId: completeAccountRecovery
+      security: []
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompleteAccountRecoveryRequest'}
+      responses:
+        '202':
+          description: Recovery request accepted. The response does not disclose whether the account or code exists.
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/account/security/sessions:
+    get:
+      tags: [Account Security]
+      operationId: listAccountSessions
+      responses:
+        '200':
+          description: Current account login history and device sessions
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/AccountSessionView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/account/security/sessions/{sessionId}:
+    delete:
+      tags: [Account Security]
+      operationId: revokeAccountSession
+      parameters:
+        - {name: sessionId, in: path, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RevokeAccountSessionRequest'}
+      responses:
+        '204': {description: Session revoked}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/account/mfa/status:
+    get:
+      tags: [Account Security]
+      operationId: getMfaStatus
+      responses:
+        '200':
+          description: Current account MFA status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MfaStatusView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/account/mfa/totp/enrollments:
+    post:
+      tags: [Account Security]
+      operationId: enrollTotpFactor
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+        - {name: factorName, in: query, required: false, schema: {type: string, maxLength: 128}}
+      responses:
+        '201':
+          description: TOTP enrollment created; secret is returned once
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TotpEnrollmentView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/account/mfa/totp/enrollments/{factorId}/activate:
+    post:
+      tags: [Account Security]
+      operationId: activateTotpFactor
+      parameters:
+        - {name: factorId, in: path, required: true, schema: {type: string, minLength: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VerifyTotpRequest'}
+      responses:
+        '204': {description: TOTP factor activated}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/account/mfa/step-up-grants:
+    post:
+      tags: [Account Security]
+      operationId: createStepUpGrant
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateStepUpGrantRequest'}
+      responses:
+        '200':
+          description: Short-lived single-use step-up grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StepUpGrantView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/tenants/{tenantId}/lifecycle-tasks:
+    get:
+      tags: [Tenant Lifecycle]
+      operationId: listTenantLifecycleTasks
+      parameters:
+        - {$ref: '#/components/parameters/TenantId'}
+      responses:
+        '200':
+          description: Tenant lifecycle tasks
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/TenantLifecycleTaskView'}}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Tenant Lifecycle]
+      operationId: createTenantLifecycleTask
+      parameters:
+        - {$ref: '#/components/parameters/TenantId'}
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateTenantLifecycleRequest'}
+      responses:
+        '202':
+          description: Tenant lifecycle task accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TenantLifecycleTaskView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /api/v1/tenants/{tenantId}/lifecycle-tasks/{taskId}:
+    get:
+      tags: [Tenant Lifecycle]
+      operationId: getTenantLifecycleTask
+      parameters:
+        - {$ref: '#/components/parameters/TenantId'}
+        - {name: taskId, in: path, required: true, schema: {type: string, minLength: 1}}
+      responses:
+        '200':
+          description: Tenant lifecycle task
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TenantLifecycleTaskView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
   /api/v1/tenants/{tenantId}/production-onboardings:
     get:
       operationId: listProductionOnboardings
@@ -629,6 +901,113 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
   schemas:
+    RevokeAccountSessionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: {type: string, maxLength: 255}
+    AccountSessionView:
+      type: object
+      required: [sessionId, deviceName, sessionPurpose, current, active, loginAt]
+      properties:
+        sessionId: {type: string}
+        tenantId: {type: string}
+        deviceName: {type: string}
+        deviceFingerprint: {type: string}
+        ipFingerprint: {type: string}
+        sessionPurpose: {type: string}
+        current: {type: boolean}
+        active: {type: boolean}
+        loginAt: {type: string, format: date-time}
+        lastSeenAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        revokedAt: {type: string, format: date-time}
+    MfaStatusView:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
+        factorId: {type: string}
+        factorName: {type: string}
+        lastUsedAt: {type: string, format: date-time}
+    VerifyTotpRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string, pattern: '^[0-9]{6}$'}
+    CreateStepUpGrantRequest:
+      type: object
+      additionalProperties: false
+      required: [action, code]
+      properties:
+        action: {type: string, enum: [TENANT_LIFECYCLE, CREDENTIAL_ROTATE, PRODUCTION_RELEASE]}
+        code: {type: string, pattern: '^[0-9]{6}$'}
+    CompleteAccountRecoveryRequest:
+      type: object
+      additionalProperties: false
+      required: [identifier, recoveryCode]
+      properties:
+        identifier: {type: string, minLength: 1, maxLength: 128, description: Account email or mobile phone}
+        recoveryCode: {type: string, minLength: 1, maxLength: 64, writeOnly: true}
+    TotpEnrollmentView:
+      type: object
+      required: [factorId, secret, otpAuthUri, recoveryCodes]
+      properties:
+        factorId: {type: string}
+        secret: {type: string, writeOnly: true}
+        otpAuthUri: {type: string, writeOnly: true}
+        recoveryCodes:
+          type: array
+          writeOnly: true
+          minItems: 10
+          maxItems: 10
+          items: {type: string}
+    StepUpGrantView:
+      type: object
+      required: [token, action, expiresAt]
+      properties:
+        token: {type: string, writeOnly: true}
+        action: {type: string}
+        expiresAt: {type: string, format: date-time}
+    CreateTenantLifecycleRequest:
+      type: object
+      additionalProperties: false
+      required: [operation, reason]
+      properties:
+        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
+        reason: {type: string, minLength: 1, maxLength: 255}
+    TenantLifecycleStepView:
+      type: object
+      required: [stepCode, stepName, stepStatus, stepExecutor, retryCount]
+      properties:
+        stepCode: {type: string}
+        stepName: {type: string}
+        stepStatus: {type: string, enum: [PENDING, RUNNING, DONE, FAILED, COMPENSATED]}
+        stepExecutor: {type: string, enum: [CONTROL_PLANE, TEMPORAL_ACTIVITY]}
+        retryCount: {type: integer, minimum: 0}
+        blockingReason: {type: string}
+        startAt: {type: string, format: date-time}
+        doneAt: {type: string, format: date-time}
+    TenantLifecycleTaskView:
+      type: object
+      required: [taskId, tenantId, operation, sourceStatus, targetStatus, status, currentStepCode,
+                 completionPercent, createdAt, updatedAt, steps]
+      properties:
+        taskId: {type: string}
+        tenantId: {type: string}
+        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
+        sourceStatus: {type: string}
+        targetStatus: {type: string}
+        sourceTaskId: {type: string}
+        reason: {type: string}
+        status: {type: string, enum: [IN_PROGRESS, DONE, FAILED, CANCELLED]}
+        currentStepCode: {type: string}
+        failureReason: {type: string}
+        completionPercent: {type: number, minimum: 0, maximum: 100}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        steps: {type: array, items: {$ref: '#/components/schemas/TenantLifecycleStepView'}}
     CreateProductionOnboardingRequest:
       type: object
       required: [workspaceId, appId, environmentId, releaseId]
@@ -813,6 +1192,27 @@ components:
         eventQuota: {type: [integer, 'null'], format: int64}
         effectiveFrom: {type: string, format: date-time}
         effectiveTo: {type: string, format: date-time}
+    TenantResourceTreeView:
+      type: object
+      additionalProperties: false
+      required: [tenant, workspaces]
+      properties:
+        tenant: {$ref: '#/components/schemas/TenantView'}
+        workspaces: {type: array, items: {$ref: '#/components/schemas/WorkspaceNode'}}
+    WorkspaceNode:
+      type: object
+      additionalProperties: false
+      required: [workspace, applications]
+      properties:
+        workspace: {$ref: '#/components/schemas/WorkspaceView'}
+        applications: {type: array, items: {$ref: '#/components/schemas/ApplicationNode'}}
+    ApplicationNode:
+      type: object
+      additionalProperties: false
+      required: [application, environments]
+      properties:
+        application: {$ref: '#/components/schemas/ApplicationView'}
+        environments: {type: array, items: {$ref: '#/components/schemas/EnvironmentView'}}
     TenantView:
       type: object
       additionalProperties: false
@@ -825,7 +1225,7 @@ components:
         tenantType: {type: string}
         tenantTier: {type: string}
         isolationLevel: {type: string}
-        status: {type: string, const: PENDING}
+        status: {type: string, enum: [PENDING, TRIAL, ACTIVE, PAUSED, SUSPENDED, RESTRICTED, CLOSED]}
         region: {type: string}
         timezone: {type: string}
         contactName: {type: [string, 'null']}
@@ -847,7 +1247,7 @@ components:
         maxApps: {type: integer}
         defaultWorkspace: {type: boolean}
         isolated: {type: boolean}
-        status: {type: string, const: ACTIVE}
+        status: {type: string, enum: [ACTIVE, SUSPENDED, ARCHIVED]}
         createdAt: {type: string, format: date-time}
         updatedAt: {type: string, format: date-time}
     ApplicationView:
@@ -866,7 +1266,7 @@ components:
         industry: {type: [string, 'null']}
         sandbox: {type: boolean}
         demo: {type: boolean}
-        status: {type: string, const: DRAFT}
+        status: {type: string, enum: [DRAFT, ACTIVE, SUSPENDED, ARCHIVED]}
         createdAt: {type: string, format: date-time}
         updatedAt: {type: string, format: date-time}
     EnvironmentView:
@@ -885,7 +1285,7 @@ components:
         decisionTimeoutMs: {type: integer}
         maxQps: {type: integer}
         maxBurst: {type: integer}
-        status: {type: string, const: OFFLINE}
+        status: {type: string, enum: [OFFLINE, ONLINE, MAINTENANCE, SUSPENDED]}
         routingNamespace: {type: [string, 'null']}
         resourceRouteId: {type: [string, 'null']}
         createdAt: {type: string, format: date-time}

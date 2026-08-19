@@ -10,6 +10,8 @@
 | [技术方案](technical-design/README.md) | 目标 SaaS 架构、领域模型、安全、部署、测试和 ADR | 架构设计、研发实施、技术评审 |
 | [研发执行计划](DEVELOPMENT_PLAN.md) | 带任务 ID、状态、产物和验收标准的唯一执行看板 | 迭代排期、任务执行、版本验收 |
 | [开发与接入指南](guides/README.md) | 已实现能力的开发边界、接口和端到端示例 | 后端开发、租户接入、联调 |
+| [控制台使用指南](guides/console-operations.md) | 控制台模块、权限、作用域和操作说明 | 租户成员、风险运营、平台人员 |
+| [开发者快速接入](guides/developer-quickstart.md) | 入驻、凭证和在线决策最短链路 | SDK/API 接入、环境联调 |
 | [初始 Flink 架构说明](ARCHITECTURE.md) | Flink 兼容运行时的链路和本地调试资料 | Flink 排障、兼容维护 |
 | [部署说明](DEPLOY.md) | 当前 Flink Job 的打包、依赖和提交方式 | 本地/测试环境部署 |
 

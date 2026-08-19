@@ -66,6 +66,8 @@ spec:
               valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: redis-password}}
             - name: RISKFLOW_JWT_SECRET
               valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: jwt-secret}}
+            - name: RISKFLOW_SECURITY_MFA_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: mfa-encryption-key}}
             - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
             - {name: RISKFLOW_CONFIG_COMMAND_TOPIC, value: {{ $.Values.externalServices.kafka.configCommandTopic | quote }}}
             - {name: RISKFLOW_OUTBOX_DISPATCHER_ENABLED, value: {{ $service.outboxDispatcherEnabled | quote }}}
@@ -135,4 +137,3 @@ spec:
 ---
 {{- end }}
 {{- end }}
-

@@ -36,7 +36,10 @@ stringData:
   clickhouse-username: replace-me
   clickhouse-password: replace-me
   jwt-secret: replace-with-at-least-32-bytes
+  mfa-encryption-key: replace-with-base64-encoded-32-byte-key
 ```
+
+`mfa-encryption-key` 必须是 Base64 编码的 32 字节随机 AES 密钥，例如可由受控密钥系统生成。该密钥只注入 `control`，轮换前必须先制定已有 TOTP Secret 的重加密方案，禁止直接替换导致用户因子不可解密。
 
 本地临时环境也可设置 `runtimeSecret.create=true` 并通过私有 values 文件传值；禁止提交该文件。
 
@@ -90,4 +93,3 @@ Apache Flink Kubernetes Operator 安装与 CRD 说明：
 - Pod 默认非 root、禁用 ServiceAccount Token、只读根文件系统并使用独立 `/tmp`。
 - 默认配置滚动更新、资源边界和 PDB；HPA、NetworkPolicy、Gateway API 按环境开启。
 - 探针暂用 TCP。应用接入 Spring Boot Actuator 后应改为独立的 startup/readiness/liveness HTTP 端点。
-

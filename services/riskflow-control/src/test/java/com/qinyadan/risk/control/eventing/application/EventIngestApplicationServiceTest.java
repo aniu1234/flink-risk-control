@@ -2,6 +2,8 @@ package com.qinyadan.risk.control.eventing.application;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qinyadan.risk.contracts.event.EventEnvelope;
 import com.qinyadan.risk.contracts.event.EventIngestCommand;
@@ -10,6 +12,8 @@ import com.qinyadan.risk.control.eventing.infrastructure.EventIngestMapper;
 import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventEntity;
 import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -26,10 +30,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class EventIngestApplicationServiceTest {
+    @BeforeAll
+    static void initializeTableMetadata() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""),
+                EventIngestEntity.class);
+    }
+
     private final EventIngestMapper mapper = mock(EventIngestMapper.class);
     private final OutboxEventMapper outboxMapper = mock(OutboxEventMapper.class);
+    private final EventQuotaGate quotaGate = EventQuotaGate.noop();
+    private final UsageLedgerWriter usageLedgerWriter = mock(UsageLedgerWriter.class);
     private final EventIngestApplicationService service = new EventIngestApplicationService(
-            mapper, outboxMapper, new ObjectMapper());
+            mapper, outboxMapper, new ObjectMapper(), quotaGate, usageLedgerWriter);
 
     @Test
     void storesAValidEventWithoutPersistingTheRawSubject() {
@@ -39,6 +51,7 @@ class EventIngestApplicationServiceTest {
         assertFalse(receipt.replayable());
         verify(mapper).insert(any(EventIngestEntity.class));
         verify(outboxMapper).insert(any(OutboxEventEntity.class));
+        verify(usageLedgerWriter).appendAcceptedEvent(any(EventEnvelope.class), any(LocalDateTime.class));
     }
 
     @Test
@@ -51,6 +64,7 @@ class EventIngestApplicationServiceTest {
         assertEquals("ORDER_AMOUNT_INVALID", receipt.validationErrors().get(0).code());
         assertTrue(receipt.replayable());
         verify(outboxMapper, never()).insert(any(OutboxEventEntity.class));
+        verify(usageLedgerWriter, never()).appendAcceptedEvent(any(), any());
     }
 
     @Test

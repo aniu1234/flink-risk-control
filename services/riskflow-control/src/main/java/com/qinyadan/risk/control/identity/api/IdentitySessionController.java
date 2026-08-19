@@ -2,6 +2,10 @@ package com.qinyadan.risk.control.identity.api;
 
 import com.qinyadan.risk.control.identity.application.IdentitySessionApplicationService;
 import com.qinyadan.risk.control.identity.infrastructure.TrustedIdentityExchangeVerifier;
+import com.qinyadan.risk.control.identity.infrastructure.SessionClientMetadataFactory;
+import com.qinyadan.risk.control.identity.infrastructure.IdentitySecurityEventRecorder;
+import com.qinyadan.risk.control.identity.application.SessionClientMetadata;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class IdentitySessionController {
     private final IdentitySessionApplicationService identitySessionApplicationService;
     private final TrustedIdentityExchangeVerifier trustedIdentityExchangeVerifier;
+    private final IdentitySecurityEventRecorder securityEventRecorder;
 
     /** Exchanges an already authenticated external identity for a RiskFlow session. */
     @PostMapping
@@ -26,13 +31,20 @@ public class IdentitySessionController {
             @RequestBody CreateSessionRequest request,
             @RequestHeader(value = "X-RiskFlow-Identity-Assertion", required = false) String identityAssertion,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
-            @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
+            @RequestHeader(value = "X-Trace-Id", required = false) String traceId,
+            HttpServletRequest servletRequest) {
+        SessionClientMetadata metadata = SessionClientMetadataFactory.from(servletRequest);
         if (!trustedIdentityExchangeVerifier.isTrusted(identityAssertion)) {
+            securityEventRecorder.loginFailure(request, metadata, "identity assertion is not trusted", requestId, traceId);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                identitySessionApplicationService.create(request, requestId, traceId)
-        );
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(
+                    identitySessionApplicationService.create(request, requestId, traceId, metadata));
+        } catch (IllegalArgumentException | IllegalStateException failure) {
+            securityEventRecorder.loginFailure(request, metadata, failure.getMessage(), requestId, traceId);
+            throw failure;
+        }
     }
 
     @PostMapping("/refresh")

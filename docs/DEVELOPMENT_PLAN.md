@@ -7,8 +7,8 @@
 
 ## 0. 当前执行基线
 
-> 盘点日期：2026-08-18  
-> 当前阶段：先执行 `B0 基线收口`，随后按 `M1 -> M7` 顺序推进  
+> 盘点日期：2026-08-19
+> 当前阶段：`P0-OPS-B` 开发中，当前切片为风险运营前端工作台
 > 状态口径：仅代表代码和文档存在情况；尚未执行的构建、测试、迁移和联调不得标记为完成
 
 ### 0.1 已实现能力矩阵
@@ -21,21 +21,21 @@
 | 本地基础设施 | `PARTIAL` | MySQL、Redis、Kafka KRaft、ClickHouse、Kafka UI、Adminer Compose | 应用服务未纳入 Compose；OTel、Prometheus、staging 配置未实现 |
 | 平台内核 | `PARTIAL` | ID、TenantContext、Redisson Adapter、有限重试边界 | 统一时钟、Topic/Redis Key 构造器、观测上下文仍需补齐 |
 | 决策内核 | `PARTIAL` | Aviator 编译、无状态规则执行、解释模型 | 执行资源上限、超时、CEL PoC、规则兼容矩阵未完成 |
-| SaaS 控制面 | `PARTIAL` | 试用入驻基础 Scope、租户/工作空间/应用/环境、成员邀请、JWT、RBAC、策略、发布、Outbox | 首位管理员绑定、套餐权益、凭证自动发放、生产审批与平台运营端未收口 |
+| SaaS 控制面 | `PARTIAL` | 试用入驻、首位管理员、Owner 角色、试用权益与凭证、生产入驻、JWT、RBAC、策略、发布、Outbox | 跨租户平台运营、成员目录、计量账单、工单与支持会话未收口 |
 | 配置分发 | `PARTIAL` | Kafka 命令消费、手动提交、PREPARE/ACTIVATE ACK | 消费幂等表、乱序测试、数据库租约、多实例协调未完成 |
-| 在线决策 | `PARTIAL` | Decision API、租户作用域快照、两阶段激活、版本 fencing | 请求幂等、Redis 热状态、事实事件发布、超时降级和真实鉴权未完成 |
+| 在线决策 | `PARTIAL` | 可信凭证 Scope、请求幂等、Redis 热特征、事实发布、超时降级、两阶段激活和版本 fencing | 生产性能、容量、故障与多租户压测仍需完成 |
 | Flink 数据面 | `PARTIAL` | Flink 2.2.1 模块、Kafka/CEP/规则运行基础代码 | 与新快照协议联调、TenantSubjectKey 隔离证明、Savepoint/乱序/迟到验收未完成 |
 | 异步 Worker | `PARTIAL` | DecisionFact 消费、Inbox 去重、事实与用量事务落库、有界重试和 DLQ | 通知/Webhook、DLQ 人工重放、Temporal、完整消费者测试未完成 |
 | Analytics | `PARTIAL` | ClickHouse 投影、租户范围汇总 API、逻辑去重 | 前端看板接入、冷热分层、Paimon/S3、对账和查询限额未完成 |
-| 租户工作台前端 | `PARTIAL` | Scope Provider、概览、策略、规则版本、表达式诊断、发布与 ACK 页面 | 登录、权限菜单、真实租户选择、风险运营、用量、错误边界和 OpenAPI Client |
-| 测试与交付 | `PARTIAL` | Maven 11 模块与前端 TypeScript/Vite 构建基线通过；已存在有限重试、幂等和 Scope 单测 | 契约、集成、隔离、消息乱序/DLQ、端到端测试缺口较大；前端主包仍需按路由拆分 |
+| 租户工作台前端 | `PARTIAL` | 真实会话与 Scope、权限菜单、总览、租户应用、有效 RBAC、凭证、策略发布、开发者中心和当前租户生产入驻 | 风险运营 UI、成员角色编排、分析、用量账单、通知工单和独立平台端未完成 |
+| 测试与交付 | `PARTIAL` | Maven 聚合、前端构建/Lint、OpenAPI 类型漂移、路由拆分及有限重试/幂等/Scope 单测 | 隔离、消息乱序/DLQ、端到端与前端关键路径自动化仍有缺口 |
 
 ### 0.2 当前关键判断
 
-1. `M2/M3` 已有较多代码骨架，但不能视为阶段完成，因为 `M0` 构建门禁和 `M1` 身份/租户闭环尚未通过。
+1. `B0`、`B1`、`B2` 和试用/生产入驻切片已有验收记录；后续状态仍以任务级验收为准，不能按页面存在推断整个里程碑完成。
 2. 发布主链已经具备 `DRAFT -> APPROVED -> DEPLOYING -> READY -> ACTIVATE -> ACTIVE`，但缺少超时、失败重试和回滚，因此暂不能用于生产。
-3. Worker 与 Analytics 已具备 Phase 1 能力，但上游 DecisionFact 发布尚未完全接通，暂不能称为端到端完成。
-4. 前端当前是租户工作台骨架，Scope 仍由本地配置输入，尚未由真实登录会话和权限服务驱动。
+3. DecisionFact 到 Worker/Analytics 已具备 Phase 1 事实链；通知、Webhook、账单对账和冷热分层仍未形成完整运营闭环。
+4. 前端已经由真实登录会话、四级 Scope 和服务端权限菜单驱动；当前最大功能缺口是 Risk Operations UI 与后续商业化页面的数据接口。
 5. 旧 Demo 页面和兼容代码仍存在；只有新主链稳定后才能按迁移计划删除。
 
 ### 0.3 后续执行顺序
@@ -50,9 +50,9 @@
 | `B5` 计量与平台运营 | M5 | 权益、配额、用量对账、基础账单、工单和支持会话 | B4 事实口径稳定 |
 | `B6` 稳定性与试点 | M6/M7 | 安全、性能、恢复、灰度和试点上线 | B1-B5 验收通过 |
 
-### 0.4 下一迭代：B0 基线收口
+### 0.4 B0 基线收口记录
 
-该迭代是当前唯一允许进入 `IN_PROGRESS` 的阶段。未通过退出条件前，不继续新增产品域。
+该迭代已经完成，保留以下表格作为基线验收记录。当前任务顺序以 0.5 节任务状态和本节顶部“当前阶段”为准。
 
 | ID | 优先级 | 状态 | 任务 | 交付物 | 验收标准 |
 |---|---|---|---|---|---|
@@ -101,9 +101,12 @@
 | `B2-06` | P0 | `DONE` | B2 主链验收 | 幂等并发、Scope 隔离、事实链、故障降级、P95 基准记录及 [验收记录](verification/B2-06-mainline-acceptance.md) | 2026-08-18 完成 16 并发幂等、Scope 隔离、事实链和故障降级验收；100 请求本地 P95 为 2.440ms |
 | `B5-01` | P1 | `DONE` | 试用入驻基础 Scope | 原子创建 PENDING 租户/默认工作空间/应用/环境，IN_PROGRESS 入驻任务、OpenAPI 1.6、幂等迁移、开发指南、调用示例和 5 个专项测试 | 2026-08-18 Reactor 40/40；2026-08-19 MySQL 8.4.10 真实 HTTP 创建、重放和 Scope 隔离验收通过 |
 | `B5-02` | P1 | `DONE` | 试用入驻完成闭环 | 管理员与 Owner 角色、试用订阅、权益快照、一次性凭证、租户 TRIAL、任务 DONE、OpenAPI 1.7、初始化 SQL、Scope 白名单及 [验收记录](verification/B5-02-trial-onboarding-acceptance.md) | 2026-08-19 Reactor 31/31、MySQL 8.4.10 正常链路、重放、Scope 越权和七类副作用事务回滚验收通过 |
-| `B5-03` | P1 | `IN PROGRESS` | 生产上线编排 | `B5-03A` 已完成申请、审批/驳回、任务步骤持久化、Temporal SDK 幂等启动与有界重试；`B5-03B` 待接资源路由、运行时画像、规则首发、ACK 与补偿 Activity，详见 [阶段记录](verification/B5-03-production-onboarding-saga.md) | 当前不会开放生产流量；全部 Activity 与 ACK 成功后才允许进入 DONE |
+| `B5-03` | P1 | `DONE` | 生产上线编排 | 申请、审批/驳回、任务步骤持久化、Temporal Worker、资源路由、运行时画像、初始发布、ACK 门禁、开放流量及逆序补偿，详见 [验收记录](verification/B5-03-production-onboarding-saga.md) | 仅发布状态达到 ACTIVE 后开放生产流量；失败 Saga 不删除共享资源并保留完整步骤状态 |
 | `B6-01` | P1 | `DONE` | 前端数据访问基线 | TanStack Query、Scope Query Key、请求取消、缓存失效、发布轮询、路由与 vendor 拆包及 [验收记录](verification/B6-01-frontend-query-baseline.md) | 生产构建与 ESLint 已通过，缓存严格按四级 Scope 隔离 |
-| `B6-02` | P1 | `DONE` | OpenAPI 前端类型收口 | `openapi-typescript` 生成 Control API 类型、策略/规则/发布主链 DTO、CI 契约漂移门禁及 [验收记录](verification/B6-02-openapi-type-drift-gate.md) | 2026-08-19 干净生成、漂移探针、恢复生成、ESLint 和生产构建全部通过 |
+| `B6-02` | P1 | `DONE` | OpenAPI 前端类型收口 | `openapi-typescript` 生成 Control 与 Risk Operations 类型、主链 DTO、CI 契约漂移门禁及 [验收记录](verification/B6-02-openapi-type-drift-gate.md) | 2026-08-19 干净生成、漂移探针、恢复生成、ESLint 和生产构建全部通过 |
+| `B6-03` | P1 | `DONE` | 控制台能力面 | 九个业务模块页面、分组导航、全局搜索、真实空态/错误态、凭证与当前租户生产入驻接口及 [验收记录](verification/B6-03-console-capability-surface.md) | 前端构建、Lint、契约漂移和菜单 DENY 优先回归通过；planned 页面无伪实时数据 |
+| `P0-OPS-A` | P0 | `DONE` | 风险运营后端闭环 | 决策检索/详情、命中解释、案件状态机、人工反馈、业务处置回传、标签、关系迁移和独立 OpenAPI，详见 [阶段记录](verification/P0-OPS-A-risk-operations-backend.md) | 决策事实不可变；写操作幂等并显式租户过滤；案件流转采用乐观锁 |
+| `P0-OPS-B` | P0 | `IN_PROGRESS` | 风险运营前端 | 风险列表、命中解释、人工反馈、业务回传、案件列表、状态流转、标签与决策/案件双向钻取 | 使用生成类型，缓存按四级 Scope 隔离；写操作同步失效列表及当前详情缓存 |
 
 ### 0.6 计划维护规则
 

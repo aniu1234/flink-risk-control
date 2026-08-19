@@ -2,6 +2,7 @@ package com.qinyadan.risk.control.config;
 
 import com.qinyadan.risk.control.identity.application.PermissionAuthorizer;
 import com.qinyadan.risk.control.identity.infrastructure.PermissionInterceptor;
+import com.qinyadan.risk.control.identity.infrastructure.StepUpInterceptor;
 import com.qinyadan.risk.control.identity.infrastructure.TrustedScopeInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -12,14 +13,18 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @EnableScheduling
 public class RiskflowWebMvcConfiguration implements WebMvcConfigurer {
     private final PermissionAuthorizer permissionAuthorizer;
+    private final StepUpInterceptor stepUpInterceptor;
 
-    public RiskflowWebMvcConfiguration(PermissionAuthorizer permissionAuthorizer) {
+    public RiskflowWebMvcConfiguration(PermissionAuthorizer permissionAuthorizer,
+                                       StepUpInterceptor stepUpInterceptor) {
         this.permissionAuthorizer = permissionAuthorizer;
+        this.stepUpInterceptor = stepUpInterceptor;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new TrustedScopeInterceptor()).order(0);
         registry.addInterceptor(new PermissionInterceptor(permissionAuthorizer)).order(10);
+        registry.addInterceptor(stepUpInterceptor).order(20);
     }
 }

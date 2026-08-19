@@ -1,0 +1,188 @@
+openapi: 3.1.0
+info:
+  title: RiskFlow Plans and Entitlements API
+  version: 1.0.0
+paths:
+  /api/v1/plans:
+    get:
+      operationId: listPlanVersions
+      responses:
+        '200':
+          description: Immutable plan versions
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PlanVersion' } } } }
+  /api/v1/plans/versions:
+    post:
+      operationId: createPlanVersion
+      parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreatePlanVersionRequest' } } } }
+      responses:
+        '201': { description: Plan version created, content: { application/json: { schema: { $ref: '#/components/schemas/PlanVersion' } } } }
+  /api/v1/tenants/{tenantId}/quota:
+    get:
+      operationId: getEffectiveTenantQuota
+      parameters:
+        - { $ref: '#/components/parameters/TenantId' }
+        - { name: workspaceId, in: query, required: true, schema: { type: string } }
+        - { name: appId, in: query, required: true, schema: { type: string } }
+        - { name: environmentId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Effective runtime quota, content: { application/json: { schema: { $ref: '#/components/schemas/TenantQuota' } } } }
+  /api/v1/tenants/{tenantId}/entitlement-overrides:
+    get:
+      operationId: listTenantEntitlementOverrides
+      parameters: [ { $ref: '#/components/parameters/TenantId' } ]
+      responses:
+        '200': { description: Tenant overrides, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TenantEntitlementOverride' } } } } }
+    post:
+      operationId: upsertTenantEntitlementOverride
+      parameters: [ { $ref: '#/components/parameters/TenantId' }, { $ref: '#/components/parameters/RequestId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UpsertOverrideRequest' } } } }
+      responses:
+        '201': { description: Tenant override created, content: { application/json: { schema: { $ref: '#/components/schemas/TenantEntitlementOverride' } } } }
+  /api/v1/tenants/{tenantId}/usage-summary:
+    get:
+      operationId: getTenantUsageSummary
+      parameters:
+        - { $ref: '#/components/parameters/TenantId' }
+        - { name: workspaceId, in: query, required: true, schema: { type: string } }
+        - { name: appId, in: query, required: true, schema: { type: string } }
+        - { name: environmentId, in: query, required: true, schema: { type: string } }
+        - { name: period, in: query, required: false, schema: { type: string, pattern: '^\\d{4}-\\d{2}$' } }
+      responses:
+        '200': { description: Scoped usage summary, content: { application/json: { schema: { $ref: '#/components/schemas/UsageSummary' } } } }
+components:
+  parameters:
+    TenantId: { name: tenantId, in: path, required: true, schema: { type: string } }
+    RequestId: { name: X-Request-Id, in: header, required: true, schema: { type: string } }
+  schemas:
+    PlanVersion:
+      type: object
+      required: [planId, planVersionId, planCode, planName, planVersion, billingCycle, status]
+      properties:
+        planId: { type: string }
+        planVersionId: { type: string }
+        planCode: { type: string }
+        planName: { type: string }
+        planVersion: { type: string }
+        billingCycle: { type: string }
+        baseFee: { type: number }
+        currency: { type: string }
+        trialDays: { type: integer }
+        includedDecisions: { type: integer, format: int64 }
+        includedEvents: { type: integer, format: int64 }
+        maxQps: { type: integer }
+        limitType: { type: string, enum: [UNLIMITED, SOFT, HARD, THROTTLE, OBSERVE] }
+        status: { type: string }
+        featureFlagsJson: { type: string }
+        effectiveFrom: { type: string, format: date-time }
+    TenantQuota:
+      type: object
+      required: [tenantId, workspaceId, appId, environmentId, subscriptionId, subscriptionStatus, metricCode, period, limitType, failOpen]
+      properties:
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        subscriptionId: { type: string }
+        subscriptionStatus: { type: string }
+        planCode: { type: string }
+        planVersion: { type: string }
+        metricCode: { type: string }
+        period: { type: string }
+        limitType: { type: string }
+        softLimit: { type: integer, format: int64 }
+        hardLimit: { type: integer, format: int64 }
+        maxQps: { type: integer }
+        failOpen: { type: boolean }
+        snapshotVersion: { type: integer }
+        effectiveTo: { type: string, format: date-time }
+    TenantEntitlementOverride:
+      type: object
+      required: [tenantEntitlementId, tenantId, entitlementCode, scopeType, limitType, status]
+      properties:
+        tenantEntitlementId: { type: string }
+        tenantId: { type: string }
+        entitlementCode: { type: string }
+        metricCode: { type: string }
+        scopeType: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        limitType: { type: string }
+        softLimit: { type: number }
+        hardLimit: { type: number }
+        toggleValue: { type: boolean }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveTo: { type: string, format: date-time }
+        changeReason: { type: string }
+        status: { type: string }
+        approvedBy: { type: string }
+        approvedAt: { type: string, format: date-time }
+    CreatePlanVersionRequest:
+      type: object
+      required: [planCode, planName, planVersion]
+      properties:
+        planCode: { type: string }
+        planName: { type: string }
+        planVersion: { type: string }
+        versionName: { type: string }
+        billingCycle: { type: string }
+        baseFee: { type: number }
+        currency: { type: string }
+        trialDays: { type: integer }
+        includedDecisions: { type: integer, format: int64 }
+        includedEvents: { type: integer, format: int64 }
+        maxQps: { type: integer }
+        maxApps: { type: integer }
+        maxEnvironments: { type: integer }
+        maxWorkspaces: { type: integer }
+        limitType: { type: string }
+        featureFlagsJson: { type: string }
+        releaseNotes: { type: string }
+        effectiveFrom: { type: string, format: date-time }
+        versionReason: { type: string }
+    UpsertOverrideRequest:
+      type: object
+      required: [entitlementCode, limitType, changeReason]
+      properties:
+        entitlementCode: { type: string }
+        scopeType: { type: string, enum: [TENANT, WORKSPACE, APP, ENVIRONMENT] }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        limitType: { type: string, enum: [UNLIMITED, SOFT, HARD, THROTTLE, OBSERVE] }
+        softLimit: { type: number }
+        hardLimit: { type: number }
+        toggleValue: { type: boolean }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveTo: { type: string, format: date-time }
+        overrideValueJson: { type: string }
+        changeReason: { type: string }
+    UsageMetric:
+      type: object
+      required: [metricCode, metricName, unit, used, usageRatio, forecast, limitType]
+      properties:
+        metricCode: { type: string }
+        metricName: { type: string }
+        unit: { type: string }
+        used: { type: integer, format: int64 }
+        limit: { type: integer, format: int64 }
+        remaining: { type: integer, format: int64 }
+        usageRatio: { type: number }
+        forecast: { type: integer, format: int64 }
+        thresholdPercent: { type: integer }
+        limitType: { type: string }
+    UsageSummary:
+      type: object
+      required: [tenantId, workspaceId, appId, environmentId, period, subscriptionStatus, metrics]
+      properties:
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        period: { type: string }
+        planCode: { type: string }
+        planVersion: { type: string }
+        subscriptionStatus: { type: string }
+        effectiveTo: { type: string, format: date-time }
+        metrics: { type: array, items: { $ref: '#/components/schemas/UsageMetric' } }

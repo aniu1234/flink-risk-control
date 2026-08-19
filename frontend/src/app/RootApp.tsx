@@ -1,12 +1,15 @@
 import {
-  AppstoreOutlined, CloudUploadOutlined, LogoutOutlined, MenuOutlined,
-  SafetyCertificateOutlined, SettingOutlined, UserOutlined,
+  ApiOutlined, AppstoreOutlined, AreaChartOutlined, BankOutlined, BellOutlined,
+  CloudUploadOutlined, CreditCardOutlined, KeyOutlined, LogoutOutlined, MenuOutlined,
+  RadarChartOutlined, SafetyCertificateOutlined, SearchOutlined, SettingOutlined, TeamOutlined, UserOutlined,
 } from '@ant-design/icons';
 import { Button, Cascader, Drawer, Dropdown, Empty, Layout, Menu, Spin, Tag, Typography, message, type MenuProps } from 'antd';
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import { ScopeProvider } from './ScopeContext';
+import { ConsoleCommandPalette } from './ConsoleCommandPalette';
+import { moduleGroup } from './menuCatalog';
 import type { ScopeSelection, ServerMenu } from '@/types/auth';
 import '@/App.css';
 import '@/styles/auth-shell.css';
@@ -17,6 +20,15 @@ const Overview = lazy(() => import('@/pages/Overview'));
 const Strategies = lazy(() => import('@/pages/Strategies'));
 const StrategyDetail = lazy(() => import('@/pages/Strategies/Detail'));
 const Releases = lazy(() => import('@/pages/Releases'));
+const TenantApps = lazy(() => import('@/pages/TenantApps'));
+const IdentityRbac = lazy(() => import('@/pages/IdentityRbac'));
+const Credentials = lazy(() => import('@/pages/Credentials'));
+const DeveloperCenter = lazy(() => import('@/pages/Developer'));
+const PlatformOps = lazy(() => import('@/pages/PlatformOps'));
+const RiskOperations = lazy(() => import('@/pages/RiskOperations'));
+const Analytics = lazy(() => import('@/pages/ModuleHub').then((module) => ({ default: module.Analytics })));
+const UsageBilling = lazy(() => import('@/pages/UsageBilling'));
+const Support = lazy(() => import('@/pages/ModuleHub').then((module) => ({ default: module.Support })));
 
 const { Header, Content, Sider } = Layout;
 const { Text } = Typography;
@@ -43,6 +55,7 @@ function ConsoleFrame() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const menus = useMemo(() => [...(access?.menus || [])].sort((a, b) => a.order - b.order), [access]);
   const firstPath = menus[0]?.path || '/console/no-access';
   const selected = menus.find((item) => location.pathname.startsWith(item.path))?.key;
@@ -60,10 +73,21 @@ function ConsoleFrame() {
       })),
     })),
   }));
-  const menuItems: MenuProps['items'] = menus.map((item) => ({
-    key: item.key, icon: menuIcon(item), label: item.label,
-    onClick: () => { navigate(item.path); setMobileOpen(false); },
+  const menuItems: MenuProps['items'] = [...new Set(menus.map((item) => moduleGroup(item.order)))].map((group) => ({
+    type: 'group', key: group, label: group,
+    children: menus.filter((item) => moduleGroup(item.order) === group).map((item) => ({
+      key: item.key, icon: menuIcon(item), label: item.label,
+      onClick: () => { navigate(item.path); setMobileOpen(false); },
+    })),
   }));
+
+  useEffect(() => {
+    const openSearch = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setCommandOpen(true); }
+    };
+    window.addEventListener('keydown', openSearch);
+    return () => window.removeEventListener('keydown', openSearch);
+  }, []);
 
   const changeScope = async (values: (string | number)[]) => {
     if (values.length !== 4) return;
@@ -79,7 +103,7 @@ function ConsoleFrame() {
     <div className="brand-mark" onClick={() => navigate(firstPath)}>
       <span><SafetyCertificateOutlined /></span><div><strong>RISKFLOW</strong><small>CONTROL PLANE</small></div>
     </div>
-    <Text className="menu-label">SERVER NAVIGATION</Text>
+    <Text className="menu-label">TRUSTED NAVIGATION</Text>
     <Menu mode="inline" selectedKeys={selected ? [selected] : []} items={menuItems} />
     <div className="sider-foot"><Text>{access?.allowedPermissions.length || 0} PERMISSIONS</Text><i className="live-dot" /></div>
   </>;
@@ -97,9 +121,10 @@ function ConsoleFrame() {
             onChange={(value) => void changeScope(value as (string | number)[])}
             displayRender={(labels) => labels.join(' / ')} /></div><Tag color="green">BOUND</Tag>
         </div>
+        <Button className="command-trigger" icon={<SearchOutlined />} onClick={() => setCommandOpen(true)}><span>搜索模块</span><kbd>⌘ K</kbd></Button>
         <Dropdown menu={{ items: [
           { key: 'identity', icon: <UserOutlined />, label: session?.userId || 'Current user', disabled: true },
-          { key: 'settings', icon: <SettingOutlined />, label: '身份与权限', disabled: true },
+          { key: 'settings', icon: <SettingOutlined />, label: '身份与权限', disabled: !menus.some((item) => item.key === 'identity-rbac'), onClick: () => navigate('/console/identity-rbac') },
           { type: 'divider' },
           { key: 'logout', icon: <LogoutOutlined />, label: '退出会话', danger: true, onClick: () => void logout() },
         ] }}><button className="avatar" aria-label="用户菜单">{(session?.userId || 'RF').slice(0, 2).toUpperCase()}</button></Dropdown>
@@ -111,16 +136,32 @@ function ConsoleFrame() {
           {menus.some((item) => item.key === 'strategy') && <Route path="strategies" element={<Strategies />} />}
           {menus.some((item) => item.key === 'strategy') && <Route path="strategies/:ruleSetId" element={<StrategyDetail />} />}
           {menus.some((item) => item.key === 'release') && <Route path="releases" element={<Releases />} />}
+          {menus.some((item) => item.key === 'tenant-apps') && <Route path="tenant-apps" element={<TenantApps />} />}
+          {menus.some((item) => item.key === 'identity-rbac') && <Route path="identity-rbac" element={<IdentityRbac />} />}
+          {menus.some((item) => item.key === 'credentials') && <Route path="credentials" element={<Credentials />} />}
+          {menus.some((item) => item.key === 'risk-ops') && <Route path="risk-operations" element={<RiskOperations />} />}
+          {menus.some((item) => item.key === 'analytics') && <Route path="analytics" element={<Analytics />} />}
+          {menus.some((item) => item.key === 'usage-billing') && <Route path="usage-billing" element={<UsageBilling />} />}
+          {menus.some((item) => item.key === 'developer') && <Route path="developer" element={<DeveloperCenter />} />}
+          {menus.some((item) => item.key === 'support') && <Route path="support" element={<Support />} />}
+          {menus.some((item) => item.key === 'platform-ops') && <Route path="platform-operations" element={<PlatformOps />} />}
           <Route path="*" element={<Navigate to={firstPath} replace />} />
         </Routes></Suspense>}
       </Content>
+      <ConsoleCommandPalette open={commandOpen} menus={menus} onClose={() => setCommandOpen(false)} onNavigate={(path) => { navigate(path); setCommandOpen(false); }} />
     </Layout>
   </Layout>;
 }
 
 function menuIcon(menu: ServerMenu): ReactNode {
-  if (menu.icon === 'cloud-upload') return <CloudUploadOutlined />;
-  return <AppstoreOutlined />;
+  const icons: Record<string, ReactNode> = {
+    dashboard: <AppstoreOutlined />,
+    'cloud-upload': <CloudUploadOutlined />, tenant: <BankOutlined />, team: <TeamOutlined />,
+    key: <KeyOutlined />, radar: <RadarChartOutlined />, analytics: <AreaChartOutlined />,
+    billing: <CreditCardOutlined />, api: <ApiOutlined />, notification: <BellOutlined />,
+    platform: <SettingOutlined />, 'shield-check': <SafetyCertificateOutlined />,
+  };
+  return icons[menu.icon] || <AppstoreOutlined />;
 }
 
 function SessionSplash({ label }: { label: string }) {

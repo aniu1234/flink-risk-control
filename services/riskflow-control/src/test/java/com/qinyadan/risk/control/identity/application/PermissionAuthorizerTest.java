@@ -59,8 +59,8 @@ class PermissionAuthorizerTest {
         assertEquals(List.of("release.read"), result.deniedPermissions());
         assertTrue(result.allowedPermissions().contains("strategy.rule_set.read"));
         assertFalse(result.allowedPermissions().contains("release.read"));
-        assertEquals(1, result.menus().size());
-        assertEquals("strategy", result.menus().get(0).key());
+        assertTrue(result.menus().stream().anyMatch(menu -> menu.key().equals("strategy")));
+        assertTrue(result.menus().stream().noneMatch(menu -> menu.key().equals("release")));
     }
 
     private static TenantMemberEntity member() {

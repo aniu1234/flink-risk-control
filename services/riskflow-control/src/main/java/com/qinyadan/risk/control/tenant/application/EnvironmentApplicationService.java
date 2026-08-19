@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class EnvironmentApplicationService {
@@ -76,6 +77,18 @@ public class EnvironmentApplicationService {
             throw new IllegalArgumentException("environment not found in tenant app scope: " + environmentId);
         }
         return toView(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EnvironmentView> list(String tenantId, String workspaceId, String appId) {
+        applicationApplicationService.get(tenantId, workspaceId, appId);
+        return environmentMapper.selectList(new LambdaQueryWrapper<EnvironmentEntity>()
+                        .eq(EnvironmentEntity::getTenantId, tenantId)
+                        .eq(EnvironmentEntity::getWorkspaceId, workspaceId)
+                        .eq(EnvironmentEntity::getAppId, appId)
+                        .eq(EnvironmentEntity::getRowStatus, "ACTIVE")
+                        .orderByAsc(EnvironmentEntity::getCreatedAt))
+                .stream().map(EnvironmentApplicationService::toView).toList();
     }
 
     private static void validate(CreateEnvironmentRequest request) {

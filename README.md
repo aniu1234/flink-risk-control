@@ -137,7 +137,7 @@ Kafka Topics                    Flink 流处理引擎                     输出
 | Web 后端 | Spring Boot | 3.2.0 |
 | ORM | MyBatis Plus | 3.5.5 |
 | 前端 | React + Ant Design | 18.3 / 5.22 |
-| 构建 | Maven + Vite | 3.8+ / 5.4 |
+| 构建 | Maven + Vite | 3.8+ / 8.0 |
 
 ---
 

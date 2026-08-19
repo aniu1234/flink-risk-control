@@ -1,0 +1,99 @@
+openapi: 3.1.0
+info:
+  title: RiskFlow Internal Service API
+  version: 1.0.0
+paths:
+  /internal/v1/production-onboardings/{taskId}/steps/{stepCode}/execute:
+    post:
+      operationId: executeProductionOnboardingActivity
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/StepCode'
+        - $ref: '#/components/parameters/ServiceAssertion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductionOnboardingCommand' }
+      responses:
+        '200':
+          description: Activity completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductionOnboardingActivityResult' }
+        '409': { description: Activity prerequisite is pending and may be retried }
+  /internal/v1/production-onboardings/{taskId}/steps/{stepCode}/compensate:
+    post:
+      operationId: compensateProductionOnboardingActivity
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/StepCode'
+        - $ref: '#/components/parameters/ServiceAssertion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductionOnboardingCompensationRequest' }
+      responses:
+        '204': { description: Compensation completed }
+  /internal/v1/production-onboardings/{taskId}/fail:
+    post:
+      operationId: failProductionOnboarding
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/ServiceAssertion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductionOnboardingCompensationRequest' }
+      responses:
+        '204': { description: Task marked failed }
+components:
+  parameters:
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema: { type: string }
+    StepCode:
+      name: stepCode
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [RESOURCE_ROUTING, RUNTIME_PROFILE, INITIAL_RELEASE, RUNTIME_ACK, OPEN_TRAFFIC]
+    ServiceAssertion:
+      name: X-RiskFlow-Service-Assertion
+      in: header
+      required: true
+      schema: { type: string, minLength: 32 }
+  schemas:
+    ProductionOnboardingCommand:
+      type: object
+      required: [taskId, tenantId, workspaceId, appId, environmentId, releaseId, requestId]
+      properties:
+        taskId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        releaseId: { type: string }
+        operatorId: { type: string }
+        requestId: { type: string }
+        traceId: { type: string }
+    ProductionOnboardingActivityResult:
+      type: object
+      required: [taskId, stepCode, status]
+      properties:
+        taskId: { type: string }
+        stepCode: { type: string }
+        status: { type: string, enum: [DONE] }
+        resourceId: { type: string }
+        detail: { type: string }
+    ProductionOnboardingCompensationRequest:
+      type: object
+      required: [command, reason]
+      properties:
+        command: { $ref: '#/components/schemas/ProductionOnboardingCommand' }
+        reason: { type: string, maxLength: 255 }

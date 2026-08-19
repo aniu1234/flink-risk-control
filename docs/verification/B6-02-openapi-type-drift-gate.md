@@ -2,13 +2,13 @@
 
 - 任务 ID：`B6-02`
 - 状态：`DONE`
-- 契约源：`contracts/openapi/riskflow-control.yaml`
-- 生成产物：`frontend/src/api/generated/control.ts`
+- 契约源：`contracts/openapi/riskflow-control.yaml`、`contracts/openapi/riskflow-operations.yaml`
+- 生成产物：`frontend/src/api/generated/control.ts`、`frontend/src/api/generated/risk-operations.ts`
 
 ## 门禁逻辑
 
-1. `npm run generate:api` 使用锁定版本的 `openapi-typescript` 重新生成类型。
-2. `git diff --exit-code -- src/api/generated/control.ts` 检查生成产物是否提交。
+1. `npm run generate:api` 使用锁定版本的 `openapi-typescript` 重新生成 Control 与 Risk Operations 类型。
+2. `git diff --exit-code -- src/api/generated/control.ts src/api/generated/risk-operations.ts` 检查生成产物是否提交。
 3. CI 在生成校验后继续执行 ESLint 和生产构建。
 4. 契约变化但生成类型未同步时，Pull Request 必须失败。
 

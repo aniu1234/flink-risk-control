@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import com.qinyadan.risk.online.quota.domain.QuotaPolicy;
 
 /** Tenant-scoped two-phase runtime snapshot registry. */
 @Component
@@ -19,12 +20,19 @@ public class RuntimeSnapshotStore {
     public void prepare(String tenantId, String workspaceId, String appId, String environment,
                         String runtimeProfileVersion, List<RuntimeRuleSpec> specs) {
         prepare(tenantId, workspaceId, appId, environment, runtimeProfileVersion,
-                "FAIL_CLOSED", "REVIEW", 3000, specs);
+                "FAIL_CLOSED", "REVIEW", 3000, QuotaPolicy.unlimited(), specs);
     }
 
     public void prepare(String tenantId, String workspaceId, String appId, String environment,
                         String runtimeProfileVersion, String failPolicy, String staticFailAction,
                         int decisionTimeoutMs, List<RuntimeRuleSpec> specs) {
+        prepare(tenantId, workspaceId, appId, environment, runtimeProfileVersion, failPolicy,
+                staticFailAction, decisionTimeoutMs, QuotaPolicy.unlimited(), specs);
+    }
+
+    public void prepare(String tenantId, String workspaceId, String appId, String environment,
+                        String runtimeProfileVersion, String failPolicy, String staticFailAction,
+                        int decisionTimeoutMs, QuotaPolicy quotaPolicy, List<RuntimeRuleSpec> specs) {
         if (specs == null || specs.isEmpty()) throw new IllegalArgumentException("runtime snapshot has no rules");
         String normalizedPolicy = failPolicy == null ? "FAIL_CLOSED" : failPolicy.trim().toUpperCase();
         if (!Set.of("FAIL_OPEN", "FAIL_CLOSED", "STATIC_ACTION").contains(normalizedPolicy)) {
@@ -50,7 +58,7 @@ public class RuntimeSnapshotStore {
             }).toList();
             slot.prepared = new RuntimeSnapshot(tenantId, workspaceId, appId, environment,
                     runtimeProfileVersion, normalizedPolicy, normalizedAction, decisionTimeoutMs,
-                    List.copyOf(rules));
+                    quotaPolicy == null ? QuotaPolicy.unlimited() : quotaPolicy, List.copyOf(rules));
         }
     }
 

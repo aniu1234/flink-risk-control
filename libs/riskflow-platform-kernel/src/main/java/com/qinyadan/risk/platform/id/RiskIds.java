@@ -35,6 +35,14 @@ public final class RiskIds {
     public static String onboardingTaskId() { return prefixed("onb"); }
     public static String onboardingProgressId() { return prefixed("opg"); }
     public static String onboardingStepId() { return prefixed("ost"); }
+    public static String resourceRouteId() { return prefixed("rrt"); }
+    public static String runtimeProfileId() { return prefixed("rpf"); }
+    public static String riskCaseId() { return prefixed("cas"); }
+    public static String riskCaseTransitionId() { return prefixed("ctr"); }
+    public static String riskCaseDecisionLinkId() { return prefixed("cdl"); }
+    public static String manualFeedbackId() { return prefixed("fdb"); }
+    public static String decisionDispositionId() { return prefixed("dsp"); }
+    public static String riskOperationTagId() { return prefixed("tag"); }
     public static String inboxId() { return prefixed("ibx"); }
     public static String usageEventId() { return prefixed("use"); }
 

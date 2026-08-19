@@ -709,7 +709,7 @@ CREATE TABLE IF NOT EXISTS `api_credential` (
   `last_used_at` DATETIME(6) DEFAULT NULL,
   `last_used_ip_hash` VARCHAR(128) DEFAULT NULL,
   `last_error_at` DATETIME(6) DEFAULT NULL,
-  `status` ENUM('ACTIVE','ROTATING','EXPIRED','REVOKED') NOT NULL DEFAULT 'ACTIVE',
+  `status` ENUM('ACTIVE','ROTATING','EXPIRED','REVOKED','SUSPENDED') NOT NULL DEFAULT 'ACTIVE',
   `disabled_at` DATETIME(6) DEFAULT NULL,
   `disabled_by` CHAR(26) DEFAULT NULL,
   `disable_reason` VARCHAR(255) DEFAULT NULL,
@@ -1868,6 +1868,48 @@ CREATE TABLE IF NOT EXISTS `manual_feedback` (
   INDEX `idx_feedback_scope` (`tenant_id`, `case_id`, `feedback_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='人工反馈';
 
+CREATE TABLE IF NOT EXISTS `risk_case_decision_link` (
+  `link_id` CHAR(26) NOT NULL COMMENT '案件决策关联ID',
+  `tenant_id` CHAR(26) NOT NULL,
+  `app_id` CHAR(26) NOT NULL,
+  `environment_id` CHAR(26) NOT NULL,
+  `case_id` CHAR(26) NOT NULL,
+  `decision_id` CHAR(26) NOT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` CHAR(64) DEFAULT NULL,
+  `trace_id` CHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`link_id`),
+  UNIQUE KEY `uk_case_decision_link` (`tenant_id`, `case_id`, `decision_id`),
+  INDEX `idx_decision_case_link` (`tenant_id`, `decision_id`, `case_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='案件与决策关联';
+
+CREATE TABLE IF NOT EXISTS `risk_operation_tag` (
+  `tag_id` CHAR(26) NOT NULL COMMENT '风险运营标签ID',
+  `tenant_id` CHAR(26) NOT NULL,
+  `app_id` CHAR(26) NOT NULL,
+  `environment_id` CHAR(26) NOT NULL,
+  `target_type` ENUM('DECISION','CASE') NOT NULL,
+  `target_id` CHAR(26) NOT NULL,
+  `tag_name` VARCHAR(64) NOT NULL,
+  `operator_user_id` CHAR(26) DEFAULT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` CHAR(64) DEFAULT NULL,
+  `trace_id` CHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`tag_id`),
+  UNIQUE KEY `uk_risk_operation_tag` (`tenant_id`, `target_type`, `target_id`, `tag_name`),
+  INDEX `idx_risk_tag_scope` (`tenant_id`, `app_id`, `environment_id`, `tag_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='决策与案件标签';
+
 CREATE TABLE IF NOT EXISTS `list_definition` (
   `list_id` CHAR(26) NOT NULL COMMENT '名单定义ID',
   `tenant_id` CHAR(26) NOT NULL,
@@ -1938,7 +1980,7 @@ CREATE TABLE IF NOT EXISTS `list_entry` (
 CREATE TABLE IF NOT EXISTS `onboarding_task` (
   `task_id` CHAR(26) NOT NULL COMMENT '开通任务ID',
   `tenant_id` CHAR(26) NOT NULL,
-  `task_type` ENUM('TRIAL_SETUP','PRODUCTION_ONLINE','SECURITY_HARDEN','COMPLIANCE_AUDIT') NOT NULL DEFAULT 'TRIAL_SETUP',
+  `task_type` ENUM('TRIAL_SETUP','PRODUCTION_ONLINE','SECURITY_HARDEN','COMPLIANCE_AUDIT','TENANT_LIFECYCLE') NOT NULL DEFAULT 'TRIAL_SETUP',
   `status` ENUM('NEW','IN_PROGRESS','WAIT_REVIEW','BLOCKED','DONE','FAILED','CANCELLED') NOT NULL DEFAULT 'NEW',
   `owner_user_id` CHAR(26) DEFAULT NULL,
   `reviewer_user_id` CHAR(26) DEFAULT NULL,
@@ -1968,7 +2010,7 @@ CREATE TABLE IF NOT EXISTS `onboarding_progress` (
   `progress_id` CHAR(26) NOT NULL COMMENT '开通进度ID',
   `tenant_id` CHAR(26) NOT NULL,
   `task_id` CHAR(26) DEFAULT NULL,
-  `task_type` ENUM('TRIAL_SETUP','PRODUCTION_ONLINE','SECURITY_HARDEN','COMPLIANCE_AUDIT') NOT NULL DEFAULT 'TRIAL_SETUP',
+  `task_type` ENUM('TRIAL_SETUP','PRODUCTION_ONLINE','SECURITY_HARDEN','COMPLIANCE_AUDIT','TENANT_LIFECYCLE') NOT NULL DEFAULT 'TRIAL_SETUP',
   `milestone_code` VARCHAR(64) NOT NULL,
   `milestone_name` VARCHAR(128) DEFAULT NULL,
   `milestone_status` ENUM('PENDING','IN_PROGRESS','DONE','BLOCKED','SKIPPED') NOT NULL DEFAULT 'PENDING',
@@ -3093,7 +3135,7 @@ CREATE TABLE IF NOT EXISTS `security_event` (
   `security_event_id` CHAR(26) NOT NULL COMMENT '安全事件ID',
   `tenant_id` CHAR(26) DEFAULT NULL,
   `app_id` CHAR(26) DEFAULT NULL,
-  `event_type` ENUM('LOGIN_FAIL','KEY_ABUSE','IP_ANOMALY','PERMISSION_ESCALATION','DDoS_ATTACK','DATA_EXPORT') NOT NULL,
+  `event_type` ENUM('LOGIN_FAIL','KEY_ABUSE','IP_ANOMALY','PERMISSION_ESCALATION','DDoS_ATTACK','DATA_EXPORT','ACCOUNT_RECOVERY') NOT NULL,
   `risk_level` ENUM('LOW','MEDIUM','HIGH','CRITICAL') NOT NULL DEFAULT 'MEDIUM',
   `subject_id_hash` CHAR(128) DEFAULT NULL,
   `source_ip_hash` CHAR(64) DEFAULT NULL,
@@ -3186,3 +3228,65 @@ CREATE TABLE IF NOT EXISTS `background_job` (
   PRIMARY KEY (`job_id`),
   INDEX `idx_job_status` (`tenant_id`, `job_type`, `status`, `scheduled_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='后台任务';
+
+CREATE TABLE IF NOT EXISTS `mfa_step_up_grant` (
+  `grant_id` CHAR(26) NOT NULL,
+  `tenant_id` CHAR(26) NOT NULL,
+  `user_id` CHAR(26) NOT NULL,
+  `identity_session_id` CHAR(26) NOT NULL,
+  `action_code` VARCHAR(64) NOT NULL,
+  `token_hash` VARCHAR(64) NOT NULL,
+  `expires_at` DATETIME(6) NOT NULL,
+  `consumed_at` DATETIME(6) DEFAULT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` VARCHAR(64) DEFAULT NULL,
+  `trace_id` VARCHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`grant_id`),
+  UNIQUE KEY `uk_mfa_step_up_token` (`token_hash`),
+  INDEX `idx_mfa_step_up_subject` (`tenant_id`, `user_id`, `identity_session_id`, `action_code`, `expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='MFA敏感操作一次性授权';
+
+CREATE TABLE IF NOT EXISTS `tenant_lifecycle_resource_snapshot` (
+  `task_id` CHAR(26) NOT NULL,
+  `tenant_id` CHAR(26) NOT NULL,
+  `resource_type` ENUM('TENANT','ENVIRONMENT','CREDENTIAL') NOT NULL,
+  `resource_id` CHAR(26) NOT NULL,
+  `previous_status` VARCHAR(32) NOT NULL,
+  `previous_flag` TINYINT(1) DEFAULT NULL,
+  `restored_at` DATETIME(6) DEFAULT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` VARCHAR(64) DEFAULT NULL,
+  `trace_id` VARCHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`task_id`, `resource_type`, `resource_id`),
+  INDEX `idx_lifecycle_snapshot_tenant_restore` (`tenant_id`, `restored_at`, `resource_type`),
+  INDEX `idx_lifecycle_snapshot_resource` (`tenant_id`, `resource_type`, `resource_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='租户生命周期资源快照';
+
+CREATE TABLE IF NOT EXISTS `account_recovery_code` (
+  `recovery_code_id` CHAR(26) NOT NULL COMMENT '恢复码ID',
+  `user_id` CHAR(26) NOT NULL COMMENT '平台用户ID',
+  `code_hash` CHAR(43) NOT NULL COMMENT 'SHA-256 Base64URL摘要',
+  `expires_at` DATETIME(6) NOT NULL,
+  `consumed_at` DATETIME(6) DEFAULT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` VARCHAR(64) DEFAULT NULL,
+  `trace_id` VARCHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`recovery_code_id`),
+  UNIQUE KEY `uk_account_recovery_code_hash` (`code_hash`),
+  INDEX `idx_account_recovery_user` (`user_id`, `row_status`, `expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='账户离线一次性恢复码';

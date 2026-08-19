@@ -34,8 +34,31 @@ export const controlQueryKeys = {
     ...controlQueryKeys.scope(scope), 'rule-diagnostic', expression,
   ] as const,
   releases: (scope: Scope) => [...controlQueryKeys.scope(scope), 'releases'] as const,
+  credentials: (scope: Scope) => [...controlQueryKeys.scope(scope), 'credentials'] as const,
+  productionOnboardings: (tenantId: string) => ['control', 'tenant', tenantId, 'production-onboardings'] as const,
+  tenantLifecycleTasks: (tenantId: string) => ['control', 'tenant', tenantId, 'lifecycle-tasks'] as const,
+  mfaStatus: () => ['control', 'account', 'mfa', 'status'] as const,
+  accountSessions: () => ['control', 'account', 'security', 'sessions'] as const,
+  tenantResources: (tenantId: string) => ['control', 'tenant', tenantId, 'resource-tree'] as const,
   runtimeAcks: (scope: Scope, releaseId: string) => [
     ...controlQueryKeys.releases(scope), releaseId, 'runtime-acks',
+  ] as const,
+  riskDecisions: (scope: Scope, filters?: Record<string, unknown>) => [
+    ...controlQueryKeys.scope(scope), 'risk-decisions', filters || {},
+  ] as const,
+  riskDecision: (scope: Scope, decisionId: string) => [
+    ...controlQueryKeys.scope(scope), 'risk-decisions', decisionId,
+  ] as const,
+  riskCases: (scope: Scope, filters?: Record<string, unknown>) => [
+    ...controlQueryKeys.scope(scope), 'risk-cases', filters || {},
+  ] as const,
+  riskCase: (scope: Scope, caseId: string) => [
+    ...controlQueryKeys.scope(scope), 'risk-cases', caseId,
+  ] as const,
+  plans: () => ['control', 'plans'] as const,
+  entitlementOverrides: (tenantId: string) => ['control', 'tenant', tenantId, 'entitlement-overrides'] as const,
+  usageSummary: (scope: Scope, period: string) => [
+    ...controlQueryKeys.scope(scope), 'usage-summary', period,
   ] as const,
 };
 

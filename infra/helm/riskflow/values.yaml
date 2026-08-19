@@ -25,6 +25,8 @@ runtimeSecret:
     clickhouseUsername: ""
     clickhousePassword: ""
     jwtSecret: ""
+    # Base64-encoded 32-byte AES key. Never commit a real value.
+    mfaEncryptionKey: ""
 
 externalServices:
   mysql:

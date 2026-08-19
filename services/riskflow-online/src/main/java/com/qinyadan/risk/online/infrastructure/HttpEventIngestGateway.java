@@ -7,6 +7,7 @@ import com.qinyadan.risk.contracts.event.EventIngestReceipt;
 import com.qinyadan.risk.online.application.EventIngestConflictException;
 import com.qinyadan.risk.online.application.EventIngestGateway;
 import com.qinyadan.risk.online.application.EventIngestNotFoundException;
+import com.qinyadan.risk.online.quota.application.QuotaExceededException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -64,7 +65,7 @@ public class HttpEventIngestGateway implements EventIngestGateway {
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(command)))
                     .build());
-        } catch (EventIngestConflictException | EventIngestNotFoundException known) {
+        } catch (EventIngestConflictException | EventIngestNotFoundException | QuotaExceededException known) {
             throw known;
         } catch (Exception failure) {
             throw new IllegalStateException("event ingest command cannot be serialized", failure);
@@ -86,11 +87,17 @@ public class HttpEventIngestGateway implements EventIngestGateway {
             HttpResponse<String> response = httpClient.send(trustedRequest, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 404) throw new EventIngestNotFoundException();
             if (response.statusCode() == 409) throw new EventIngestConflictException();
+            if (response.statusCode() == 429) {
+                var body = objectMapper.readTree(response.body());
+                throw new QuotaExceededException(body.path("metricCode").asText("event.ingested"),
+                        body.path("policy").asText("HARD"), body.path("used").asLong(),
+                        body.path("limit").asLong(), body.path("retryAfterSeconds").asLong(60));
+            }
             if (response.statusCode() != 200) {
                 throw new IllegalStateException("event ingest gateway returned HTTP " + response.statusCode());
             }
             return objectMapper.readValue(response.body(), EventIngestReceipt.class);
-        } catch (EventIngestConflictException | EventIngestNotFoundException known) {
+        } catch (EventIngestConflictException | EventIngestNotFoundException | QuotaExceededException known) {
             throw known;
         } catch (Exception failure) {
             if (failure instanceof InterruptedException) Thread.currentThread().interrupt();

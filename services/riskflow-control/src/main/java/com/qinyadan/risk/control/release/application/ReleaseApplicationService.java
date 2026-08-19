@@ -27,6 +27,7 @@ import com.qinyadan.risk.control.strategy.infrastructure.RuleVersionMapper;
 import com.qinyadan.risk.control.tenant.application.ApplicationApplicationService;
 import com.qinyadan.risk.control.tenant.application.EnvironmentApplicationService;
 import com.qinyadan.risk.control.tenant.application.WorkspaceApplicationService;
+import com.qinyadan.risk.control.entitlement.application.QuotaEntitlementApplicationService;
 import com.qinyadan.risk.platform.id.RiskIds;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +54,7 @@ public class ReleaseApplicationService {
     private final WorkspaceApplicationService workspaceService;
     private final ApplicationApplicationService applicationService;
     private final EnvironmentApplicationService environmentService;
+    private final QuotaEntitlementApplicationService quotaEntitlementService;
     private final ObjectMapper objectMapper;
 
     public ReleaseApplicationService(ConfigReleaseMapper releaseMapper,
@@ -66,6 +68,7 @@ public class ReleaseApplicationService {
                                      WorkspaceApplicationService workspaceService,
                                      ApplicationApplicationService applicationService,
                                      EnvironmentApplicationService environmentService,
+                                     QuotaEntitlementApplicationService quotaEntitlementService,
                                      ObjectMapper objectMapper) {
         this.releaseMapper = releaseMapper;
         this.snapshotMapper = snapshotMapper;
@@ -78,6 +81,7 @@ public class ReleaseApplicationService {
         this.workspaceService = workspaceService;
         this.applicationService = applicationService;
         this.environmentService = environmentService;
+        this.quotaEntitlementService = quotaEntitlementService;
         this.objectMapper = objectMapper;
     }
 
@@ -176,6 +180,8 @@ public class ReleaseApplicationService {
         payload.put("failPolicy", runtimeEnvironment.failPolicy());
         payload.put("staticFailAction", runtimeEnvironment.staticFailAction());
         payload.put("decisionTimeoutMs", runtimeEnvironment.decisionTimeoutMs());
+        payload.put("quotaPolicy", quotaEntitlementService.resolve(tenantId, workspaceId, appId, environmentId));
+        payload.put("eventQuotaPolicy", quotaEntitlementService.resolveEvent(tenantId, workspaceId, appId, environmentId));
         payload.put("ruleSetId", set.getRuleSetId());
         payload.put("rules", snapshotRules);
         String contentJson = writeJson(payload);

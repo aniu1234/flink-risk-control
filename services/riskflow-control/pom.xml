@@ -83,6 +83,13 @@
             <artifactId>nimbus-jose-jwt</artifactId>
         </dependency>
 
+        <!-- RFC 6238 MFA must use a maintained TOTP SDK. -->
+        <dependency>
+            <groupId>dev.samstevens.totp</groupId>
+            <artifactId>totp</artifactId>
+            <version>1.7.1</version>
+        </dependency>
+
         <!-- MyBatis Plus -->
         <dependency>
             <groupId>com.baomidou</groupId>

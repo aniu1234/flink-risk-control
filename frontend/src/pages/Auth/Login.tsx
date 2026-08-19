@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/AuthContext';
 import type { LoginRequest } from '@/types/auth';
 import './login.css';
+import { AccountRecoveryAction } from './AccountRecoveryAction';
 
 const { Title, Text } = Typography;
 
@@ -73,6 +74,7 @@ export default function LoginPage() {
             建立可信会话 <ArrowRightOutlined />
           </Button>
         </Form>
+        <AccountRecoveryAction />
       </div>
     </section>
   </main>;

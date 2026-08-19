@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS `mfa_step_up_grant` (
+  `grant_id` CHAR(26) NOT NULL,
+  `tenant_id` CHAR(26) NOT NULL,
+  `user_id` CHAR(26) NOT NULL,
+  `identity_session_id` CHAR(26) NOT NULL,
+  `action_code` VARCHAR(64) NOT NULL,
+  `token_hash` VARCHAR(64) NOT NULL,
+  `expires_at` DATETIME(6) NOT NULL,
+  `consumed_at` DATETIME(6) DEFAULT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` VARCHAR(64) DEFAULT NULL,
+  `trace_id` VARCHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`grant_id`),
+  UNIQUE KEY `uk_mfa_step_up_token` (`token_hash`),
+  INDEX `idx_mfa_step_up_subject` (`tenant_id`, `user_id`, `identity_session_id`, `action_code`, `expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='MFA敏感操作一次性授权';

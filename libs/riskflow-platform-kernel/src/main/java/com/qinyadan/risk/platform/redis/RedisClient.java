@@ -4,6 +4,7 @@ import org.redisson.Redisson;
 import org.redisson.api.RAtomicLong;
 import org.redisson.api.RBucket;
 import org.redisson.api.RLock;
+import org.redisson.api.RScript;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
 import org.redisson.client.codec.StringCodec;
@@ -12,6 +13,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.Serializable;
 import java.util.concurrent.TimeUnit;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
@@ -114,6 +116,52 @@ public class RedisClient implements Serializable {
         RAtomicLong counter = client().getAtomicLong(key);
         counter.addAndGet(delta);
     }
+
+    /** Atomically increments a counter and assigns its expiry on first consumption. */
+    public long incrementWithExpiry(String key, long delta, long ttlSeconds) {
+        if (key == null || key.isBlank()) throw new IllegalArgumentException("counter key must not be blank");
+        if (delta <= 0 || ttlSeconds <= 0) throw new IllegalArgumentException("counter delta and ttl must be positive");
+        String script = "local value = redis.call('INCRBY', KEYS[1], ARGV[1]); "
+                + "if value == tonumber(ARGV[1]) then redis.call('EXPIRE', KEYS[1], ARGV[2]); end; return value";
+        Number result = client().getScript(StringCodec.INSTANCE).eval(RScript.Mode.READ_WRITE, script,
+                RScript.ReturnType.LONG, List.of(key), delta, ttlSeconds);
+        return result.longValue();
+    }
+
+    /** Atomically deduplicates and reserves quota for one source operation. */
+    public CounterConsumption consumeOnceWithExpiry(String counterKey, String dedupeKey,
+                                                     long delta, long ttlSeconds) {
+        if (counterKey == null || counterKey.isBlank() || dedupeKey == null || dedupeKey.isBlank()) {
+            throw new IllegalArgumentException("quota keys must not be blank");
+        }
+        if (delta <= 0 || ttlSeconds <= 0) throw new IllegalArgumentException("counter delta and ttl must be positive");
+        String script = "local current = tonumber(redis.call('GET', KEYS[1]) or '0'); "
+                + "if redis.call('EXISTS', KEYS[2]) == 1 then return {0, current}; end; "
+                + "current = redis.call('INCRBY', KEYS[1], ARGV[1]); "
+                + "if current == tonumber(ARGV[1]) then redis.call('EXPIRE', KEYS[1], ARGV[2]); end; "
+                + "redis.call('SET', KEYS[2], '1', 'EX', ARGV[2]); return {1, current}";
+        List<?> result = client().getScript(StringCodec.INSTANCE).eval(RScript.Mode.READ_WRITE, script,
+                RScript.ReturnType.LIST, List.of(counterKey, dedupeKey), delta, ttlSeconds);
+        return new CounterConsumption(number(result.get(0)) == 1L, number(result.get(1)));
+    }
+
+    /** Releases a previously reserved quota unit only when its dedupe marker still exists. */
+    public long releaseOnce(String counterKey, String dedupeKey, long delta) {
+        if (delta <= 0) throw new IllegalArgumentException("counter delta must be positive");
+        String script = "if redis.call('DEL', KEYS[2]) == 0 then return tonumber(redis.call('GET', KEYS[1]) or '0'); end; "
+                + "local current = redis.call('DECRBY', KEYS[1], ARGV[1]); "
+                + "if current < 0 then redis.call('SET', KEYS[1], '0'); return 0; end; return current";
+        Number result = client().getScript(StringCodec.INSTANCE).eval(RScript.Mode.READ_WRITE, script,
+                RScript.ReturnType.LONG, List.of(counterKey, dedupeKey), delta);
+        return result.longValue();
+    }
+
+    private static long number(Object value) {
+        if (value instanceof Number number) return number.longValue();
+        return Long.parseLong(String.valueOf(value));
+    }
+
+    public record CounterConsumption(boolean consumed, long value) { }
 
     public <T> T withLock(String key, long waitMillis, long leaseMillis, Supplier<T> action) {
         if (key == null || key.isBlank()) throw new IllegalArgumentException("lock key must not be blank");

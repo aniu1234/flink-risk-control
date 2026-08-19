@@ -10,6 +10,8 @@ import com.qinyadan.risk.online.runtime.RuntimeSnapshotStore;
 import com.qinyadan.risk.online.feature.FeatureUnavailableException;
 import com.qinyadan.risk.online.feature.OnlineFeatureAdapter;
 import com.qinyadan.risk.platform.id.RiskIds;
+import com.qinyadan.risk.online.quota.application.QuotaEnforcer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -27,15 +29,26 @@ public class DecisionApplicationService {
     private final DecisionIdempotencyStore idempotencyStore;
     private final DecisionFactPublisher factPublisher;
     private final OnlineFeatureAdapter featureAdapter;
+    private final QuotaEnforcer quotaEnforcer;
 
     public DecisionApplicationService(RuntimeSnapshotStore snapshotStore,
                                       DecisionIdempotencyStore idempotencyStore,
                                       DecisionFactPublisher factPublisher,
                                       OnlineFeatureAdapter featureAdapter) {
+        this(snapshotStore, idempotencyStore, factPublisher, featureAdapter, (request, policy) -> { });
+    }
+
+    @Autowired
+    public DecisionApplicationService(RuntimeSnapshotStore snapshotStore,
+                                      DecisionIdempotencyStore idempotencyStore,
+                                      DecisionFactPublisher factPublisher,
+                                      OnlineFeatureAdapter featureAdapter,
+                                      QuotaEnforcer quotaEnforcer) {
         this.snapshotStore = snapshotStore;
         this.idempotencyStore = idempotencyStore;
         this.factPublisher = factPublisher;
         this.featureAdapter = featureAdapter;
+        this.quotaEnforcer = quotaEnforcer;
     }
 
     public DecisionResponse decide(DecisionRequest request) {
@@ -45,15 +58,16 @@ public class DecisionApplicationService {
     }
 
     private DecisionResponse evaluateAndPublish(DecisionRequest request) {
-        DecisionResponse response = evaluate(request);
+        RuntimeSnapshot snapshot = snapshotStore.require(request.getTenantId(), request.getWorkspaceId(),
+                request.getAppId(), request.getEnvironment(), request.getRuntimeProfileVersion());
+        quotaEnforcer.consume(request, snapshot.getQuotaPolicy());
+        DecisionResponse response = evaluate(request, snapshot);
         factPublisher.publish(fact(request, response));
         return response;
     }
 
-    private DecisionResponse evaluate(DecisionRequest request) {
+    private DecisionResponse evaluate(DecisionRequest request, RuntimeSnapshot snapshot) {
         long startedNanos = System.nanoTime();
-        RuntimeSnapshot snapshot = snapshotStore.require(request.getTenantId(), request.getWorkspaceId(),
-                request.getAppId(), request.getEnvironment(), request.getRuntimeProfileVersion());
         long deadlineNanos = startedNanos + TimeUnit.MILLISECONDS.toNanos(snapshot.getDecisionTimeoutMs());
         String eventId = RiskIds.eventId();
         Map<String, Object> context = new LinkedHashMap<>();

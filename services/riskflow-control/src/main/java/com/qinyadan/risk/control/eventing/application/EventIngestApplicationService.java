@@ -10,12 +10,13 @@ import com.qinyadan.risk.contracts.event.EventEnvelopeValidator;
 import com.qinyadan.risk.contracts.event.EventIngestCommand;
 import com.qinyadan.risk.contracts.event.EventIngestReceipt;
 import com.qinyadan.risk.contracts.event.EventValidationError;
+import com.qinyadan.risk.contracts.quota.QuotaThresholdSignal;
 import com.qinyadan.risk.control.eventing.infrastructure.EventIngestEntity;
 import com.qinyadan.risk.control.eventing.infrastructure.EventIngestMapper;
 import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventEntity;
 import com.qinyadan.risk.control.outbox.infrastructure.OutboxEventMapper;
 import com.qinyadan.risk.platform.id.RiskIds;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,6 @@ import java.util.Locale;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class EventIngestApplicationService {
     private static final int MAX_PAYLOAD_BYTES = 65_536;
     private static final TypeReference<List<EventValidationError>> ERRORS = new TypeReference<>() { };
@@ -41,6 +41,21 @@ public class EventIngestApplicationService {
     private final EventIngestMapper mapper;
     private final OutboxEventMapper outboxMapper;
     private final ObjectMapper objectMapper;
+    private final EventQuotaGate quotaGate;
+    private final UsageLedgerWriter usageLedgerWriter;
+
+    public EventIngestApplicationService(EventIngestMapper mapper, OutboxEventMapper outboxMapper,
+                                         ObjectMapper objectMapper) {
+        this(mapper, outboxMapper, objectMapper, EventQuotaGate.noop(), (event, acceptedAt) -> { });
+    }
+
+    @Autowired
+    public EventIngestApplicationService(EventIngestMapper mapper, OutboxEventMapper outboxMapper,
+                                         ObjectMapper objectMapper, EventQuotaGate quotaGate,
+                                         UsageLedgerWriter usageLedgerWriter) {
+        this.mapper = mapper; this.outboxMapper = outboxMapper; this.objectMapper = objectMapper;
+        this.quotaGate = quotaGate; this.usageLedgerWriter = usageLedgerWriter;
+    }
 
     @Transactional
     public EventIngestReceipt record(EventIngestCommand command) {
@@ -48,14 +63,23 @@ public class EventIngestApplicationService {
         EventIngestEntity existing = findByTenantEvent(prepared.event().getTenantId(), prepared.event().getEventId());
         if (existing != null) return duplicate(existing, prepared);
         EventIngestEntity entity = entity(prepared);
+        EventQuotaGate.Reservation reservation = "OK".equals(entity.getValidationStatus())
+                ? quotaGate.consume(prepared.event()) : EventQuotaGate.Reservation.unlimited();
         try {
             mapper.insert(entity);
-            if ("OK".equals(entity.getValidationStatus())) enqueue(prepared);
+            if ("OK".equals(entity.getValidationStatus())) {
+                usageLedgerWriter.appendAcceptedEvent(prepared.event(), entity.getReceivedAt());
+                enqueue(prepared);
+                enqueueQuotaSignal(prepared.event(), reservation, entity.getReceivedAt());
+            }
             return receipt(entity, prepared.errors(), false, false);
         } catch (DuplicateKeyException race) {
             EventIngestEntity raced = findByTenantEvent(prepared.event().getTenantId(), prepared.event().getEventId());
             if (raced == null) throw race;
             return duplicate(raced, prepared);
+        } catch (RuntimeException failure) {
+            quotaGate.release(reservation);
+            throw failure;
         }
     }
 
@@ -88,7 +112,10 @@ public class EventIngestApplicationService {
             throw new EventIngestConflictException("only invalid or rejected events can be replayed");
         }
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-        mapper.update(null, new LambdaUpdateWrapper<EventIngestEntity>()
+        EventQuotaGate.Reservation reservation = "OK".equals(prepared.status())
+                ? quotaGate.consume(event) : EventQuotaGate.Reservation.unlimited();
+        try {
+            mapper.update(null, new LambdaUpdateWrapper<EventIngestEntity>()
                 .eq(EventIngestEntity::getTenantId, event.getTenantId())
                 .eq(EventIngestEntity::getEventId, event.getEventId())
                 .set(EventIngestEntity::getSourceSystem, "REPLAY")
@@ -108,12 +135,18 @@ public class EventIngestApplicationService {
                 .set(EventIngestEntity::getValidationStatus, prepared.status())
                 .set(EventIngestEntity::getValidationErrorsJson, errorsJson(prepared.errors()))
                 .set(EventIngestEntity::getUpdatedAt, now)
-                .set(EventIngestEntity::getUpdatedBy, "event-replay"));
-        EventIngestEntity replayed = entity(prepared);
-        replayed.setSourceSystem("REPLAY");
-        replayed.setReceivedAt(now);
-        if ("OK".equals(prepared.status())) enqueue(prepared);
-        return Optional.of(receipt(replayed, prepared.errors(), false, true));
+                    .set(EventIngestEntity::getUpdatedBy, "event-replay"));
+            EventIngestEntity replayed = entity(prepared);
+            replayed.setSourceSystem("REPLAY"); replayed.setReceivedAt(now);
+            if ("OK".equals(prepared.status())) {
+                usageLedgerWriter.appendAcceptedEvent(event, now);
+                enqueue(prepared); enqueueQuotaSignal(event, reservation, now);
+            }
+            return Optional.of(receipt(replayed, prepared.errors(), false, true));
+        } catch (RuntimeException failure) {
+            quotaGate.release(reservation);
+            throw failure;
+        }
     }
 
     private PreparedEvent prepare(EventIngestCommand command, boolean replay) {
@@ -219,6 +252,29 @@ public class EventIngestApplicationService {
         outbox.setRequestId(event.getRequestId());
         outbox.setTraceId(event.getTraceId());
         outboxMapper.insert(outbox);
+    }
+
+    private void enqueueQuotaSignal(EventEnvelope event, EventQuotaGate.Reservation reservation, LocalDateTime acceptedAt) {
+        if (reservation.thresholdPercent() == null || reservation.limit() == null) return;
+        QuotaThresholdSignal signal = new QuotaThresholdSignal("quota-threshold.v1", RiskIds.relationId(),
+                event.getTenantId(), event.getWorkspaceId(), event.getAppId(), event.getEnvironment(),
+                reservation.metricCode(), reservation.period(), reservation.thresholdPercent(),
+                reservation.used(), reservation.limit(), acceptedAt.toInstant(ZoneOffset.UTC).toEpochMilli());
+        OutboxEventEntity outbox = new OutboxEventEntity();
+        outbox.setOutboxId(RiskIds.outboxId()); outbox.setTenantId(event.getTenantId()); outbox.setAppId(event.getAppId());
+        outbox.setEnvironmentId(event.getEnvironment()); outbox.setAggregateType("QUOTA_THRESHOLD");
+        outbox.setAggregateId(String.join(":", reservation.metricCode(), reservation.period(), String.valueOf(reservation.thresholdPercent())));
+        outbox.setEventType("QUOTA_THRESHOLD_REACHED"); outbox.setEventPayloadJson(json(signal));
+        outbox.setEventKey(String.join("|", event.getTenantId(), reservation.metricCode(), reservation.period(), String.valueOf(reservation.thresholdPercent())));
+        outbox.setTopicHint("risk.quota.signal.v1"); outbox.setStatus("READY"); outbox.setSendCount(0); outbox.setMaxSendCount(10);
+        outbox.setNextSendAt(acceptedAt); outbox.setCreatedAt(acceptedAt); outbox.setUpdatedAt(acceptedAt);
+        outbox.setCreatedBy("event-quota"); outbox.setUpdatedBy("event-quota"); outbox.setRowVersion(1L);
+        outbox.setRequestId(event.getRequestId()); outbox.setTraceId(event.getTraceId()); outboxMapper.insert(outbox);
+    }
+
+    private String json(Object value) {
+        try { return objectMapper.writeValueAsString(value); }
+        catch (JsonProcessingException failure) { throw new IllegalStateException("outbox payload cannot be serialized", failure); }
     }
 
     private String eventJson(EventEnvelope event) {

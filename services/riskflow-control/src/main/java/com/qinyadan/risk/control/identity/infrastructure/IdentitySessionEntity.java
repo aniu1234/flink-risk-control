@@ -25,8 +25,13 @@ public class IdentitySessionEntity {
     private String refreshTokenHash;
     private LocalDateTime refreshExpiresAt;
     private String sessionPurpose;
+    private String deviceIdHash;
+    private String deviceName;
+    private String loginIpHash;
+    private String uaHash;
     private LocalDateTime issuedAt;
     private LocalDateTime expiresAt;
+    private LocalDateTime lastSeenAt;
     private LocalDateTime revokedAt;
     @TableField("is_active")
     private Boolean active;
@@ -51,10 +56,20 @@ public class IdentitySessionEntity {
     public void setSessionTokenJti(String value) { this.sessionTokenJti = value; }
     public String getSessionPurpose() { return sessionPurpose; }
     public void setSessionPurpose(String value) { this.sessionPurpose = value; }
+    public String getDeviceIdHash() { return deviceIdHash; }
+    public void setDeviceIdHash(String value) { this.deviceIdHash = value; }
+    public String getDeviceName() { return deviceName; }
+    public void setDeviceName(String value) { this.deviceName = value; }
+    public String getLoginIpHash() { return loginIpHash; }
+    public void setLoginIpHash(String value) { this.loginIpHash = value; }
+    public String getUaHash() { return uaHash; }
+    public void setUaHash(String value) { this.uaHash = value; }
     public LocalDateTime getIssuedAt() { return issuedAt; }
     public void setIssuedAt(LocalDateTime value) { this.issuedAt = value; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public void setExpiresAt(LocalDateTime value) { this.expiresAt = value; }
+    public LocalDateTime getLastSeenAt() { return lastSeenAt; }
+    public void setLastSeenAt(LocalDateTime value) { this.lastSeenAt = value; }
     public LocalDateTime getRevokedAt() { return revokedAt; }
     public void setRevokedAt(LocalDateTime value) { this.revokedAt = value; }
     public Boolean getActive() { return active; }

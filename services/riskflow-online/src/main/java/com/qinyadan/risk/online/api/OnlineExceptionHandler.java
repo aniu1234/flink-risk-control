@@ -4,6 +4,7 @@ import com.qinyadan.risk.online.application.DecisionAccessDeniedException;
 import com.qinyadan.risk.online.application.DecisionAuthenticationException;
 import com.qinyadan.risk.online.application.EventIngestConflictException;
 import com.qinyadan.risk.online.application.EventIngestNotFoundException;
+import com.qinyadan.risk.online.quota.application.QuotaExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -44,6 +45,18 @@ public class OnlineExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>> unavailable() {
         return response(HttpStatus.SERVICE_UNAVAILABLE, "DECISION_UNAVAILABLE", "decision service is unavailable");
+    }
+
+    @ExceptionHandler(QuotaExceededException.class)
+    public ResponseEntity<Map<String, Object>> quotaExceeded(QuotaExceededException failure) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString()); body.put("status", HttpStatus.TOO_MANY_REQUESTS.value());
+        body.put("code", "QUOTA_EXCEEDED"); body.put("message", failure.getMessage());
+        body.put("metricCode", failure.getMetricCode()); body.put("policy", failure.getPolicy());
+        body.put("used", failure.getUsed()); body.put("limit", failure.getLimit());
+        body.put("retryAfterSeconds", failure.getRetryAfterSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(failure.getRetryAfterSeconds())).body(body);
     }
 
     private static ResponseEntity<Map<String, Object>> response(HttpStatus status, String code, String message) {

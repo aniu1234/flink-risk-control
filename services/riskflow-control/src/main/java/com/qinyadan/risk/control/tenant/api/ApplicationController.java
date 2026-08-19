@@ -1,6 +1,7 @@
 package com.qinyadan.risk.control.tenant.api;
 
 import com.qinyadan.risk.control.tenant.application.ApplicationApplicationService;
+import com.qinyadan.risk.control.identity.api.RequirePermission;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/workspaces/{workspaceId}/applications")
@@ -21,6 +24,7 @@ public class ApplicationController {
     }
 
     @PostMapping
+    @RequirePermission("tenant.write")
     public ResponseEntity<ApplicationView> create(
             @PathVariable String tenantId,
             @PathVariable String workspaceId,
@@ -34,9 +38,16 @@ public class ApplicationController {
     }
 
     @GetMapping("/{appId}")
+    @RequirePermission("tenant.read")
     public ApplicationView get(@PathVariable String tenantId,
                                 @PathVariable String workspaceId,
                                 @PathVariable String appId) {
         return applicationApplicationService.get(tenantId, workspaceId, appId);
+    }
+
+    @GetMapping
+    @RequirePermission("tenant.read")
+    public List<ApplicationView> list(@PathVariable String tenantId, @PathVariable String workspaceId) {
+        return applicationApplicationService.list(tenantId, workspaceId);
     }
 }

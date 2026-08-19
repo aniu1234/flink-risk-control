@@ -43,6 +43,12 @@ public class IdentitySessionApplicationService {
 
     @Transactional
     public SessionView create(CreateSessionRequest request, String requestId, String traceId) {
+        return create(request, requestId, traceId, SessionClientMetadata.unknown());
+    }
+
+    @Transactional
+    public SessionView create(CreateSessionRequest request, String requestId, String traceId,
+                              SessionClientMetadata metadata) {
         validate(request);
         TenantMemberEntity member = activeMember(request.memberId());
         if (!Objects.equals(member.getIdentityProvider(), request.identityProvider())
@@ -76,8 +82,13 @@ public class IdentitySessionApplicationService {
         session.setRefreshTokenHash(refreshToken.hash());
         session.setRefreshExpiresAt(now.plusSeconds(REFRESH_TTL_SECONDS));
         session.setSessionPurpose(purpose);
+        session.setDeviceIdHash(metadata.deviceIdHash());
+        session.setDeviceName(metadata.deviceName());
+        session.setLoginIpHash(metadata.loginIpHash());
+        session.setUaHash(metadata.userAgentHash());
         session.setIssuedAt(toLocalDateTime(accessToken.issuedAt()));
         session.setExpiresAt(toLocalDateTime(accessToken.expiresAt()));
+        session.setLastSeenAt(now);
         session.setActive(true);
         session.setRowStatus("ACTIVE");
         session.setCreatedAt(now);

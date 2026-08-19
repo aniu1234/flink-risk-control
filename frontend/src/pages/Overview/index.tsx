@@ -1,20 +1,24 @@
-import { ArrowRightOutlined, CheckCircleFilled, CloudServerOutlined, RadarChartOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, ArrowRightOutlined, CheckCircleFilled, CloudServerOutlined, RadarChartOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Col, Progress, Row, Skeleton, Tag, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { listReleases, listRuleSets } from '@/api/control';
 import { controlQueryKeys } from '@/api/query';
 import { useScope } from '@/app/ScopeContext';
+import { useAuth } from '@/app/AuthContext';
 const { Title, Text } = Typography;
 
 export default function Overview() {
   const navigate = useNavigate();
   const { scope, ready } = useScope();
-  const ruleSetsQuery = useQuery({ queryKey: controlQueryKeys.ruleSets(scope), queryFn: ({ signal }) => listRuleSets(scope, signal), enabled: ready });
+  const { access } = useAuth();
+  const canReadRules = access?.allowedPermissions.includes('strategy.rule_set.read') ?? false;
+  const canReadReleases = access?.allowedPermissions.includes('release.read') ?? false;
+  const ruleSetsQuery = useQuery({ queryKey: controlQueryKeys.ruleSets(scope), queryFn: ({ signal }) => listRuleSets(scope, signal), enabled: ready && canReadRules });
   const releasesQuery = useQuery({
     queryKey: controlQueryKeys.releases(scope),
     queryFn: ({ signal }) => listReleases(scope, signal),
-    enabled: ready,
+    enabled: ready && canReadReleases,
     refetchInterval: (query) => query.state.data?.some((item) => item.releaseStatus === 'DEPLOYING') ? 3000 : false,
   });
   const rules = ruleSetsQuery.data || [];
@@ -32,6 +36,10 @@ export default function Overview() {
       <Col xs={24} md={8}><Card className="metric-card"><RadarChartOutlined /><Text>发布中</Text><strong>{deploying}</strong><small>等待运行时双阶段确认</small></Card></Col>
       <Col xs={24} md={8}><Card className="metric-card"><CheckCircleFilled /><Text>活动版本</Text><strong>{active ? '1' : '0'}</strong><small>{active?.updatedAt?.slice(0, 16).replace('T', ' ') || '尚未激活'}</small></Card></Col>
     </Row>}
+    <Card className="surface-card" title="控制台能力地图" extra={<Text type="secondary">按当前成员权限实时过滤</Text>}><div className="module-launch-grid">{(access?.menus || []).filter((item) => item.key !== 'overview').map((item) => {
+      const planned = ['risk-ops', 'analytics', 'usage-billing', 'support'].includes(item.key);
+      return <button key={item.key} onClick={() => navigate(item.path)}><span><AppstoreOutlined /></span><div><strong>{item.label}</strong><small>{planned ? '产品界面已就绪，等待查询契约' : '已接入当前可信作用域'}</small></div><Tag color={planned ? 'gold' : 'green'}>{planned ? 'PLANNED' : 'READY'}</Tag><ArrowRightOutlined /></button>;
+    })}</div></Card>
     <Row gutter={[16, 16]}><Col xs={24} lg={15}><Card className="flow-card" title="发布轨道" extra={<Tag color="gold">TWO-PHASE</Tag>}><div className="release-track">{['草稿', '校验与编译', '运行时就绪', '全量激活'].map((label, index) => <div className="track-step" key={label}><span>{String(index + 1).padStart(2, '0')}</span><strong>{label}</strong><Progress percent={index < 2 || active ? 100 : 18} showInfo={false} strokeColor="#e87931" /></div>)}</div></Card></Col><Col xs={24} lg={9}><Card className="next-card"><Text className="eyebrow">NEXT ACTION</Text><Title level={3}>建立第一条策略发布链路</Title><Text type="secondary">创建策略集，再生成发布单并观察 PREPARE / ACTIVATE 状态。</Text><Button type="primary" onClick={() => navigate('/console/strategies')}>进入策略中心 <ArrowRightOutlined /></Button></Card></Col></Row>
   </div>;
 }

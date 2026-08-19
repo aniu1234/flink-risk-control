@@ -41,14 +41,18 @@ INSERT INTO tenant_permission (permission_id, tenant_id, permission_code, resour
 VALUES
   ('prm_0000000000000000000001', 'tnt_0000000000000000000001', 'strategy.rule_set.read', 'strategy', 'read', 'ALLOW'),
   ('prm_0000000000000000000002', 'tnt_0000000000000000000001', 'release.read', 'release', 'read', 'ALLOW'),
-  ('prm_0000000000000000000003', 'tnt_0000000000000000000001', 'release.read', 'release', 'read', 'DENY')
+  ('prm_0000000000000000000003', 'tnt_0000000000000000000001', 'release.read', 'release', 'read', 'DENY'),
+  ('prm_0000000000000000000004', 'tnt_0000000000000000000001', 'billing.subscription.read', 'billing.subscription', 'read', 'ALLOW'),
+  ('prm_0000000000000000000005', 'tnt_0000000000000000000001', 'billing.subscription.write', 'billing.subscription', 'write', 'ALLOW')
 ON DUPLICATE KEY UPDATE row_status = 'ACTIVE';
 
 INSERT INTO tenant_role_permission (relation_id, tenant_id, role_id, permission_id)
 VALUES
   ('rel_0000000000000000000001', 'tnt_0000000000000000000001', 'rol_0000000000000000000001', 'prm_0000000000000000000001'),
   ('rel_0000000000000000000002', 'tnt_0000000000000000000001', 'rol_0000000000000000000001', 'prm_0000000000000000000002'),
-  ('rel_0000000000000000000003', 'tnt_0000000000000000000001', 'rol_0000000000000000000001', 'prm_0000000000000000000003')
+  ('rel_0000000000000000000003', 'tnt_0000000000000000000001', 'rol_0000000000000000000001', 'prm_0000000000000000000003'),
+  ('rel_0000000000000000000004', 'tnt_0000000000000000000001', 'rol_0000000000000000000001', 'prm_0000000000000000000004'),
+  ('rel_0000000000000000000005', 'tnt_0000000000000000000001', 'rol_0000000000000000000001', 'prm_0000000000000000000005')
 ON DUPLICATE KEY UPDATE row_status = 'ACTIVE';
 
 INSERT INTO tenant_member_role (member_role_id, tenant_id, member_id, role_id, workspace_id, app_id,

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class ApplicationApplicationService {
@@ -73,6 +74,17 @@ public class ApplicationApplicationService {
             throw new IllegalArgumentException("application not found in tenant workspace scope: " + appId);
         }
         return toView(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ApplicationView> list(String tenantId, String workspaceId) {
+        workspaceApplicationService.get(tenantId, workspaceId);
+        return applicationMapper.selectList(new LambdaQueryWrapper<ApplicationEntity>()
+                        .eq(ApplicationEntity::getTenantId, tenantId)
+                        .eq(ApplicationEntity::getWorkspaceId, workspaceId)
+                        .eq(ApplicationEntity::getRowStatus, "ACTIVE")
+                        .orderByAsc(ApplicationEntity::getCreatedAt))
+                .stream().map(ApplicationApplicationService::toView).toList();
     }
 
     private static void validate(CreateApplicationRequest request) {

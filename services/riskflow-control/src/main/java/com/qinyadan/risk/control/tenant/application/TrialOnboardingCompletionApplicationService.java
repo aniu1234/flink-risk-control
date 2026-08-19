@@ -9,9 +9,11 @@ import com.qinyadan.risk.control.credential.domain.CredentialScopeCatalog;
 import com.qinyadan.risk.control.entitlement.api.TrialEntitlementView;
 import com.qinyadan.risk.control.entitlement.application.TrialEntitlementApplicationService;
 import com.qinyadan.risk.control.identity.api.BindMemberRoleRequest;
+import com.qinyadan.risk.control.identity.api.CreatePermissionRequest;
 import com.qinyadan.risk.control.identity.api.CreateMemberRequest;
 import com.qinyadan.risk.control.identity.api.CreateRoleRequest;
 import com.qinyadan.risk.control.identity.api.MemberView;
+import com.qinyadan.risk.control.identity.api.PermissionView;
 import com.qinyadan.risk.control.identity.api.RoleView;
 import com.qinyadan.risk.control.identity.application.RbacApplicationService;
 import com.qinyadan.risk.control.identity.application.RbacBindingApplicationService;
@@ -104,6 +106,18 @@ public class TrialOnboardingCompletionApplicationService {
         RoleView ownerRole = rbacService.createRole(tenantId,
                 new CreateRoleRequest("OWNER", "Tenant Owner",
                         "Built-in owner role created by trial onboarding", "TENANT"),
+                effectiveOperator, requestId, effectiveTraceId);
+        PermissionView subscriptionRead = rbacService.createPermission(tenantId,
+                new CreatePermissionRequest("billing.subscription.read", "billing.subscription", "read",
+                        "ALLOW", "Read plans, subscriptions and effective quotas"),
+                effectiveOperator, requestId, effectiveTraceId);
+        PermissionView subscriptionWrite = rbacService.createPermission(tenantId,
+                new CreatePermissionRequest("billing.subscription.write", "billing.subscription", "write",
+                        "ALLOW", "Manage plan versions and tenant entitlement overrides"),
+                effectiveOperator, requestId, effectiveTraceId);
+        rbacBindingService.bindPermission(tenantId, ownerRole.roleId(), subscriptionRead.permissionId(),
+                effectiveOperator, requestId, effectiveTraceId);
+        rbacBindingService.bindPermission(tenantId, ownerRole.roleId(), subscriptionWrite.permissionId(),
                 effectiveOperator, requestId, effectiveTraceId);
         rbacBindingService.bindMemberRole(tenantId, administrator.memberId(), ownerRole.roleId(),
                 new BindMemberRoleRequest(request.workspaceId(), request.appId(), request.environmentId(), true),

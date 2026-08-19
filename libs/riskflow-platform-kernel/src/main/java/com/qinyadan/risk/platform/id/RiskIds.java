@@ -33,6 +33,8 @@ public final class RiskIds {
     public static String releaseAckId() { return prefixed("rack"); }
     public static String outboxId() { return prefixed("obx"); }
     public static String onboardingTaskId() { return prefixed("onb"); }
+    public static String onboardingProgressId() { return prefixed("opg"); }
+    public static String onboardingStepId() { return prefixed("ost"); }
     public static String inboxId() { return prefixed("ibx"); }
     public static String usageEventId() { return prefixed("use"); }
 

@@ -504,6 +504,109 @@ paths:
               schema: {type: array, items: {$ref: '#/components/schemas/RuntimeAckView'}}
         default: {$ref: '#/components/responses/ErrorResponse'}
 
+  /api/v1/tenants/{tenantId}/production-onboardings:
+    get:
+      operationId: listProductionOnboardings
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Production onboarding tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProductionOnboardingView' }
+    post:
+      operationId: createProductionOnboarding
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: X-Request-Id
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProductionOnboardingRequest' }
+      responses:
+        '201':
+          description: Production onboarding submitted for review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductionOnboardingView' }
+  /api/v1/tenants/{tenantId}/production-onboardings/{taskId}:
+    get:
+      operationId: getProductionOnboarding
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Production onboarding task
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductionOnboardingView' }
+  /api/v1/tenants/{tenantId}/production-onboardings/{taskId}/approve:
+    post:
+      operationId: approveProductionOnboarding
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductionOnboardingDecisionRequest' }
+      responses:
+        '200':
+          description: Production onboarding approved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductionOnboardingView' }
+  /api/v1/tenants/{tenantId}/production-onboardings/{taskId}/reject:
+    post:
+      operationId: rejectProductionOnboarding
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductionOnboardingDecisionRequest' }
+      responses:
+        '200':
+          description: Production onboarding rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductionOnboardingView' }
+
 components:
   securitySchemes:
     bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -526,6 +629,55 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
   schemas:
+    CreateProductionOnboardingRequest:
+      type: object
+      required: [workspaceId, appId, environmentId, releaseId]
+      properties:
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        releaseId: { type: string }
+        reason: { type: string, maxLength: 255 }
+    ProductionOnboardingDecisionRequest:
+      type: object
+      properties:
+        comment: { type: string, maxLength: 255 }
+    ProductionOnboardingStep:
+      type: object
+      required: [stepCode, stepName, stepStatus, stepExecutor]
+      properties:
+        stepCode: { type: string }
+        stepName: { type: string }
+        stepStatus:
+          type: string
+          enum: [PENDING, RUNNING, DONE, BLOCKED, SKIPPED]
+        stepExecutor:
+          type: string
+          enum: [SYSTEM, CUSTOMER, PLATFORM]
+        retryCount: { type: integer }
+        blockingReason: { type: string }
+        startAt: { type: string, format: date-time }
+        doneAt: { type: string, format: date-time }
+    ProductionOnboardingView:
+      type: object
+      required: [taskId, tenantId, status, currentStepCode, completionPercent, relatedAppId, steps]
+      properties:
+        taskId: { type: string }
+        tenantId: { type: string }
+        status:
+          type: string
+          enum: [WAIT_REVIEW, IN_PROGRESS, BLOCKED, DONE, FAILED, CANCELLED]
+        ownerUserId: { type: string }
+        reviewerUserId: { type: string }
+        currentStepCode: { type: string }
+        failureReason: { type: string }
+        completionPercent: { type: number }
+        relatedAppId: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/ProductionOnboardingStep' }
     TenantOnboardingRequest:
       type: object
       additionalProperties: false

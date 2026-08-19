@@ -3,11 +3,15 @@ package com.qinyadan.risk.control.tenant.infrastructure;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @TableName("onboarding_task")
+@Getter
+@Setter
 public class OnboardingTaskEntity {
     @TableId(value = "task_id", type = IdType.INPUT)
     private String taskId;
@@ -15,7 +19,10 @@ public class OnboardingTaskEntity {
     private String taskType;
     private String status;
     private String ownerUserId;
+    private String reviewerUserId;
     private String currentStepCode;
+    private String failureReason;
+    private LocalDateTime slaDueAt;
     private BigDecimal completionPercent;
     private String relatedAppId;
     private String rowStatus;

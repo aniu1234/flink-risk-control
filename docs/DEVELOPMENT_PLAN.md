@@ -101,9 +101,9 @@
 | `B2-06` | P0 | `DONE` | B2 主链验收 | 幂等并发、Scope 隔离、事实链、故障降级、P95 基准记录及 [验收记录](verification/B2-06-mainline-acceptance.md) | 2026-08-18 完成 16 并发幂等、Scope 隔离、事实链和故障降级验收；100 请求本地 P95 为 2.440ms |
 | `B5-01` | P1 | `DONE` | 试用入驻基础 Scope | 原子创建 PENDING 租户/默认工作空间/应用/环境，IN_PROGRESS 入驻任务、OpenAPI 1.6、幂等迁移、开发指南、调用示例和 5 个专项测试 | 2026-08-18 Reactor 40/40；2026-08-19 MySQL 8.4.10 真实 HTTP 创建、重放和 Scope 隔离验收通过 |
 | `B5-02` | P1 | `DONE` | 试用入驻完成闭环 | 管理员与 Owner 角色、试用订阅、权益快照、一次性凭证、租户 TRIAL、任务 DONE、OpenAPI 1.7、初始化 SQL、Scope 白名单及 [验收记录](verification/B5-02-trial-onboarding-acceptance.md) | 2026-08-19 Reactor 31/31、MySQL 8.4.10 正常链路、重放、Scope 越权和七类副作用事务回滚验收通过 |
-| `B5-03` | P1 | `PLANNED` | 生产上线编排 | `PRODUCTION_ONLINE` 任务、审批、Temporal Saga、资源路由、规则首发与补偿 | 跨进程步骤可恢复、可补偿；全部 ACK 后才允许生产流量 |
+| `B5-03` | P1 | `IN PROGRESS` | 生产上线编排 | `B5-03A` 已完成申请、审批/驳回、任务步骤持久化、Temporal SDK 幂等启动与有界重试；`B5-03B` 待接资源路由、运行时画像、规则首发、ACK 与补偿 Activity，详见 [阶段记录](verification/B5-03-production-onboarding-saga.md) | 当前不会开放生产流量；全部 Activity 与 ACK 成功后才允许进入 DONE |
 | `B6-01` | P1 | `DONE` | 前端数据访问基线 | TanStack Query、Scope Query Key、请求取消、缓存失效、发布轮询、路由与 vendor 拆包及 [验收记录](verification/B6-01-frontend-query-baseline.md) | 生产构建与 ESLint 已通过，缓存严格按四级 Scope 隔离 |
-| `B6-02` | P1 | `IN_PROGRESS` | OpenAPI 前端类型收口 | `openapi-typescript` 生成 Control API 类型，策略/规则/发布主链 DTO 替换 | 生成链路已接入；待补契约漂移门禁并执行构建与 ESLint 验收 |
+| `B6-02` | P1 | `DONE` | OpenAPI 前端类型收口 | `openapi-typescript` 生成 Control API 类型、策略/规则/发布主链 DTO、CI 契约漂移门禁及 [验收记录](verification/B6-02-openapi-type-drift-gate.md) | 2026-08-19 干净生成、漂移探针、恢复生成、ESLint 和生产构建全部通过 |
 
 ### 0.6 计划维护规则
 

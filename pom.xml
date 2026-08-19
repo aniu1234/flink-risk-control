@@ -31,6 +31,7 @@
         <redisson.version>4.4.0</redisson.version>
         <kafka-clients.version>3.7.1</kafka-clients.version>
         <lombok.version>1.18.46</lombok.version>
+        <temporal.version>1.37.0</temporal.version>
         <clickhouse.jdbc.version>0.9.8</clickhouse.jdbc.version>
         <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
         <fastjson.version>2.0.43</fastjson.version>
@@ -98,6 +99,12 @@
                 <groupId>org.projectlombok</groupId>
                 <artifactId>lombok</artifactId>
                 <version>${lombok.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>io.temporal</groupId>
+                <artifactId>temporal-sdk</artifactId>
+                <version>${temporal.version}</version>
             </dependency>
 
             <!-- JWT/JWS -->

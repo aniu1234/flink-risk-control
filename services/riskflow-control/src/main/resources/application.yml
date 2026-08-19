@@ -41,6 +41,13 @@ riskflow:
     kafka:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
       command-topic: ${RISKFLOW_CONFIG_COMMAND_TOPIC:riskflow.config.commands}
+  temporal:
+    enabled: ${RISKFLOW_TEMPORAL_ENABLED:false}
+    target: ${RISKFLOW_TEMPORAL_TARGET:127.0.0.1:7233}
+    namespace: ${RISKFLOW_TEMPORAL_NAMESPACE:default}
+    production-onboarding-task-queue: ${RISKFLOW_PRODUCTION_ONBOARDING_TASK_QUEUE:riskflow-production-onboarding}
+    dispatcher:
+      fixed-delay-ms: ${RISKFLOW_TEMPORAL_DISPATCHER_DELAY_MS:3000}
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml

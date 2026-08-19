@@ -11,15 +11,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CredentialScopeCatalogTest {
     @Test
     void acceptsSupportedScopesAndNormalizesDuplicates() {
-        assertEquals(List.of("decision:write", "event:write"),
+        assertEquals(List.of("decision.evaluate", "event.ingest", "event.replay"),
                 CredentialScopeCatalog.requireAllowed(
-                        List.of(" event:write ", "decision:write", "event:write")));
+                        List.of(" event.replay ", "decision.evaluate", "event.ingest", "event.replay")));
     }
 
     @Test
     void rejectsUnknownScope() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> CredentialScopeCatalog.requireAllowed(List.of("decision:write", "invalid:scope")));
+                () -> CredentialScopeCatalog.requireAllowed(List.of("decision.evaluate", "invalid:scope")));
 
         assertTrue(error.getMessage().contains("invalid:scope"));
     }

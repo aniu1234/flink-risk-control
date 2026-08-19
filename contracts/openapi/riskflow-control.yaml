@@ -631,8 +631,8 @@ components:
         credentialScopes:
           type: array
           uniqueItems: true
-          default: [decision:write, event:write]
-          items: {type: string, enum: [decision:write, event:write]}
+          default: [decision.evaluate, event.ingest]
+          items: {type: string, enum: [decision.evaluate, event.ingest, event.replay]}
     CompleteTrialOnboardingView:
       type: object
       additionalProperties: false

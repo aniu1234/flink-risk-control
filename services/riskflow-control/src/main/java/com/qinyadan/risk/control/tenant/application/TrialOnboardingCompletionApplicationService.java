@@ -32,7 +32,9 @@ import java.util.List;
 
 @Service
 public class TrialOnboardingCompletionApplicationService {
-    private static final List<String> DEFAULT_SCOPES = List.of("decision:write", "event:write");
+    private static final List<String> DEFAULT_SCOPES = List.of(
+            CredentialScopeCatalog.DECISION_EVALUATE,
+            CredentialScopeCatalog.EVENT_INGEST);
 
     private final OnboardingTaskMapper onboardingTaskMapper;
     private final TenantMapper tenantMapper;

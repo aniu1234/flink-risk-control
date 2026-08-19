@@ -23,6 +23,10 @@ dist/
 /log/
 *.log
 
+# Runtime logs
+logs/
+*.log.gz
+
 # OS
 .DS_Store
 Thumbs.db

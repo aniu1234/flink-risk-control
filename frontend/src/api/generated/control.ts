@@ -612,11 +612,11 @@ export interface components {
             credentialName: string;
             /**
              * @default [
-             *       "decision:write",
-             *       "event:write"
+             *       "decision.evaluate",
+             *       "event.ingest"
              *     ]
              */
-            credentialScopes: ("decision:write" | "event:write")[];
+            credentialScopes: ("decision.evaluate" | "event.ingest" | "event.replay")[];
         };
         CompleteTrialOnboardingView: {
             onboardingTaskId: string;

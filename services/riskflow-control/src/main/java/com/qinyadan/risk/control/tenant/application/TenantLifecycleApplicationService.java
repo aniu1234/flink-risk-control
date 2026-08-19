@@ -45,6 +45,18 @@ public class TenantLifecycleApplicationService {
     public TenantLifecycleTaskView create(String tenantId, CreateTenantLifecycleRequest request,
                                           TenantContext context, String requestId, String traceId) {
         requireScope(tenantId, context);
+        return createInternal(tenantId, request, context, requestId, traceId);
+    }
+
+    @Transactional
+    public TenantLifecycleTaskView createForPlatform(String tenantId, CreateTenantLifecycleRequest request,
+                                                     TenantContext actorContext, String requestId, String traceId) {
+        if (actorContext == null) throw new IllegalArgumentException("trusted platform actor is required");
+        return createInternal(tenantId, request, actorContext, requestId, traceId);
+    }
+
+    private TenantLifecycleTaskView createInternal(String tenantId, CreateTenantLifecycleRequest request,
+                                                   TenantContext context, String requestId, String traceId) {
         String effectiveRequestId = required(requestId, "X-Request-ID");
         String operation = required(request.operation(), "operation").toUpperCase();
         String reason = required(request.reason(), "reason");

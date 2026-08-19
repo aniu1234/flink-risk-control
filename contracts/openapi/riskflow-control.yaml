@@ -12,6 +12,7 @@ tags:
   - {name: Decision, description: Online synchronous decision}
   - {name: Strategy, description: Rule set, rule and version management}
   - {name: Release, description: Runtime snapshot release lifecycle}
+  - {name: Platform Tenant, description: Cross-tenant administration guarded by platform roles}
 security:
   - bearerAuth: []
 paths:
@@ -92,6 +93,81 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/AvailableScopesView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/platform/tenants:
+    get:
+      tags: [Platform Tenant]
+      operationId: listPlatformTenants
+      summary: Search the platform tenant directory
+      parameters:
+        - {name: keyword, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string, enum: [PENDING, TRIAL, ACTIVE, PAUSED, SUSPENDED, RESTRICTED, CLOSED]}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: pageSize, in: query, schema: {type: integer, minimum: 10, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: Platform tenant page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlatformTenantPageView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+    post:
+      tags: [Platform Tenant]
+      operationId: createPlatformTenant
+      summary: Create a pending tenant from the platform console
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateTenantRequest'}
+      responses:
+        '201':
+          description: Tenant created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlatformTenantView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/platform/tenants/{tenantId}:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Platform Tenant]
+      operationId: getPlatformTenant
+      summary: Get a platform tenant detail
+      responses:
+        '200':
+          description: Platform tenant detail
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlatformTenantView'}
+        default: {$ref: '#/components/responses/ErrorResponse'}
+
+  /v1/platform/tenants/{tenantId}/lifecycle-tasks:
+    parameters:
+      - {name: tenantId, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Platform Tenant]
+      operationId: createPlatformTenantLifecycleTask
+      summary: Pause, suspend or resume a tenant through the lifecycle workflow
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+        - {$ref: '#/components/parameters/TraceId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlatformTenantLifecycleRequest'}
+      responses:
+        '202':
+          description: Lifecycle task accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlatformTenantLifecycleView'}
         default: {$ref: '#/components/responses/ErrorResponse'}
 
   /v1/tenant-onboardings:
@@ -1070,6 +1146,49 @@ components:
           minItems: 1
           uniqueItems: true
           items: {$ref: '#/components/schemas/CreateEnvironmentRequest'}
+    PlatformTenantPageView:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, pageSize, statusCounts]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/PlatformTenantView'}}
+        total: {type: integer, format: int64}
+        page: {type: integer}
+        pageSize: {type: integer}
+        statusCounts: {type: object, additionalProperties: {type: integer, format: int64}}
+    PlatformTenantView:
+      allOf:
+        - {$ref: '#/components/schemas/TenantView'}
+        - type: object
+          properties:
+            industry: {type: [string, 'null']}
+            contactPhone: {type: [string, 'null']}
+            workspaceCount: {type: integer, format: int64}
+            applicationCount: {type: integer, format: int64}
+            environmentCount: {type: integer, format: int64}
+            memberCount: {type: integer, format: int64}
+            trialEndAt: {type: [string, 'null'], format: date-time}
+            activatedAt: {type: [string, 'null'], format: date-time}
+    PlatformTenantLifecycleRequest:
+      type: object
+      additionalProperties: false
+      required: [operation, reason]
+      properties:
+        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
+        reason: {type: string, minLength: 1, maxLength: 255}
+    PlatformTenantLifecycleView:
+      type: object
+      additionalProperties: false
+      required: [taskId, tenantId, operation, sourceStatus, targetStatus, status, currentStepCode, createdAt]
+      properties:
+        taskId: {type: string}
+        tenantId: {type: string}
+        operation: {type: string, enum: [PAUSE, SUSPEND, RESUME]}
+        sourceStatus: {type: string}
+        targetStatus: {type: string}
+        status: {type: string}
+        currentStepCode: {type: string}
+        createdAt: {type: string, format: date-time}
     CreateTenantRequest:
       type: object
       additionalProperties: false

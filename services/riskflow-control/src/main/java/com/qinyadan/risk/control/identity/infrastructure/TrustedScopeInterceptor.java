@@ -1,5 +1,6 @@
 package com.qinyadan.risk.control.identity.infrastructure;
 
+import com.qinyadan.risk.platform.context.PlatformContextHolder;
 import com.qinyadan.risk.platform.context.TenantContext;
 import com.qinyadan.risk.platform.context.TenantContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,8 +17,25 @@ public final class TrustedScopeInterceptor implements HandlerInterceptor {
             HttpServletRequest request, HttpServletResponse response, Object handler)
             throws IOException {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
+        if (isPlatformPath(request.getRequestURI())) {
+            if (PlatformContextHolder.get() == null) {
+                response.sendError(
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        "trusted platform identity is required");
+                return false;
+            }
+            return true;
+        }
         Map<String, String> variables = pathVariables(request);
-        if (!containsScope(variables)) return true;
+        if (!containsScope(variables)) {
+            if (isTenantAuthenticatedPath(request.getRequestURI())
+                    && TenantContextHolder.get() == null) {
+                response.sendError(
+                        HttpServletResponse.SC_UNAUTHORIZED, "trusted tenant context is required");
+                return false;
+            }
+            return true;
+        }
 
         TenantContext context = TenantContextHolder.get();
         if (context == null) {
@@ -33,6 +51,17 @@ public final class TrustedScopeInterceptor implements HandlerInterceptor {
             return false;
         }
         return true;
+    }
+
+    private static boolean isPlatformPath(String requestUri) {
+        return "/api/v1/platform".equals(requestUri)
+                || (requestUri != null && requestUri.startsWith("/api/v1/platform/"));
+    }
+
+    private static boolean isTenantAuthenticatedPath(String requestUri) {
+        return requestUri != null
+                && requestUri.startsWith("/api/v1/")
+                && !requestUri.startsWith("/api/v1/auth/");
     }
 
     @SuppressWarnings("unchecked")

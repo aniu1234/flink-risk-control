@@ -27,12 +27,4 @@ spec:
         - name: {{ include "riskflow.fullname" . }}-online
           port: {{ .Values.services.online.service.port }}
     {{- end }}
-    {{- if .Values.services.analytics.enabled }}
-    - matches:
-        - path: {type: PathPrefix, value: {{ .Values.gateway.routes.analyticsPrefix | quote }}}
-      backendRefs:
-        - name: {{ include "riskflow.fullname" . }}-analytics
-          port: {{ .Values.services.analytics.service.port }}
-    {{- end }}
 {{- end }}
-

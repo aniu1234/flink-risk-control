@@ -28,10 +28,13 @@ spring:
     timeout: 2000ms
 
 riskflow:
+  legacy-demo-api:
+    enabled: false
   security:
     # Required outside local development. Never commit a production secret.
-    jwt-secret: ${RISKFLOW_JWT_SECRET:dX8mN3vP9qL2wR7yF5jH4tK1sB6cZ0eA3gW9nM7xQ2vY5pL8}
-    internal-service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:7H9kL2mX5nQ8vR3yW6bF1cG4pS0tZ9eA2}
+    jwt-secret: ${RISKFLOW_JWT_SECRET:}
+    internal-service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
+    identity-exchange-secret: ${RISKFLOW_IDENTITY_EXCHANGE_SECRET:}
   outbox:
     dispatcher:
       enabled: ${RISKFLOW_OUTBOX_DISPATCHER_ENABLED:false}
@@ -41,6 +44,13 @@ riskflow:
     kafka:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
       command-topic: ${RISKFLOW_CONFIG_COMMAND_TOPIC:riskflow.config.commands}
+  release:
+    ack-timeout-seconds: ${RISKFLOW_RELEASE_ACK_TIMEOUT_SECONDS:60}
+    max-deployment-attempts: ${RISKFLOW_RELEASE_MAX_DEPLOYMENT_ATTEMPTS:3}
+    reconciler:
+      enabled: ${RISKFLOW_RELEASE_RECONCILER_ENABLED:true}
+      fixed-delay-ms: ${RISKFLOW_RELEASE_RECONCILER_DELAY_MS:5000}
+      batch-size: ${RISKFLOW_RELEASE_RECONCILER_BATCH_SIZE:100}
   temporal:
     enabled: ${RISKFLOW_TEMPORAL_ENABLED:false}
     target: ${RISKFLOW_TEMPORAL_TARGET:127.0.0.1:7233}

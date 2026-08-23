@@ -42,7 +42,12 @@ public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
         String appId = required(scope, "appId");
         String environmentId = required(scope, "environmentId");
         String version = required(envelope, "snapshotVersion");
-        boolean activate = "CONFIG_ACTIVATE_REQUESTED".equals(command.eventType());
+        boolean rollback =
+                "CONFIG_ROLLBACK_REQUESTED".equals(command.eventType())
+                        || "ROLLBACK".equalsIgnoreCase(text(envelope, "releaseType", "FULL"));
+        boolean activate =
+                "CONFIG_ACTIVATE_REQUESTED".equals(command.eventType())
+                        || "CONFIG_ROLLBACK_REQUESTED".equals(command.eventType());
         String stage = activate ? "ACTIVE" : "READY";
         try {
             String contentJson = required(envelope, "contentJson");
@@ -62,7 +67,8 @@ public class RuntimeSnapshotCommandHandler implements RuntimeCommandHandler {
                     text(content, "staticFailAction", "REVIEW"),
                     content.path("decisionTimeoutMs").asInt(3000),
                     quotaPolicy,
-                    specs);
+                    specs,
+                    rollback);
             if (activate)
                 snapshotStore.activate(tenantId, workspaceId, appId, environmentId, version);
             return new RuntimeAck(

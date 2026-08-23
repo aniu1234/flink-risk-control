@@ -1,21 +1,25 @@
 # 07 Flink 流式风控运行时
 
-> 状态：评审稿  
-> 版本：v0.1  
-> 当前基线：Flink 2.2.1、Kafka 输入、MySQL/Redis/Kafka 输出、MySQL 30 秒规则轮询。  
+> 状态：P0 主链实现中
+> 版本：v0.2
+> 当前基线：Flink 2.2.1、统一 EventEnvelope、四级 Scope Key、不可变 Runtime Snapshot、DecisionFact Kafka 输出。
 > 目标基线：Flink 2.3.0 + Java 17 + Kafka Connector 5.x + 不可变 Runtime Snapshot；规则轮询仅保留为迁移兼容路径。  
 > 目标：把当前单作用域演示 Job 演进为支持多租户、版本快照、可靠状态和可运维发布的数据面。
+
+当前主入口已经不再轮询 MySQL，也不直接写 Redis/MySQL。已实现 Scope 去重、迟到侧输出、
+PREPARE/ACTIVATE 广播状态、版本单调更新、Last Good Snapshot 保留和 Streaming Runtime ACK。
+Savepoint 恢复、真实 Kafka/Flink 联调及故障验收仍未完成，不能将 Phase 4 标记为全部完成。
 
 ## 1. 目标流水线
 
 ```mermaid
 flowchart LR
-    K["risk.event.v1"] --> N["Schema 校验与标准化"]
+    K["risk.event.ingest.v1"] --> N["Schema 校验与标准化"]
     N -->|合法| D["去重"]
     N -->|非法| Q["risk.dlq.v1"]
     D --> F["特征预聚合"]
     F --> C["CEP / Rule Evaluator"]
-    B["risk.config.command.v1"] --> R["Runtime Snapshot Broadcast"]
+    B["riskflow.config.commands"] --> R["Runtime Snapshot Broadcast"]
     R --> C
     C --> A["结果聚合"]
     A --> O1["risk.decision.fact.v1"]
@@ -47,6 +51,7 @@ V1 可以将标准化、特征和判定合并为一个 Job 降低运维复杂度
 ```text
 TenantSubjectKey(
   tenantId,
+  workspaceId,
   appId,
   environment,
   subjectType,
@@ -98,7 +103,7 @@ Kafka key 使用相同顺序的稳定编码，保证同一运行时作用域与�
 
 ```text
 MapStateDescriptor<RuntimeScope, RuntimeSnapshot>
-RuntimeScope = tenantId + appId + environment
+RuntimeScope = tenantId + workspaceId + appId + environment
 ```
 
 命令类型：

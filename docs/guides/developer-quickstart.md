@@ -16,6 +16,7 @@
 export RISKFLOW_CONTROL_URL='http://127.0.0.1:8080'
 export RISKFLOW_ONLINE_URL='http://127.0.0.1:8090'
 export RISKFLOW_REQUEST_ID='onboard-acme-001'
+export RISKFLOW_PLATFORM_ACCESS_TOKEN='replace-with-platform-session-token'
 ```
 
 示例中的 ID 和 Secret 只放在当前终端会话；不要写入 `.env`、Shell 历史共享文件或 Git。
@@ -27,16 +28,17 @@ export RISKFLOW_REQUEST_ID='onboard-acme-001'
 ```bash
 RISKFLOW_CONTROL_URL="$RISKFLOW_CONTROL_URL" \
 RISKFLOW_ONBOARDING_REQUEST_ID="$RISKFLOW_REQUEST_ID" \
+RISKFLOW_ACCESS_TOKEN="$RISKFLOW_PLATFORM_ACCESS_TOKEN" \
 bash examples/tenant-onboarding/onboard.sh
 ```
 
 也可以直接调用：
 
 ```bash
-curl -sS -X POST "$RISKFLOW_CONTROL_URL/api/v1/tenant-onboardings" \
+curl -sS -X POST "$RISKFLOW_CONTROL_URL/api/v1/platform/tenant-onboardings" \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $RISKFLOW_PLATFORM_ACCESS_TOKEN" \
   -H "X-Request-Id: $RISKFLOW_REQUEST_ID" \
-  -H 'X-Operator-Id: platform-admin-001' \
   -H 'X-Trace-Id: trace-onboard-acme-001' \
   --data @examples/tenant-onboarding/request.json
 ```
@@ -60,10 +62,10 @@ export RISKFLOW_APP_ID='app_xxx'
 export RISKFLOW_ENVIRONMENT_ID='env_xxx'
 
 curl -sS -X POST \
-  "$RISKFLOW_CONTROL_URL/api/v1/tenant-onboardings/$RISKFLOW_TASK_ID/complete" \
+  "$RISKFLOW_CONTROL_URL/api/v1/platform/tenant-onboardings/$RISKFLOW_TASK_ID/complete" \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $RISKFLOW_PLATFORM_ACCESS_TOKEN" \
   -H 'X-Request-Id: complete-acme-001' \
-  -H 'X-Operator-Id: platform-admin-001' \
   -H 'X-Trace-Id: trace-complete-acme-001' \
   --data "{
     \"workspaceId\": \"$RISKFLOW_WORKSPACE_ID\",

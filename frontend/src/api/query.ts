@@ -40,8 +40,6 @@ export const controlQueryKeys = {
   riskCases: (scope: Scope, filters?: Record<string, unknown>) =>
     [...controlQueryKeys.scope(scope), 'risk-cases', filters || {}] as const,
   riskCase: (scope: Scope, caseId: string) => [...controlQueryKeys.scope(scope), 'risk-cases', caseId] as const,
-  plans: () => ['control', 'plans'] as const,
-  entitlementOverrides: (tenantId: string) => ['control', 'tenant', tenantId, 'entitlement-overrides'] as const,
   usageSummary: (scope: Scope, period: string) => [...controlQueryKeys.scope(scope), 'usage-summary', period] as const,
 };
 

@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/plans": {
+    "/api/v1/platform/plans": {
         parameters: {
             query?: never;
             header?: never;
@@ -20,7 +20,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/plans/versions": {
+    "/api/v1/platform/plans/versions": {
         parameters: {
             query?: never;
             header?: never;
@@ -52,7 +52,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenantId}/entitlement-overrides": {
+    "/api/v1/platform/tenants/{tenantId}/entitlement-overrides": {
         parameters: {
             query?: never;
             header?: never;

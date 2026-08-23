@@ -23,6 +23,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -124,16 +125,32 @@ public class StrategyApplicationService {
         entity.setRuleId(RiskIds.ruleDefinitionId());
         entity.setRuleSetId(set.getRuleSetId());
         entity.setTenantId(tenantId);
+        entity.setWorkspaceId(workspaceId);
         entity.setAppId(appId);
         entity.setEnvironmentId(environmentId);
         entity.setRuleCode(request.ruleCode().trim());
         entity.setRuleName(request.ruleName().trim());
-        entity.setRuleCategory(defaultValue(request.ruleCategory(), "EXPRESSION"));
-        entity.setRuleType(request.ruleType().trim());
-        entity.setActionRecommendation(defaultValue(request.actionRecommendation(), "REVIEW"));
-        entity.setPriority(request.priority() == null ? 100 : request.priority());
+        entity.setRuleCategory(defaultValue(request.ruleCategory(), "STANDARD"));
+        String ruleType = request.ruleType().trim().toUpperCase();
+        if (!Set.of("EXPRESSION", "THRESHOLD", "CEP", "LIST", "MODEL").contains(ruleType)) {
+            throw new IllegalArgumentException("ruleType is invalid");
+        }
+        entity.setRuleType(ruleType);
+        String action = defaultValue(request.actionRecommendation(), "REVIEW").toUpperCase();
+        if (!Set.of("ALLOW", "WARN", "VERIFY", "REVIEW", "LIMIT", "DISABLE", "BLOCK")
+                .contains(action)) {
+            throw new IllegalArgumentException("actionRecommendation is invalid");
+        }
+        entity.setActionRecommendation(action);
+        String riskLevel =
+                defaultValue(request.riskLevel(), riskLevelForAction(action)).toUpperCase();
+        if (!Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL").contains(riskLevel)) {
+            throw new IllegalArgumentException("riskLevel is invalid");
+        }
+        entity.setRiskLevel(riskLevel);
+        entity.setPriority(bounded(request.priority(), 100, 1, 10_000, "priority"));
         entity.setRiskScoreWeight(
-                request.riskScoreWeight() == null ? 0 : request.riskScoreWeight());
+                bounded(request.riskScoreWeight(), 100, 1, 100, "riskScoreWeight"));
         entity.setStatus("DRAFT");
         entity.setCurrentVersionNo(0L);
         entity.setActiveVersionNo(0L);
@@ -161,7 +178,8 @@ public class StrategyApplicationService {
             String requestId,
             String traceId) {
         requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
-        RuleDefinitionEntity rule = requireRule(tenantId, appId, environmentId, ruleSetId, ruleId);
+        RuleDefinitionEntity rule =
+                requireRule(tenantId, workspaceId, appId, environmentId, ruleSetId, ruleId);
         require(request == null ? null : request.dslText(), "dslText");
         String language = defaultValue(request.dslLanguage(), "AVIATOR").toUpperCase();
         if (!"AVIATOR".equals(language))
@@ -169,6 +187,10 @@ public class StrategyApplicationService {
         RuleVersionEntity latest =
                 ruleVersionMapper.selectOne(
                         new LambdaQueryWrapper<RuleVersionEntity>()
+                                .eq(RuleVersionEntity::getTenantId, tenantId)
+                                .eq(RuleVersionEntity::getWorkspaceId, workspaceId)
+                                .eq(RuleVersionEntity::getAppId, appId)
+                                .eq(RuleVersionEntity::getEnvironmentId, environmentId)
                                 .eq(RuleVersionEntity::getRuleId, ruleId)
                                 .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
                                 .orderByDesc(RuleVersionEntity::getVersionNo)
@@ -178,6 +200,7 @@ public class StrategyApplicationService {
         version.setRuleVersionId(RiskIds.ruleVersionId());
         version.setRuleId(ruleId);
         version.setTenantId(tenantId);
+        version.setWorkspaceId(workspaceId);
         version.setAppId(appId);
         version.setEnvironmentId(environmentId);
         version.setVersionNo(versionNo);
@@ -213,10 +236,15 @@ public class StrategyApplicationService {
             String requestId,
             String traceId) {
         requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
-        RuleDefinitionEntity rule = requireRule(tenantId, appId, environmentId, ruleSetId, ruleId);
+        RuleDefinitionEntity rule =
+                requireRule(tenantId, workspaceId, appId, environmentId, ruleSetId, ruleId);
         RuleVersionEntity version =
                 ruleVersionMapper.selectOne(
                         new LambdaQueryWrapper<RuleVersionEntity>()
+                                .eq(RuleVersionEntity::getTenantId, tenantId)
+                                .eq(RuleVersionEntity::getWorkspaceId, workspaceId)
+                                .eq(RuleVersionEntity::getAppId, appId)
+                                .eq(RuleVersionEntity::getEnvironmentId, environmentId)
                                 .eq(RuleVersionEntity::getRuleId, ruleId)
                                 .eq(RuleVersionEntity::getVersionNo, versionNo)
                                 .eq(RuleVersionEntity::getRowStatus, "ACTIVE")
@@ -273,6 +301,7 @@ public class StrategyApplicationService {
                 .selectList(
                         new LambdaQueryWrapper<RuleDefinitionEntity>()
                                 .eq(RuleDefinitionEntity::getTenantId, tenantId)
+                                .eq(RuleDefinitionEntity::getWorkspaceId, workspaceId)
                                 .eq(RuleDefinitionEntity::getAppId, appId)
                                 .eq(RuleDefinitionEntity::getEnvironmentId, environmentId)
                                 .eq(RuleDefinitionEntity::getRuleSetId, ruleSetId)
@@ -293,11 +322,12 @@ public class StrategyApplicationService {
             String ruleSetId,
             String ruleId) {
         requireRuleSet(tenantId, workspaceId, appId, environmentId, ruleSetId);
-        requireRule(tenantId, appId, environmentId, ruleSetId, ruleId);
+        requireRule(tenantId, workspaceId, appId, environmentId, ruleSetId, ruleId);
         return ruleVersionMapper
                 .selectList(
                         new LambdaQueryWrapper<RuleVersionEntity>()
                                 .eq(RuleVersionEntity::getTenantId, tenantId)
+                                .eq(RuleVersionEntity::getWorkspaceId, workspaceId)
                                 .eq(RuleVersionEntity::getAppId, appId)
                                 .eq(RuleVersionEntity::getEnvironmentId, environmentId)
                                 .eq(RuleVersionEntity::getRuleId, ruleId)
@@ -348,11 +378,17 @@ public class StrategyApplicationService {
     }
 
     private RuleDefinitionEntity requireRule(
-            String tenantId, String appId, String environmentId, String ruleSetId, String ruleId) {
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String ruleSetId,
+            String ruleId) {
         RuleDefinitionEntity entity =
                 ruleDefinitionMapper.selectOne(
                         new LambdaQueryWrapper<RuleDefinitionEntity>()
                                 .eq(RuleDefinitionEntity::getTenantId, tenantId)
+                                .eq(RuleDefinitionEntity::getWorkspaceId, workspaceId)
                                 .eq(RuleDefinitionEntity::getAppId, appId)
                                 .eq(RuleDefinitionEntity::getEnvironmentId, environmentId)
                                 .eq(RuleDefinitionEntity::getRuleSetId, ruleSetId)
@@ -371,6 +407,26 @@ public class StrategyApplicationService {
 
     private static String defaultValue(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    private static int bounded(
+            Integer value, int fallback, int minimum, int maximum, String field) {
+        int resolved = value == null ? fallback : value;
+        if (resolved < minimum || resolved > maximum) {
+            throw new IllegalArgumentException(
+                    field + " must be between " + minimum + " and " + maximum);
+        }
+        return resolved;
+    }
+
+    private static String riskLevelForAction(String action) {
+        return switch (action) {
+            case "ALLOW" -> "LOW";
+            case "WARN" -> "MEDIUM";
+            case "VERIFY", "REVIEW", "LIMIT" -> "HIGH";
+            case "DISABLE", "BLOCK" -> "CRITICAL";
+            default -> throw new IllegalArgumentException("actionRecommendation is invalid");
+        };
     }
 
     private static void fillAudit(
@@ -439,12 +495,14 @@ public class StrategyApplicationService {
                 value.getRuleId(),
                 value.getRuleSetId(),
                 value.getTenantId(),
+                value.getWorkspaceId(),
                 value.getAppId(),
                 value.getEnvironmentId(),
                 value.getRuleCode(),
                 value.getRuleName(),
                 value.getRuleCategory(),
                 value.getRuleType(),
+                value.getRiskLevel(),
                 value.getActionRecommendation(),
                 value.getPriority(),
                 value.getRiskScoreWeight(),
@@ -459,6 +517,7 @@ public class StrategyApplicationService {
                 value.getRuleVersionId(),
                 value.getRuleId(),
                 value.getTenantId(),
+                value.getWorkspaceId(),
                 value.getAppId(),
                 value.getEnvironmentId(),
                 value.getVersionNo(),

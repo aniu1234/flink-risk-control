@@ -6,6 +6,7 @@ import com.qinyadan.risk.control.strategy.api.StrategyViews.RuleVersionView;
 import com.qinyadan.risk.control.strategy.api.StrategyViews.RuleView;
 import com.qinyadan.risk.control.strategy.application.RuleDiagnosticApplicationService;
 import com.qinyadan.risk.control.strategy.application.StrategyApplicationService;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -55,7 +56,6 @@ public class StrategyController {
             @PathVariable String appId,
             @PathVariable String environmentId,
             @RequestBody CreateRuleSetRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -66,7 +66,7 @@ public class StrategyController {
                                 appId,
                                 environmentId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -92,7 +92,6 @@ public class StrategyController {
             @PathVariable String environmentId,
             @PathVariable String ruleSetId,
             @RequestBody CreateRuleRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -104,7 +103,7 @@ public class StrategyController {
                                 environmentId,
                                 ruleSetId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -131,7 +130,6 @@ public class StrategyController {
             @PathVariable String ruleSetId,
             @PathVariable String ruleId,
             @RequestBody CreateRuleVersionRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -144,7 +142,7 @@ public class StrategyController {
                                 ruleSetId,
                                 ruleId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -172,7 +170,6 @@ public class StrategyController {
             @PathVariable String ruleSetId,
             @PathVariable String ruleId,
             @PathVariable long versionNo,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return strategyApplicationService.validateVersion(
@@ -183,7 +180,7 @@ public class StrategyController {
                 ruleSetId,
                 ruleId,
                 versionNo,
-                operatorId,
+                TenantContextHolder.require().getSubjectId(),
                 requestId,
                 traceId);
     }

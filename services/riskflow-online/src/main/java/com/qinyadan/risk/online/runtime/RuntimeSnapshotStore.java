@@ -70,6 +70,32 @@ public class RuntimeSnapshotStore {
             int decisionTimeoutMs,
             QuotaPolicy quotaPolicy,
             List<RuntimeRuleSpec> specs) {
+        prepare(
+                tenantId,
+                workspaceId,
+                appId,
+                environment,
+                runtimeProfileVersion,
+                failPolicy,
+                staticFailAction,
+                decisionTimeoutMs,
+                quotaPolicy,
+                specs,
+                false);
+    }
+
+    public void prepare(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environment,
+            String runtimeProfileVersion,
+            String failPolicy,
+            String staticFailAction,
+            int decisionTimeoutMs,
+            QuotaPolicy quotaPolicy,
+            List<RuntimeRuleSpec> specs,
+            boolean rollback) {
         if (specs == null || specs.isEmpty())
             throw new IllegalArgumentException("runtime snapshot has no rules");
         String normalizedPolicy =
@@ -91,9 +117,11 @@ public class RuntimeSnapshotStore {
         RuntimeSlot slot = slots.computeIfAbsent(scope, ignored -> new RuntimeSlot());
         synchronized (slot) {
             long incomingVersion = versionOf(runtimeProfileVersion);
-            if (slot.active != null
+            if (!rollback
+                    && slot.active != null
                     && versionOf(slot.active.getRuntimeProfileVersion()) >= incomingVersion) return;
-            if (slot.prepared != null
+            if (!rollback
+                    && slot.prepared != null
                     && versionOf(slot.prepared.getRuntimeProfileVersion()) >= incomingVersion)
                 return;
             List<RuntimeRule> rules =

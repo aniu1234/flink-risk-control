@@ -1,4 +1,11 @@
-import { ApiOutlined, CloudServerOutlined, CopyOutlined, LinkOutlined, SendOutlined } from '@ant-design/icons';
+import {
+  ApiOutlined,
+  CloudServerOutlined,
+  CopyOutlined,
+  LinkOutlined,
+  SafetyCertificateOutlined,
+  SendOutlined,
+} from '@ant-design/icons';
 import {
   Alert,
   Button,
@@ -43,6 +50,125 @@ import {
 import { useScope } from '@/app/ScopeContext';
 import './integration-center.css';
 const { Title, Text, Paragraph } = Typography;
+
+type RiskScenario = {
+  key: string;
+  domain: string;
+  title: string;
+  summary: string;
+  eventType: string;
+  decisionPoint: string;
+  mode: string;
+  features: string[];
+  rules: string[];
+  actionFlow: string;
+  event: {
+    subjectType: string;
+    subjectId: string;
+    payload: Record<string, unknown>;
+  };
+};
+
+const RISK_SCENARIOS: RiskScenario[] = [
+  {
+    key: 'account-login',
+    domain: '账户安全',
+    title: '异常登录与撞库防护',
+    summary: '在密码校验通过后、签发登录会话前完成风险决策，识别失败风暴、高风险 IP 和异地设备。',
+    eventType: 'LOGIN',
+    decisionPoint: '签发 Token / Session 之前',
+    mode: '同步决策 + 登录结果事件',
+    features: ['loginFailures10m', 'ipRiskScore', 'deviceTrusted', 'geoVelocityKmh'],
+    rules: ['失败次数 >= 5 → VERIFY', 'IP 风险分 >= 85 → BLOCK', '时空速度 > 900km/h 且设备不可信 → REVIEW'],
+    actionFlow: 'ALLOW 登录 · VERIFY MFA · REVIEW 冻结会话并审核 · BLOCK 拒绝',
+    event: {
+      subjectType: 'USER',
+      subjectId: 'sandbox-user-login-1001',
+      payload: {
+        success: true,
+        loginFailures10m: 6,
+        ipRiskScore: 88,
+        deviceTrusted: false,
+        geoVelocityKmh: 1260,
+        channel: 'web',
+      },
+    },
+  },
+  {
+    key: 'flash-sale',
+    domain: '电商交易',
+    title: '秒杀与机器抢购拦截',
+    summary: '在创建订单和扣减库存前识别机器流量、设备多账号、IP 突发和新账号集中下单。',
+    eventType: 'FLASH_SALE_ORDER',
+    decisionPoint: '订单与库存事务之前',
+    mode: '同步决策 + 下单事实事件',
+    features: ['ordersLastMinute', 'deviceAccounts24h', 'ipRequests10s', 'stockBotScore'],
+    rules: ['机器评分 >= 90 → BLOCK', 'IP 10 秒请求 >= 20 → LIMIT', '设备关联账号 >= 5 → VERIFY'],
+    actionFlow: 'ALLOW 创建订单 · VERIFY 人机验证 · LIMIT 限流 · BLOCK 不占库存',
+    event: {
+      subjectType: 'USER',
+      subjectId: 'sandbox-flash-user-1001',
+      payload: {
+        campaignId: 'campaign-2026-autumn',
+        skuId: 'sku-10086',
+        quantity: 1,
+        ordersLastMinute: 4,
+        deviceAccounts24h: 7,
+        ipRequests10s: 26,
+        stockBotScore: 94,
+      },
+    },
+  },
+  {
+    key: 'coupon-abuse',
+    domain: '营销反作弊',
+    title: '优惠券薅羊毛识别',
+    summary: '在领券资格通过后、真正发券前识别设备群控、IP 多账号和跨账号重复领取。',
+    eventType: 'COUPON_CLAIM',
+    decisionPoint: '优惠券发放之前',
+    mode: '同步决策 + 领用结果事件',
+    features: ['claims24h', 'deviceAccounts24h', 'ipAccounts1h', 'campaignCostFen'],
+    rules: ['单用户领取 >= 3 → LIMIT', '设备关联账号 >= 8 → BLOCK', 'IP 一小时账号 >= 20 → REVIEW'],
+    actionFlow: 'ALLOW 发券 · VERIFY 增加验证 · REVIEW 延迟到账 · BLOCK 拒绝发券',
+    event: {
+      subjectType: 'USER',
+      subjectId: 'sandbox-coupon-user-1001',
+      payload: {
+        campaignId: 'coupon-new-user-2026',
+        couponId: 'coupon-50-10',
+        claims24h: 4,
+        deviceAccounts24h: 12,
+        ipAccounts1h: 27,
+        campaignCostFen: 5000,
+      },
+    },
+  },
+  {
+    key: 'payment-withdrawal',
+    domain: '资金安全',
+    title: '支付与提现交易风控',
+    summary: '在创建支付指令或出款指令前识别异常金额、收款方风险、设备聚集和短时高频尝试。',
+    eventType: 'WITHDRAWAL_SUBMIT',
+    decisionPoint: '资金指令落库与出款之前',
+    mode: '同步决策 + 资金结果回传',
+    features: ['amountFen', 'attempts1h', 'deviceAccounts24h', 'payeeRiskScore'],
+    rules: ['收款方风险分 >= 90 → BLOCK', '一小时尝试 >= 6 → REVIEW', '新设备大额交易 → VERIFY'],
+    actionFlow: 'ALLOW 创建指令 · VERIFY 强认证 · REVIEW 人工审核 · BLOCK 拒绝交易',
+    event: {
+      subjectType: 'ACCOUNT',
+      subjectId: 'sandbox-account-1001',
+      payload: {
+        transactionId: 'txn-sandbox-1001',
+        amountFen: 288800,
+        attempts1h: 7,
+        deviceAccounts24h: 5,
+        payeeRiskScore: 92,
+        newDevice: true,
+      },
+    },
+  },
+];
+
 export default function DeveloperCenter() {
   const { scope } = useScope(),
     [status, setStatus] = useState<AccessStatus>(),
@@ -52,7 +178,9 @@ export default function DeveloperCenter() {
     [connectors, setConnectors] = useState<ConnectorView[]>([]),
     [loading, setLoading] = useState(true),
     [hookOpen, setHookOpen] = useState(false),
-    [connectorOpen, setConnectorOpen] = useState(false);
+    [connectorOpen, setConnectorOpen] = useState(false),
+    [activeTab, setActiveTab] = useState('overview'),
+    [scenarioPayload, setScenarioPayload] = useState<string>();
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -93,13 +221,31 @@ export default function DeveloperCenter() {
         <ApiOutlined />
       </div>
       <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
         items={[
+          {
+            key: 'cases',
+            label: '场景案例',
+            children: (
+              <ScenarioCatalog
+                openDebugger={(payload) => {
+                  setScenarioPayload(payload);
+                  setActiveTab('debug');
+                }}
+              />
+            ),
+          },
           {
             key: 'overview',
             label: '接入状态',
             children: <Overview status={status} channel={channel} loading={loading} />,
           },
-          { key: 'debug', label: '在线事件调试', children: <Debugger scope={scope} reload={load} /> },
+          {
+            key: 'debug',
+            label: '在线事件调试',
+            children: <Debugger scope={scope} reload={load} initialPayload={scenarioPayload} />,
+          },
           { key: 'sdk', label: 'SDK 与示例', children: <Sdk scope={scope} /> },
           {
             key: 'webhook',
@@ -160,6 +306,115 @@ export default function DeveloperCenter() {
     </div>
   );
 }
+
+function ScenarioCatalog({ openDebugger }: { openDebugger: (payload: string) => void }) {
+  const eventJson = (scenario: RiskScenario) =>
+    JSON.stringify(
+      {
+        eventType: scenario.eventType,
+        subjectType: scenario.event.subjectType,
+        subjectId: scenario.event.subjectId,
+        schemaVersion: 'v1',
+        occurredAt: Date.now(),
+        payload: scenario.event.payload,
+      },
+      null,
+      2,
+    );
+
+  return (
+    <Space direction="vertical" size={18} style={{ width: '100%' }}>
+      <Alert
+        showIcon
+        type="info"
+        message="页面只采集业务意图，RiskFlow 凭证必须保留在服务端"
+        description="浏览器或 App 调用业务 API；业务后端/BFF 装载可信特征并调用 RiskFlow，再把 ALLOW、VERIFY、REVIEW、LIMIT、BLOCK 映射为页面状态。"
+      />
+      <div className="scenario-guide-strip">
+        <div>
+          <span>01 / PAGE</span>
+          <strong>收集业务意图</strong>
+          <p>页面提交 attemptId 与必要业务字段，不提交 Secret 和风险结论。</p>
+        </div>
+        <div>
+          <span>02 / SERVER</span>
+          <strong>装载可信上下文</strong>
+          <p>后端补齐账户、设备、IP、频控、金额和活动权威数据。</p>
+        </div>
+        <div>
+          <span>03 / DECIDE</span>
+          <strong>同步决策与映射</strong>
+          <p>使用稳定幂等键调用 Decision API，按动作进入放行、验证或审核。</p>
+        </div>
+        <div>
+          <span>04 / FEEDBACK</span>
+          <strong>回传实际结果</strong>
+          <p>业务完成后上报成功、拒绝、欺诈或人工反馈，形成规则闭环。</p>
+        </div>
+      </div>
+      <Row gutter={[18, 18]}>
+        {RISK_SCENARIOS.map((scenario) => (
+          <Col xs={24} xl={12} key={scenario.key}>
+            <Card
+              className="scenario-card"
+              title={
+                <Space>
+                  <SafetyCertificateOutlined />
+                  {scenario.title}
+                </Space>
+              }
+              extra={<Tag color="orange">{scenario.domain}</Tag>}
+            >
+              <Paragraph>{scenario.summary}</Paragraph>
+              <div className="scenario-meta-grid">
+                <div>
+                  <span>EVENT TYPE</span>
+                  <code>{scenario.eventType}</code>
+                </div>
+                <div>
+                  <span>DECISION POINT</span>
+                  <strong>{scenario.decisionPoint}</strong>
+                </div>
+                <div>
+                  <span>MODE</span>
+                  <strong>{scenario.mode}</strong>
+                </div>
+              </div>
+              <Text className="scenario-label">核心特征</Text>
+              <div className="scenario-tags">
+                {scenario.features.map((feature) => (
+                  <Tag key={feature}>{feature}</Tag>
+                ))}
+              </div>
+              <Text className="scenario-label">建议规则基线</Text>
+              <ul className="scenario-rules">
+                {scenario.rules.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+              <div className="scenario-action-flow">{scenario.actionFlow}</div>
+              <Space wrap>
+                <Button type="primary" icon={<SendOutlined />} onClick={() => openDebugger(eventJson(scenario))}>
+                  载入在线调试
+                </Button>
+                <Button icon={<CopyOutlined />} onClick={() => copy(eventJson(scenario))}>
+                  复制事件 JSON
+                </Button>
+              </Space>
+            </Card>
+          </Col>
+        ))}
+      </Row>
+      <Alert
+        type="warning"
+        showIcon
+        message="模板不是已发布策略"
+        description="阈值只用于 Sandbox 和方案评审。上线前必须使用本租户历史分布回放、配置超时与降级策略，并完成误杀率和跨租户隔离验收。完整说明见 docs/guides/typical-risk-scenarios.md。"
+      />
+    </Space>
+  );
+}
+
 function Overview({ status, channel, loading }: { status?: AccessStatus; channel?: ManagedChannel; loading: boolean }) {
   return (
     <>
@@ -209,7 +464,15 @@ function Overview({ status, channel, loading }: { status?: AccessStatus; channel
     </>
   );
 }
-function Debugger({ scope, reload }: { scope: any; reload: () => Promise<void> }) {
+function Debugger({
+  scope,
+  reload,
+  initialPayload,
+}: {
+  scope: any;
+  reload: () => Promise<void>;
+  initialPayload?: string;
+}) {
   const [payload, setPayload] = useState(
       JSON.stringify(
         {
@@ -226,6 +489,12 @@ function Debugger({ scope, reload }: { scope: any; reload: () => Promise<void> }
     ),
     [receipt, setReceipt] = useState<EventReceipt>(),
     [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (initialPayload) {
+      setPayload(initialPayload);
+      setReceipt(undefined);
+    }
+  }, [initialPayload]);
   const send = async () => {
     setBusy(true);
     try {

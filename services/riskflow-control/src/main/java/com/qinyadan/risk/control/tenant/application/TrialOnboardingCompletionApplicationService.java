@@ -35,6 +35,60 @@ import org.springframework.transaction.annotation.Transactional;
 public class TrialOnboardingCompletionApplicationService {
     private static final List<String> DEFAULT_SCOPES =
             List.of(CredentialScopeCatalog.DECISION_EVALUATE, CredentialScopeCatalog.EVENT_INGEST);
+    private static final List<DefaultPermission> OWNER_PERMISSIONS =
+            List.of(
+                    new DefaultPermission(
+                            "billing.subscription.read",
+                            "billing.subscription",
+                            "read",
+                            "Read subscription, usage and effective quotas"),
+                    new DefaultPermission(
+                            "identity.member.read",
+                            "identity.member",
+                            "read",
+                            "Read tenant members"),
+                    new DefaultPermission(
+                            "identity.member.write",
+                            "identity.member",
+                            "write",
+                            "Create and update tenant members"),
+                    new DefaultPermission(
+                            "identity.member.activate",
+                            "identity.member",
+                            "activate",
+                            "Activate tenant members"),
+                    new DefaultPermission(
+                            "identity.member.invite",
+                            "identity.member",
+                            "invite",
+                            "Invite tenant members"),
+                    new DefaultPermission(
+                            "identity.role.read", "identity.role", "read", "Read tenant roles"),
+                    new DefaultPermission(
+                            "identity.role.write",
+                            "identity.role",
+                            "write",
+                            "Create and update tenant roles"),
+                    new DefaultPermission(
+                            "identity.role.assign",
+                            "identity.role",
+                            "assign",
+                            "Assign tenant roles to members"),
+                    new DefaultPermission(
+                            "identity.permission.write",
+                            "identity.permission",
+                            "write",
+                            "Create tenant permissions"),
+                    new DefaultPermission(
+                            "identity.session.revoke",
+                            "identity.session",
+                            "revoke",
+                            "Revoke tenant sessions"),
+                    new DefaultPermission(
+                            "release.rollback",
+                            "release",
+                            "rollback",
+                            "Roll back a runtime release to its stable source snapshot"));
 
     private final OnboardingTaskMapper onboardingTaskMapper;
     private final TenantMapper tenantMapper;
@@ -134,44 +188,27 @@ public class TrialOnboardingCompletionApplicationService {
                         effectiveOperator,
                         requestId,
                         effectiveTraceId);
-        PermissionView subscriptionRead =
-                rbacService.createPermission(
-                        tenantId,
-                        new CreatePermissionRequest(
-                                "billing.subscription.read",
-                                "billing.subscription",
-                                "read",
-                                "ALLOW",
-                                "Read plans, subscriptions and effective quotas"),
-                        effectiveOperator,
-                        requestId,
-                        effectiveTraceId);
-        PermissionView subscriptionWrite =
-                rbacService.createPermission(
-                        tenantId,
-                        new CreatePermissionRequest(
-                                "billing.subscription.write",
-                                "billing.subscription",
-                                "write",
-                                "ALLOW",
-                                "Manage plan versions and tenant entitlement overrides"),
-                        effectiveOperator,
-                        requestId,
-                        effectiveTraceId);
-        rbacBindingService.bindPermission(
-                tenantId,
-                ownerRole.roleId(),
-                subscriptionRead.permissionId(),
-                effectiveOperator,
-                requestId,
-                effectiveTraceId);
-        rbacBindingService.bindPermission(
-                tenantId,
-                ownerRole.roleId(),
-                subscriptionWrite.permissionId(),
-                effectiveOperator,
-                requestId,
-                effectiveTraceId);
+        for (DefaultPermission definition : OWNER_PERMISSIONS) {
+            PermissionView permission =
+                    rbacService.createPermission(
+                            tenantId,
+                            new CreatePermissionRequest(
+                                    definition.code(),
+                                    definition.domain(),
+                                    definition.action(),
+                                    "ALLOW",
+                                    definition.description()),
+                            effectiveOperator,
+                            requestId,
+                            effectiveTraceId);
+            rbacBindingService.bindPermission(
+                    tenantId,
+                    ownerRole.roleId(),
+                    permission.permissionId(),
+                    effectiveOperator,
+                    requestId,
+                    effectiveTraceId);
+        }
         rbacBindingService.bindMemberRole(
                 tenantId,
                 administrator.memberId(),
@@ -311,4 +348,7 @@ public class TrialOnboardingCompletionApplicationService {
     private static String defaultValue(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value.trim();
     }
+
+    private record DefaultPermission(
+            String code, String domain, String action, String description) {}
 }

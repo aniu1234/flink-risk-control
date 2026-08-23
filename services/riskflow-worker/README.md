@@ -12,4 +12,7 @@
 
 通知、Webhook、Temporal Workflow 和 DLQ 人工重放仍为 planned。
 
+Streaming 主任务只向 `risk.decision.fact.v1` 写不可变事实；MySQL、Redis 和 Webhook
+副作用均由 Worker/Adapter 承担，不再由 Flink 判定算子直接执行。
+
 启动前设置 `DECISION_FACT_WORKER_ENABLED=true`，默认端口为 `8092`。

@@ -1,0 +1,74 @@
+runtimeSecret:
+  create: false
+  existingSecret: riskflow-runtime-secrets
+
+externalServices:
+  mysql:
+    host: riskflow-mysql
+    port: 3306
+    database: riskflow_saas
+  redis:
+    host: riskflow-redis
+    port: 6379
+    database: 0
+  kafka:
+    bootstrapServers: riskflow-kafka:9092
+    eventTopic: risk.event.ingest.v1
+    lateEventTopic: risk.event.late.v1
+    configCommandTopic: riskflow.config.commands
+    decisionFactTopic: risk.decision.fact.v1
+  clickhouse:
+    jdbcUrl: jdbc:clickhouse:http://riskflow-clickhouse:8123/riskflow
+
+services:
+  control:
+    replicaCount: 1
+    image:
+      repository: riskflow/control
+      tag: 2.0.1-k8s
+      pullPolicy: IfNotPresent
+    pdb:
+      enabled: false
+    resources:
+      requests: { cpu: 100m, memory: 384Mi }
+      limits: { cpu: '1', memory: 768Mi }
+  online:
+    replicaCount: 1
+    image:
+      repository: riskflow/online
+      tag: 2.0.1-k8s
+      pullPolicy: IfNotPresent
+    pdb:
+      enabled: false
+    resources:
+      requests: { cpu: 100m, memory: 384Mi }
+      limits: { cpu: '1', memory: 768Mi }
+  worker:
+    replicaCount: 1
+    image:
+      repository: riskflow/worker
+      tag: 2.0.1-k8s
+      pullPolicy: IfNotPresent
+    resources:
+      requests: { cpu: 100m, memory: 320Mi }
+      limits: { cpu: '1', memory: 640Mi }
+  analytics:
+    replicaCount: 1
+    image:
+      repository: riskflow/analytics
+      tag: 2.0.1-k8s.1
+      pullPolicy: IfNotPresent
+    pdb:
+      enabled: false
+    resources:
+      requests: { cpu: 100m, memory: 320Mi }
+      limits: { cpu: '1', memory: 640Mi }
+
+gateway:
+  enabled: false
+
+networkPolicy:
+  enabled: false
+
+flink:
+  enabled: false

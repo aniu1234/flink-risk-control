@@ -52,34 +52,6 @@ export default defineConfig(async ({ command }) => {
       rolldownOptions: {
         output: {
           chunkFileNames: 'assets/[name]-[hash].js',
-          codeSplitting: {
-            groups: [
-              {
-                name: 'react-runtime',
-                test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
-                priority: 40,
-              },
-              {
-                name: 'query-http',
-                test: /node_modules[\\/](@tanstack|axios)[\\/]/,
-                priority: 30,
-              },
-              {
-                name: 'antd-ui',
-                test: /node_modules[\\/](@ant-design|@rc-component|antd|rc-[^\\/]+)[\\/]/,
-                maxSize: 350 * 1024,
-                priority: 20,
-              },
-              {
-                name: 'vendor',
-                test: /node_modules/,
-                minSize: 30 * 1024,
-                maxSize: 350 * 1024,
-                entriesAware: true,
-                priority: 10,
-              },
-            ],
-          },
         },
       },
     },

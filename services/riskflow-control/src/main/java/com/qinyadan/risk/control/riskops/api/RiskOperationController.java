@@ -4,6 +4,7 @@ import com.qinyadan.risk.control.identity.api.RequirePermission;
 import com.qinyadan.risk.control.riskops.api.RiskOperationRequests.*;
 import com.qinyadan.risk.control.riskops.application.RiskOperationApplicationService;
 import com.qinyadan.risk.control.riskops.domain.RiskOperationModels.*;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -67,7 +68,6 @@ public class RiskOperationController {
             @PathVariable String environmentId,
             @PathVariable String decisionId,
             @RequestBody CreateCase request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -76,7 +76,7 @@ public class RiskOperationController {
                                 scope(tenantId, workspaceId, appId, environmentId),
                                 decisionId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -90,7 +90,6 @@ public class RiskOperationController {
             @PathVariable String environmentId,
             @PathVariable String decisionId,
             @RequestBody CreateFeedback request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -99,7 +98,7 @@ public class RiskOperationController {
                                 scope(tenantId, workspaceId, appId, environmentId),
                                 decisionId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -113,7 +112,6 @@ public class RiskOperationController {
             @PathVariable String environmentId,
             @PathVariable String decisionId,
             @RequestBody CreateDisposition request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -122,7 +120,7 @@ public class RiskOperationController {
                                 scope(tenantId, workspaceId, appId, environmentId),
                                 decisionId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -136,7 +134,6 @@ public class RiskOperationController {
             @PathVariable String environmentId,
             @PathVariable String decisionId,
             @RequestBody AddTag request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -145,7 +142,7 @@ public class RiskOperationController {
                                 scope(tenantId, workspaceId, appId, environmentId),
                                 decisionId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -191,14 +188,13 @@ public class RiskOperationController {
             @PathVariable String environmentId,
             @PathVariable String caseId,
             @RequestBody TransitionCase request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return service.transitionCase(
                 scope(tenantId, workspaceId, appId, environmentId),
                 caseId,
                 request,
-                operatorId,
+                TenantContextHolder.require().getSubjectId(),
                 requestId,
                 traceId);
     }
@@ -212,7 +208,6 @@ public class RiskOperationController {
             @PathVariable String environmentId,
             @PathVariable String caseId,
             @RequestBody AddTag request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -221,7 +216,7 @@ public class RiskOperationController {
                                 scope(tenantId, workspaceId, appId, environmentId),
                                 caseId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }

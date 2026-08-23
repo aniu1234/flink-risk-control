@@ -1,268 +1,201 @@
 package com.qinyadan.risk.streaming;
 
-import com.qinyadan.risk.contracts.decision.RiskResult;
+import com.qinyadan.risk.contracts.decision.DecisionFact;
 import com.qinyadan.risk.contracts.event.ActivityEvent;
+import com.qinyadan.risk.contracts.event.Event;
+import com.qinyadan.risk.contracts.event.EventEnvelope;
 import com.qinyadan.risk.contracts.event.LoginEvent;
 import com.qinyadan.risk.contracts.event.OrderEvent;
-import com.qinyadan.risk.kernel.rule.RuleConfig;
-import com.qinyadan.risk.streaming.cep.*;
+import com.qinyadan.risk.contracts.release.RuntimeAck;
+import com.qinyadan.risk.contracts.release.RuntimeCommand;
+import com.qinyadan.risk.streaming.cep.ActivityCepJob;
+import com.qinyadan.risk.streaming.cep.LoginCepJob;
+import com.qinyadan.risk.streaming.cep.OrderCepJob;
+import com.qinyadan.risk.streaming.cep.PatternMatchResult;
 import com.qinyadan.risk.streaming.kafka.KafkaSourceFactory;
+import com.qinyadan.risk.streaming.key.TenantSubjectKey;
+import com.qinyadan.risk.streaming.routing.EventEnvelopeMapper;
+import com.qinyadan.risk.streaming.routing.ScopedEventGuardFunction;
+import com.qinyadan.risk.streaming.runtime.ScopedStreamingDecisionFunction;
 import com.qinyadan.risk.streaming.sink.KafkaSinkFactory;
-import com.qinyadan.risk.streaming.sink.MysqlSinkFunction;
-import com.qinyadan.risk.streaming.sink.RedisSinkFunction;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
+import com.qinyadan.risk.streaming.sink.RuntimeAckHttpSink;
+import java.time.Duration;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
-import org.apache.flink.streaming.api.datastream.AsyncDataStream;
+import org.apache.flink.streaming.api.CheckpointingMode;
 import org.apache.flink.streaming.api.datastream.BroadcastStream;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 
-/**
- * 风控主应用 - Flink 2.2.1
- *
- * <p>架构：Kafka 事件源 -> CEP 模式匹配 -> 广播规则评估 -> 三路输出（Redis + MySQL + Kafka）
- *
- * <p>启动命令: flink run -c com.qinyadan.risk.RiskControlApplication flink-risk-job-2.0.1-SNAPSHOT.jar
- * \ --kafka.bootstrap.servers kafka:9092 \ --mysql.url
- * jdbc:mysql://mysql:3306/risk_control?useSSL=false&serverTimezone=UTC \ --mysql.username root
- * --mysql.password root123 \ --redis.host redis --redis.port 6379 --redis.db 0 \
- * --rule.poll.interval 30000
- *
- * <p>流程: 1. KafkaSource 消费 login-events / order-events / activity-events 2. 规则广播流从 MySQL
- * 定时拉取（parallelism=1） 3. CEP 模式匹配产生 PatternMatchResult 中间结果 4. RuleEvaluationFunction 连接广播规则，通过
- * AviatorRuleEngine 动态评估 5. RiskResult 三路输出： - Redis：实时缓存（供实时查询） - MySQL：异步持久化（供历史分析、Web 后台查询） -
- * Kafka：异步发送到 risk-results topic（供下游系统消费）
- */
-public class RiskControlApplication {
+/** RiskFlow SaaS streaming decision job. */
+public final class RiskControlApplication {
+    private RiskControlApplication() {}
+
     public static void main(String[] args) throws Exception {
-        // ========== 1. 读取配置 ==========
-        String kafkaBootstrapServers = getArg(args, "--kafka.bootstrap.servers", "localhost:9092");
-        String mysqlUrl =
-                getArg(
-                        args,
-                        "--mysql.url",
-                        "jdbc:mysql://localhost:3306/riskflow_saas?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true");
-        String mysqlUsername = getArg(args, "--mysql.username", "root");
-        String mysqlPassword = getArg(args, "--mysql.password", "root123123");
-        String redisHost = getArg(args, "--redis.host", "localhost");
-        int redisPort = Integer.parseInt(getArg(args, "--redis.port", "6379"));
-        int redisDb = Integer.parseInt(getArg(args, "--redis.db", "0"));
-        long rulePollInterval = Long.parseLong(getArg(args, "--rule.poll.interval", "30000"));
+        JobOptions options = JobOptions.parse(args);
+        StreamExecutionEnvironment environment =
+                StreamExecutionEnvironment.getExecutionEnvironment();
+        environment.setParallelism(options.parallelism());
+        environment.enableCheckpointing(
+                options.checkpointIntervalMs(), CheckpointingMode.EXACTLY_ONCE);
 
-        // ========== 2. 创建 Flink 执行环境 ==========
-        StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
-        env.setParallelism(4);
-        env.enableCheckpointing(60000);
+        DataStream<EventEnvelope> source =
+                environment.fromSource(
+                        KafkaSourceFactory.createEnvelopeSource(
+                                options.kafkaBootstrapServers(),
+                                options.eventTopic(),
+                                options.eventGroupId()),
+                        WatermarkStrategy.<EventEnvelope>forBoundedOutOfOrderness(
+                                        Duration.ofSeconds(options.maxOutOfOrderSeconds()))
+                                .withTimestampAssigner((event, ignored) -> event.getOccurredAt())
+                                .withIdleness(Duration.ofSeconds(options.idlePartitionSeconds())),
+                        "risk-event-envelope-source");
 
-        System.out.println("Flink Risk Control Job Started. Flink version: 2.2.1");
-        System.out.println("Kafka: " + kafkaBootstrapServers);
-        System.out.println("MySQL: " + mysqlUrl);
-        System.out.println("Redis: " + redisHost + ":" + redisPort + "/" + redisDb);
-        System.out.println("Rule poll interval: " + rulePollInterval + "ms");
+        SingleOutputStreamOperator<EventEnvelope> guarded =
+                source.keyBy(TenantSubjectKey::from)
+                        .process(
+                                new ScopedEventGuardFunction(
+                                        Duration.ofHours(options.deduplicationTtlHours())))
+                        .name("tenant-event-deduplication-and-late-guard");
+        guarded.getSideOutput(ScopedEventGuardFunction.LATE_EVENTS)
+                .sinkTo(
+                        KafkaSinkFactory.createEventEnvelopeSink(
+                                options.kafkaBootstrapServers(),
+                                options.lateEventTopic(),
+                                options.transactionalIdPrefix() + "-late",
+                                options.kafkaTransactionTimeoutMs()))
+                .name("late-event-kafka-sink");
 
-        // ========== 3. 规则广播流（parallelism=1，避免重复查库） ==========
-        SingleOutputStreamOperator<List<RuleConfig>> ruleStream =
-                env.addSource(
-                                new RuleSourceFunction(
-                                        mysqlUrl, mysqlUsername, mysqlPassword, rulePollInterval))
-                        .setParallelism(1)
-                        .name("mysql-rule-source");
+        DataStream<Event> events =
+                guarded.map(new EventEnvelopeMapper()).returns(Event.class).name("event-router");
+        DataStream<LoginEvent> logins =
+                events.filter(LoginEvent.class::isInstance)
+                        .map(LoginEvent.class::cast)
+                        .returns(LoginEvent.class)
+                        .name("login-events");
+        DataStream<OrderEvent> orders =
+                events.filter(OrderEvent.class::isInstance)
+                        .map(OrderEvent.class::cast)
+                        .returns(OrderEvent.class)
+                        .name("order-events");
+        DataStream<ActivityEvent> activities =
+                events.filter(ActivityEvent.class::isInstance)
+                        .map(ActivityEvent.class::cast)
+                        .returns(ActivityEvent.class)
+                        .name("activity-events");
 
-        BroadcastStream<List<RuleConfig>> ruleBroadcastStream =
-                ruleStream.broadcast(RuleEvaluationFunction.RULE_STATE_DESCRIPTOR);
+        DataStream<PatternMatchResult> matches =
+                LoginCepJob.process(logins.keyBy(TenantSubjectKey::from))
+                        .union(
+                                OrderCepJob.process(orders.keyBy(TenantSubjectKey::from)),
+                                ActivityCepJob.process(activities.keyBy(TenantSubjectKey::from)));
 
-        // ========== 4. Kafka 事件源（新 Source API） ==========
-        // 注意：必须指定 WatermarkStrategy，否则 CEP within() 时间窗口无法推进
-        DataStream<LoginEvent> loginStream =
-                env.fromSource(
-                                KafkaSourceFactory.createLoginSource(kafkaBootstrapServers),
-                                WatermarkStrategy.<LoginEvent>forBoundedOutOfOrderness(
-                                                java.time.Duration.ofSeconds(5))
-                                        .withTimestampAssigner((event, ts) -> event.getTimestamp()),
-                                "kafka-login-source")
-                        .name("login-events")
-                        .setParallelism(2)
-                        .map(
-                                event -> {
-                                    System.out.println(
-                                            "[SOURCE] LoginEvent received: user="
-                                                    + event.getUserId()
-                                                    + ", success="
-                                                    + event.isSuccess()
-                                                    + ", ip="
-                                                    + event.getIp()
-                                                    + ", timestamp="
-                                                    + event.getTimestamp());
-                                    return event;
-                                });
+        DataStream<RuntimeCommand> commands =
+                environment.fromSource(
+                        KafkaSourceFactory.createRuntimeCommandSource(
+                                options.kafkaBootstrapServers(),
+                                options.runtimeCommandTopic(),
+                                options.runtimeCommandGroupId()),
+                        WatermarkStrategy.noWatermarks(),
+                        "runtime-command-source");
+        BroadcastStream<RuntimeCommand> runtimeBroadcast =
+                commands.broadcast(ScopedStreamingDecisionFunction.RUNTIME_STATE);
 
-        DataStream<OrderEvent> orderStream =
-                env.fromSource(
-                                KafkaSourceFactory.createOrderSource(kafkaBootstrapServers),
-                                WatermarkStrategy.<OrderEvent>forBoundedOutOfOrderness(
-                                                java.time.Duration.ofSeconds(5))
-                                        .withTimestampAssigner((event, ts) -> event.getTimestamp()),
-                                "kafka-order-source")
-                        .name("order-events")
-                        .setParallelism(2)
-                        .map(
-                                event -> {
-                                    System.out.println(
-                                            "[SOURCE] OrderEvent received: user="
-                                                    + event.getUserId()
-                                                    + ", amount="
-                                                    + event.getAmount()
-                                                    + ", orderId="
-                                                    + event.getOrderId()
-                                                    + ", timestamp="
-                                                    + event.getTimestamp());
-                                    return event;
-                                });
+        SingleOutputStreamOperator<DecisionFact> facts =
+                matches.keyBy(RiskControlApplication::keyOf)
+                        .connect(runtimeBroadcast)
+                        .process(
+                                new ScopedStreamingDecisionFunction(
+                                        options.runtimeInstancePrefix()))
+                        .name("tenant-scoped-streaming-decision");
+        facts.sinkTo(
+                        KafkaSinkFactory.createDecisionFactSink(
+                                options.kafkaBootstrapServers(),
+                                options.decisionFactTopic(),
+                                options.transactionalIdPrefix() + "-fact",
+                                options.kafkaTransactionTimeoutMs()))
+                .name("decision-fact-kafka-sink");
 
-        DataStream<ActivityEvent> activityStream =
-                env.fromSource(
-                                KafkaSourceFactory.createActivitySource(kafkaBootstrapServers),
-                                WatermarkStrategy.<ActivityEvent>forBoundedOutOfOrderness(
-                                                java.time.Duration.ofSeconds(5))
-                                        .withTimestampAssigner((event, ts) -> event.getTimestamp()),
-                                "kafka-activity-source")
-                        .name("activity-events")
-                        .setParallelism(2)
-                        .map(
-                                event -> {
-                                    System.out.println(
-                                            "[SOURCE] ActivityEvent received: user="
-                                                    + event.getUserId()
-                                                    + ", action="
-                                                    + event.getActionType()
-                                                    + ", activity="
-                                                    + event.getActivityId()
-                                                    + ", timestamp="
-                                                    + event.getTimestamp());
-                                    return event;
-                                });
+        DataStream<RuntimeAck> acknowledgements =
+                facts.getSideOutput(ScopedStreamingDecisionFunction.RUNTIME_ACKS);
+        acknowledgements
+                .sinkTo(
+                        new RuntimeAckHttpSink(
+                                options.controlBaseUrl(), options.runtimeAckTimeoutMs()))
+                .name("runtime-ack-control-sink");
 
-        // ========== 5. CEP 模式匹配（按 userId 分组，确保同一用户的事件序列检测） ==========
-        DataStream<PatternMatchResult> loginMatches =
-                LoginCepJob.process(
-                        loginStream.keyBy(
-                                (org.apache.flink.api.java.functions.KeySelector<
-                                                LoginEvent, String>)
-                                        event -> event.getUserId()));
-        DataStream<PatternMatchResult> orderMatches =
-                OrderCepJob.process(
-                        orderStream.keyBy(
-                                (org.apache.flink.api.java.functions.KeySelector<
-                                                OrderEvent, String>)
-                                        event -> event.getUserId()));
-        DataStream<PatternMatchResult> activityMatches =
-                ActivityCepJob.process(
-                        activityStream.keyBy(
-                                (org.apache.flink.api.java.functions.KeySelector<
-                                                ActivityEvent, String>)
-                                        event -> event.getUserId()));
-
-        DataStream<PatternMatchResult> allMatches =
-                loginMatches
-                        .union(orderMatches, activityMatches)
-                        .map(
-                                result -> {
-                                    System.out.println(
-                                            "[CEP] Pattern matched: user="
-                                                    + result.getUserId()
-                                                    + ", eventType="
-                                                    + result.getEventType()
-                                                    + ", pattern="
-                                                    + result.getPatternType()
-                                                    + ", context="
-                                                    + result.getContext());
-                                    return result;
-                                });
-
-        // ========== 6. 连接广播流，动态规则评估 ==========
-        DataStream<RiskResult> riskResults =
-                allMatches
-                        .connect(ruleBroadcastStream)
-                        .process(new RuleEvaluationFunction())
-                        .name("rule-evaluation")
-                        .map(
-                                result -> {
-                                    System.out.println(
-                                            "[RULE] RiskResult: user="
-                                                    + result.getUserId()
-                                                    + ", event="
-                                                    + result.getEventType()
-                                                    + ", level="
-                                                    + result.getRiskLevel()
-                                                    + ", action="
-                                                    + result.getAction()
-                                                    + ", score="
-                                                    + result.getRiskScore()
-                                                    + ", details="
-                                                    + result.getDetails());
-                                    return result;
-                                });
-
-        // ========== 7. 三路输出 ==========
-
-        // 7a. Redis Sink（实时缓存，供实时查询）
-        riskResults
-                .map(
-                        result -> {
-                            System.out.println(
-                                    "[SINK-REDIS] Writing to Redis: user="
-                                            + result.getUserId()
-                                            + ", key="
-                                            + result.getRedisKey());
-                            return result;
-                        })
-                .sinkTo(new RedisSinkFunction(redisHost, redisPort, redisDb))
-                .name("redis-sink");
-
-        // 7b. MySQL Sink（异步持久化，供历史分析和 Web 后台查询）
-        AsyncDataStream.orderedWait(
-                        riskResults.map(
-                                result -> {
-                                    System.out.println(
-                                            "[SINK-MYSQL] Writing to MySQL: user="
-                                                    + result.getUserId()
-                                                    + ", eventId="
-                                                    + result.getEventId());
-                                    return result;
-                                }),
-                        new MysqlSinkFunction(mysqlUrl, mysqlUsername, mysqlPassword),
-                        60,
-                        TimeUnit.SECONDS,
-                        100)
-                .name("mysql-async-sink");
-
-        // 7c. Kafka Sink（异步发送到 risk-results topic，供下游系统消费）
-        riskResults
-                .map(
-                        result -> {
-                            System.out.println(
-                                    "[SINK-KAFKA] Writing to Kafka: user="
-                                            + result.getUserId()
-                                            + ", level="
-                                            + result.getRiskLevel()
-                                            + ", action="
-                                            + result.getAction());
-                            return result;
-                        })
-                .sinkTo(KafkaSinkFactory.createRiskResultSink(kafkaBootstrapServers))
-                .name("kafka-risk-result-sink");
-
-        env.execute("flink-risk-control-job");
+        environment.execute("riskflow-tenant-scoped-streaming-decision-v1");
     }
 
-    private static String getArg(String[] args, String key, String defaultValue) {
-        for (int i = 0; i < args.length - 1; i++) {
-            if (args[i].equals(key)) {
-                return args[i + 1];
-            }
+    private static TenantSubjectKey keyOf(PatternMatchResult match) {
+        return new TenantSubjectKey(
+                match.getTenantId(),
+                match.getWorkspaceId(),
+                match.getAppId(),
+                match.getEnvironment(),
+                match.getSubjectType(),
+                TenantSubjectKey.sha256(match.getUserId()));
+    }
+
+    record JobOptions(
+            String kafkaBootstrapServers,
+            String eventTopic,
+            String lateEventTopic,
+            String decisionFactTopic,
+            String runtimeCommandTopic,
+            String eventGroupId,
+            String runtimeCommandGroupId,
+            String transactionalIdPrefix,
+            String runtimeInstancePrefix,
+            String controlBaseUrl,
+            int parallelism,
+            long checkpointIntervalMs,
+            int kafkaTransactionTimeoutMs,
+            long runtimeAckTimeoutMs,
+            long maxOutOfOrderSeconds,
+            long idlePartitionSeconds,
+            long deduplicationTtlHours) {
+
+        static JobOptions parse(String[] args) {
+            return new JobOptions(
+                    value(args, "--kafka.bootstrap.servers", "localhost:9092"),
+                    value(args, "--event.topic", "risk.event.ingest.v1"),
+                    value(args, "--late-event.topic", "risk.event.late.v1"),
+                    value(args, "--decision-fact.topic", "risk.decision.fact.v1"),
+                    value(args, "--runtime-command.topic", "riskflow.config.commands"),
+                    value(args, "--event.group-id", "riskflow-streaming-events-v1"),
+                    value(args, "--runtime-command.group-id", "riskflow-streaming-runtime-v1"),
+                    value(args, "--transactional-id-prefix", "riskflow-streaming-v1"),
+                    value(args, "--runtime-instance-prefix", "flink-streaming"),
+                    value(args, "--control.base-url", "http://localhost:8080"),
+                    integer(args, "--parallelism", 4),
+                    positiveLong(args, "--checkpoint.interval.ms", 60_000),
+                    integer(args, "--kafka.transaction.timeout.ms", 600_000),
+                    positiveLong(args, "--runtime-ack.timeout.ms", 3_000),
+                    positiveLong(args, "--max-out-of-order.seconds", 5),
+                    positiveLong(args, "--idle-partition.seconds", 60),
+                    positiveLong(args, "--deduplication-ttl.hours", 24));
         }
-        return defaultValue;
+
+        private static String value(String[] args, String key, String fallback) {
+            for (int index = 0; index < args.length - 1; index++) {
+                if (key.equals(args[index])) return args[index + 1];
+            }
+            return fallback;
+        }
+
+        private static int integer(String[] args, String key, int fallback) {
+            long value = positiveLong(args, key, fallback);
+            if (value > Integer.MAX_VALUE) {
+                throw new IllegalArgumentException(key + " is too large");
+            }
+            return (int) value;
+        }
+
+        private static long positiveLong(String[] args, String key, long fallback) {
+            long value = Long.parseLong(value(args, key, Long.toString(fallback)));
+            if (value <= 0) throw new IllegalArgumentException(key + " must be positive");
+            return value;
+        }
     }
 }

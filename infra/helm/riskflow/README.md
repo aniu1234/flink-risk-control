@@ -36,10 +36,15 @@ stringData:
   clickhouse-username: replace-me
   clickhouse-password: replace-me
   jwt-secret: replace-with-at-least-32-bytes
+  internal-service-assertion: replace-with-at-least-32-random-bytes
+  identity-exchange-secret: replace-with-at-least-32-random-bytes
+  analytics-internal-api-token: replace-with-random-service-token
   mfa-encryption-key: replace-with-base64-encoded-32-byte-key
 ```
 
 `mfa-encryption-key` 必须是 Base64 编码的 32 字节随机 AES 密钥，例如可由受控密钥系统生成。该密钥只注入 `control`，轮换前必须先制定已有 TOTP Secret 的重加密方案，禁止直接替换导致用户因子不可解密。
+
+`internal-service-assertion` 用于 Control、Online 与 Flink 的内部回调认证；`identity-exchange-secret` 用于 IdP 身份交换；`analytics-internal-api-token` 只用于集群内 Analytics 查询。三者不得复用，也不得通过 Gateway 暴露。升级既有 Secret 时必须先补齐这些键，否则相关调用会按 fail-closed 拒绝。
 
 本地临时环境也可设置 `runtimeSecret.create=true` 并通过私有 values 文件传值；禁止提交该文件。
 
@@ -80,7 +85,7 @@ services:
 
 ## Flink 边界
 
-Chart 默认关闭 Flink。当前 Job 主要通过命令行参数读取连接配置，而 Kubernetes Secret 只安全注入为环境变量；在 Job 完成环境变量 Adapter 前，不应把数据库密码写入 `flink.jobArgs`。生产启用还必须将 checkpoint/savepoint URI 替换为真实的持久化对象存储地址。
+Chart 默认关闭 Flink。Runtime ACK 的内部服务断言已通过环境变量注入，禁止放进 `flink.jobArgs`；其余连接参数仍主要通过命令行参数读取。生产启用还必须将 checkpoint/savepoint URI 替换为真实的持久化对象存储地址。
 
 Apache Flink Kubernetes Operator 安装与 CRD 说明：
 

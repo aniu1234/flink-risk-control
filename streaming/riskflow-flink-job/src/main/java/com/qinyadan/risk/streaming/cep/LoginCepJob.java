@@ -1,6 +1,7 @@
 package com.qinyadan.risk.streaming.cep;
 
 import com.qinyadan.risk.contracts.event.LoginEvent;
+import com.qinyadan.risk.streaming.key.TenantSubjectKey;
 import java.util.*;
 import org.apache.flink.cep.CEP;
 import org.apache.flink.cep.PatternSelectFunction;
@@ -12,12 +13,13 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 登录风控 CEP 处理任务（Flink 2.x 兼容） 只负责 CEP 模式匹配，输出 PatternMatchResult 中间结果 动态规则解析由下游
- * RuleEvaluationFunction（广播处理）完成
+ * ScopedStreamingDecisionFunction（按四级 Scope 广播处理）完成
  */
 public class LoginCepJob {
     private static final Logger logger = LoggerFactory.getLogger(LoginCepJob.class);
 
-    public static DataStream<PatternMatchResult> process(KeyedStream<LoginEvent, String> input) {
+    public static DataStream<PatternMatchResult> process(
+            KeyedStream<LoginEvent, TenantSubjectKey> input) {
 
         // 模式1: 登录失败多次
         Pattern<LoginEvent, ?> failurePattern = PatternFactory.createLoginFailurePattern();
@@ -42,12 +44,9 @@ public class LoginCepJob {
 
                                         LoginEvent firstEvent = allEvents.get(0);
 
+                                        LoginEvent latest = allEvents.get(allEvents.size() - 1);
                                         PatternMatchResult result =
-                                                new PatternMatchResult(
-                                                        firstEvent.getUserId(),
-                                                        "LOGIN",
-                                                        "LOGIN_FAILURE");
-                                        result.setEventId(UUID.randomUUID().toString());
+                                                PatternMatchResult.from(latest, "LOGIN_FAILURE");
                                         result.setContext(
                                                 buildLoginContext(allEvents, "LOGIN_FAILURE"));
                                         result.setDetails(buildFailureDetails(allEvents));
@@ -85,11 +84,8 @@ public class LoginCepJob {
                                         LoginEvent currEvent = secondList.get(0);
 
                                         PatternMatchResult result =
-                                                new PatternMatchResult(
-                                                        currEvent.getUserId(),
-                                                        "LOGIN",
-                                                        "LOCATION_CHANGE");
-                                        result.setEventId(UUID.randomUUID().toString());
+                                                PatternMatchResult.from(
+                                                        currEvent, "LOCATION_CHANGE");
 
                                         Map<String, Object> context =
                                                 buildLoginContext(secondList, "LOCATION_CHANGE");

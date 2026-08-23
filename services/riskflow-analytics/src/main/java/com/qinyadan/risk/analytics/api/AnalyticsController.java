@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping(
-        "/api/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environment}/analytics")
+        "/internal/v1/analytics/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environment}")
 public class AnalyticsController {
     private final ClickHouseDecisionRepository repository;
 

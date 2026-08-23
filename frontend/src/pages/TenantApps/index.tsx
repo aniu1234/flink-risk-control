@@ -60,6 +60,7 @@ import { activateTotp, createStepUpGrant, enrollTotp, getMfaStatus, type TotpEnr
 const { Title, Text } = Typography;
 type CreateKind = 'workspace' | 'application' | 'environment';
 type LifecycleOperation = CreateTenantLifecycleRequest['operation'];
+type RecordedLifecycleOperation = TenantLifecycleTaskView['operation'];
 type FormValues = Record<string, string | number | boolean | undefined>;
 
 export default function TenantApps() {
@@ -493,32 +494,17 @@ function LifecycleActions({
   const disabled = !writable || busy;
   if (status === 'ACTIVE' || status === 'TRIAL')
     return (
-      <>
-        <Button icon={<PauseCircleOutlined />} disabled={disabled} onClick={() => onAction('PAUSE')}>
-          暂停
-        </Button>
-        <Button danger icon={<StopOutlined />} disabled={disabled} onClick={() => onAction('SUSPEND')}>
-          停用
-        </Button>
-      </>
+      <Button icon={<PauseCircleOutlined />} disabled={disabled} onClick={() => onAction('PAUSE')}>
+        暂停
+      </Button>
     );
   if (status === 'PAUSED')
     return (
-      <>
-        <Button type="primary" icon={<PlayCircleOutlined />} disabled={disabled} onClick={() => onAction('RESUME')}>
-          恢复
-        </Button>
-        <Button danger icon={<StopOutlined />} disabled={disabled} onClick={() => onAction('SUSPEND')}>
-          停用
-        </Button>
-      </>
-    );
-  if (status === 'SUSPENDED' || status === 'RESTRICTED')
-    return (
       <Button type="primary" icon={<PlayCircleOutlined />} disabled={disabled} onClick={() => onAction('RESUME')}>
-        恢复租户
+        恢复
       </Button>
     );
+  if (status === 'SUSPENDED' || status === 'RESTRICTED') return <Tag color="red">仅平台治理角色可解除</Tag>;
   return null;
 }
 
@@ -896,10 +882,10 @@ function statusColor(status: string) {
     )[status] || 'blue'
   );
 }
-function operationLabel(operation: LifecycleOperation) {
+function operationLabel(operation: RecordedLifecycleOperation) {
   return ({ PAUSE: '暂停租户', SUSPEND: '停用租户', RESUME: '恢复租户' } as const)[operation];
 }
-function operationNotice(operation: LifecycleOperation) {
+function operationNotice(operation: RecordedLifecycleOperation) {
   return (
     {
       PAUSE: '暂停后在线流量与凭证将暂时不可用',
@@ -908,7 +894,7 @@ function operationNotice(operation: LifecycleOperation) {
     } as const
   )[operation];
 }
-function operationIcon(operation: LifecycleOperation) {
+function operationIcon(operation: RecordedLifecycleOperation) {
   if (operation === 'RESUME') return <PlayCircleOutlined />;
   if (operation === 'PAUSE') return <PauseCircleOutlined />;
   return <StopOutlined />;

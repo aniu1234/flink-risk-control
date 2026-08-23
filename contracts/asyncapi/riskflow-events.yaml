@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: RiskFlow Event Contracts
-  version: 1.4.0
+  version: 1.5.0
   description: Versioned ingestion, decision fact and DLQ operations implemented by RiskFlow runtimes.
 defaultContentType: application/json
 channels:
@@ -9,6 +9,14 @@ channels:
     address: risk.event.ingest.v1
     messages:
       eventEnvelope: { $ref: '#/components/messages/EventEnvelope' }
+  riskEventLate:
+    address: risk.event.late.v1
+    messages:
+      eventEnvelope: { $ref: '#/components/messages/EventEnvelope' }
+  runtimeCommands:
+    address: riskflow.config.commands
+    messages:
+      runtimeCommand: { $ref: '#/components/messages/RuntimeCommand' }
   riskDecisionFact:
     address: risk.decision.fact.v1
     messages:
@@ -30,6 +38,14 @@ operations:
     action: receive
     summary: Flink consumes versioned ingress events
     channel: { $ref: '#/channels/riskEventIngest' }
+  publishLateRiskEvent:
+    action: send
+    summary: Flink publishes events that arrived behind the current event-time watermark
+    channel: { $ref: '#/channels/riskEventLate' }
+  consumeRuntimeCommand:
+    action: receive
+    summary: Online and Flink runtimes consume versioned PREPARE/ACTIVATE commands
+    channel: { $ref: '#/channels/runtimeCommands' }
   publishDecisionFact:
     action: send
     summary: Control Outbox publishes an append-only decision fact accepted from Online or streaming runtimes
@@ -59,6 +75,18 @@ components:
       title: Event envelope v1
       contentType: application/json
       payload: { $ref: '../json-schema/event-envelope.v1.json' }
+    RuntimeCommand:
+      name: RuntimeCommand
+      title: Runtime snapshot command v1
+      contentType: application/json
+      headers:
+        type: object
+        required: [event-type]
+        properties:
+          event-type:
+            type: string
+            enum: [CONFIG_PREPARE_REQUESTED, CONFIG_ACTIVATE_REQUESTED, CONFIG_ROLLBACK_REQUESTED]
+      payload: { $ref: '../json-schema/runtime-command.v1.json' }
     DecisionFact:
       name: DecisionFact
       title: Decision fact v1

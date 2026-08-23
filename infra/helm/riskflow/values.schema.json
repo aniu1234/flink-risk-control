@@ -6,32 +6,71 @@
     "global": {
       "type": "object",
       "properties": {
-        "imageRegistry": {"type": "string"},
-        "imagePullSecrets": {"type": "array", "items": {"type": "object"}}
+        "imageRegistry": { "type": "string" },
+        "imagePullSecrets": { "type": "array", "items": { "type": "object" } }
       }
     },
     "runtimeSecret": {
       "type": "object",
       "required": ["create", "existingSecret"],
       "properties": {
-        "create": {"type": "boolean"},
-        "existingSecret": {"type": "string"},
+        "create": { "type": "boolean" },
+        "existingSecret": { "type": "string" },
         "values": {
           "type": "object",
           "properties": {
-            "mysqlUsername": {"type": "string"},
-            "mysqlPassword": {"type": "string"},
-            "redisPassword": {"type": "string"},
-            "clickhouseUsername": {"type": "string"},
-            "clickhousePassword": {"type": "string"},
-            "jwtSecret": {"type": "string"},
+            "mysqlUsername": { "type": "string" },
+            "mysqlPassword": { "type": "string" },
+            "redisPassword": { "type": "string" },
+            "clickhouseUsername": { "type": "string" },
+            "clickhousePassword": { "type": "string" },
+            "jwtSecret": { "type": "string" },
+            "internalServiceAssertion": { "type": "string" },
+            "identityExchangeSecret": { "type": "string" },
+            "analyticsInternalApiToken": { "type": "string" },
             "mfaEncryptionKey": {
               "type": "string",
               "description": "Base64-encoded 32-byte AES key used to protect TOTP secrets"
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "create": { "const": true } },
+            "required": ["create"]
+          },
+          "then": {
+            "required": ["values"],
+            "properties": {
+              "values": {
+                "required": [
+                  "mysqlUsername",
+                  "mysqlPassword",
+                  "redisPassword",
+                  "clickhouseUsername",
+                  "jwtSecret",
+                  "internalServiceAssertion",
+                  "identityExchangeSecret",
+                  "analyticsInternalApiToken",
+                  "mfaEncryptionKey"
+                ],
+                "properties": {
+                  "internalServiceAssertion": { "minLength": 32 },
+                  "identityExchangeSecret": { "minLength": 32 },
+                  "analyticsInternalApiToken": { "minLength": 32 }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "existingSecret": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      ]
     },
     "externalServices": {
       "type": "object",
@@ -44,16 +83,16 @@
         "type": "object",
         "required": ["enabled", "image", "containerPort", "resources"],
         "properties": {
-          "enabled": {"type": "boolean"},
-          "replicaCount": {"type": "integer", "minimum": 1},
-          "containerPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+          "enabled": { "type": "boolean" },
+          "replicaCount": { "type": "integer", "minimum": 1 },
+          "containerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
           "image": {
             "type": "object",
             "required": ["repository", "pullPolicy"],
             "properties": {
-              "repository": {"type": "string", "minLength": 1},
-              "tag": {"type": "string"},
-              "pullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]}
+              "repository": { "type": "string", "minLength": 1 },
+              "tag": { "type": "string" },
+              "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
             }
           }
         }
@@ -61,19 +100,19 @@
     },
     "gateway": {
       "type": "object",
-      "properties": {"enabled": {"type": "boolean"}}
+      "properties": { "enabled": { "type": "boolean" } }
     },
     "networkPolicy": {
       "type": "object",
-      "properties": {"enabled": {"type": "boolean"}}
+      "properties": { "enabled": { "type": "boolean" } }
     },
     "flink": {
       "type": "object",
       "properties": {
-        "enabled": {"type": "boolean"},
-        "flinkVersion": {"type": "string", "pattern": "^v[0-9]+_[0-9]+$"},
-        "parallelism": {"type": "integer", "minimum": 1},
-        "upgradeMode": {"enum": ["stateless", "savepoint", "last-state"]}
+        "enabled": { "type": "boolean" },
+        "flinkVersion": { "type": "string", "pattern": "^v[0-9]+_[0-9]+$" },
+        "parallelism": { "type": "integer", "minimum": 1 },
+        "upgradeMode": { "enum": ["stateless", "savepoint", "last-state"] }
       }
     }
   },

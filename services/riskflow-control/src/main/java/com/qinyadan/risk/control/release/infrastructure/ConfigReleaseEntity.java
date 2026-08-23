@@ -29,6 +29,16 @@ public class ConfigReleaseEntity {
     private String executeLockOwner;
     private String rollbackTriggerCondition;
     private String releaseNote;
+    private String deploymentStage;
+    private Integer deploymentAttemptCount;
+    private Integer maxDeploymentAttempts;
+    private Integer ackTimeoutSeconds;
+    private LocalDateTime ackDeadlineAt;
+    private Boolean autoRollback;
+    private String rollbackOfReleaseId;
+    private String rollbackReleaseId;
+    private String failureCode;
+    private String failureMessage;
     private String rowStatus;
     private LocalDateTime createdAt;
     private String createdBy;
@@ -196,6 +206,86 @@ public class ConfigReleaseEntity {
 
     public void setReleaseNote(String v) {
         releaseNote = v;
+    }
+
+    public String getDeploymentStage() {
+        return deploymentStage;
+    }
+
+    public void setDeploymentStage(String v) {
+        deploymentStage = v;
+    }
+
+    public Integer getDeploymentAttemptCount() {
+        return deploymentAttemptCount;
+    }
+
+    public void setDeploymentAttemptCount(Integer v) {
+        deploymentAttemptCount = v;
+    }
+
+    public Integer getMaxDeploymentAttempts() {
+        return maxDeploymentAttempts;
+    }
+
+    public void setMaxDeploymentAttempts(Integer v) {
+        maxDeploymentAttempts = v;
+    }
+
+    public Integer getAckTimeoutSeconds() {
+        return ackTimeoutSeconds;
+    }
+
+    public void setAckTimeoutSeconds(Integer v) {
+        ackTimeoutSeconds = v;
+    }
+
+    public LocalDateTime getAckDeadlineAt() {
+        return ackDeadlineAt;
+    }
+
+    public void setAckDeadlineAt(LocalDateTime v) {
+        ackDeadlineAt = v;
+    }
+
+    public Boolean getAutoRollback() {
+        return autoRollback;
+    }
+
+    public void setAutoRollback(Boolean v) {
+        autoRollback = v;
+    }
+
+    public String getRollbackOfReleaseId() {
+        return rollbackOfReleaseId;
+    }
+
+    public void setRollbackOfReleaseId(String v) {
+        rollbackOfReleaseId = v;
+    }
+
+    public String getRollbackReleaseId() {
+        return rollbackReleaseId;
+    }
+
+    public void setRollbackReleaseId(String v) {
+        rollbackReleaseId = v;
+    }
+
+    public String getFailureCode() {
+        return failureCode;
+    }
+
+    public void setFailureCode(String v) {
+        failureCode = v;
+    }
+
+    public String getFailureMessage() {
+        return failureMessage;
+    }
+
+    public void setFailureMessage(String v) {
+        failureMessage = v;
     }
 
     public String getRowStatus() {

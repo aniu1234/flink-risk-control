@@ -7,6 +7,7 @@ export interface SessionView {
   jti: string;
   expiresInSeconds: number;
   refreshExpiresInSeconds: number;
+  actorType: 'TENANT';
   userId: string;
   memberId: string;
   tenantId: string;
@@ -15,7 +16,7 @@ export interface SessionView {
   environment: string;
 }
 
-export type SessionPurpose = 'WEB' | 'ADMIN_API' | 'SUPPORT_TOOL' | 'EMERGENCY_TOOL';
+export type SessionPurpose = 'WEB' | 'ADMIN_API' | 'PLATFORM_ADMIN' | 'SUPPORT_TOOL' | 'EMERGENCY_TOOL';
 
 export interface SessionRequest {
   memberId: string;

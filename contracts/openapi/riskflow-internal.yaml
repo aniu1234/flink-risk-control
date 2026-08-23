@@ -1,8 +1,46 @@
 openapi: 3.1.0
 info:
   title: RiskFlow Internal Service API
-  version: 1.0.0
+  version: 1.1.0
 paths:
+  /internal/v1/releases/acks:
+    post:
+      operationId: acknowledgeReleaseRuntime
+      parameters:
+        - { $ref: '#/components/parameters/ServiceAssertion' }
+        - { name: X-Request-Id, in: header, required: true, schema: { type: string } }
+        - { name: X-Trace-Id, in: header, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RuntimeAck' }
+      responses:
+        '200': { description: Runtime ACK accepted }
+        '401': { description: Service assertion is missing or invalid }
+  /internal/v1/analytics/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environment}/decision-summary:
+    get:
+      operationId: getInternalDecisionSummary
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { name: workspaceId, in: path, required: true, schema: { type: string } }
+        - { name: appId, in: path, required: true, schema: { type: string } }
+        - { name: environment, in: path, required: true, schema: { type: string } }
+        - { name: X-RiskFlow-Tenant-Id, in: header, required: true, schema: { type: string } }
+        - { name: X-RiskFlow-Workspace-Id, in: header, required: true, schema: { type: string } }
+        - { name: X-RiskFlow-App-Id, in: header, required: true, schema: { type: string } }
+        - { name: X-RiskFlow-Environment, in: header, required: true, schema: { type: string } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      security: [{ internalBearer: [] }]
+      responses:
+        '200':
+          description: Tenant-scoped decision summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecisionSummary' }
+        '401': { description: Internal caller authentication failed }
+        '404': { description: Trusted scope did not match requested scope }
   /internal/v1/production-onboardings/{taskId}/steps/{stepCode}/execute:
     post:
       operationId: executeProductionOnboardingActivity
@@ -50,6 +88,8 @@ paths:
       responses:
         '204': { description: Task marked failed }
 components:
+  securitySchemes:
+    internalBearer: { type: http, scheme: bearer }
   parameters:
     TaskId:
       name: taskId
@@ -69,6 +109,31 @@ components:
       required: true
       schema: { type: string, minLength: 32 }
   schemas:
+    RuntimeAck:
+      type: object
+      required: [releaseId, tenantId, workspaceId, appId, environmentId, runtimeType, instanceId, stage, status]
+      properties:
+        releaseId: { type: string }
+        tenantId: { type: string }
+        workspaceId: { type: string }
+        appId: { type: string }
+        environmentId: { type: string }
+        runtimeType: { type: string }
+        instanceId: { type: string }
+        stage: { type: string }
+        status: { type: string }
+        runtimeVersion: { type: string }
+        message: { type: string }
+    DecisionSummary:
+      type: object
+      required: [decisionCount, highRiskCount, blockedCount, from, to]
+      properties:
+        decisionCount: { type: integer, format: int64 }
+        highRiskCount: { type: integer, format: int64 }
+        blockedCount: { type: integer, format: int64 }
+        averageRiskScore: { type: number }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
     ProductionOnboardingCommand:
       type: object
       required: [taskId, tenantId, workspaceId, appId, environmentId, releaseId, requestId]

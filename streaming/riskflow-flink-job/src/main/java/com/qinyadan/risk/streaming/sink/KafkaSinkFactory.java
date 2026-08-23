@@ -1,10 +1,14 @@
 package com.qinyadan.risk.streaming.sink;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.qinyadan.risk.contracts.decision.DecisionFact;
 import com.qinyadan.risk.contracts.decision.RiskResult;
+import com.qinyadan.risk.contracts.event.EventEnvelope;
+import com.qinyadan.risk.streaming.key.TenantSubjectKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import org.apache.flink.api.common.serialization.SerializationSchema;
+import org.apache.flink.connector.base.DeliveryGuarantee;
 import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchema;
 import org.apache.flink.connector.kafka.sink.KafkaSink;
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -18,6 +22,74 @@ public class KafkaSinkFactory {
 
     private static final String RISK_RESULT_TOPIC = "risk-results";
     private static final ObjectMapper objectMapper = new ObjectMapper();
+
+    public static KafkaSink<DecisionFact> createDecisionFactSink(
+            String bootstrapServers,
+            String topic,
+            String transactionalIdPrefix,
+            int transactionTimeoutMs) {
+        return KafkaSink.<DecisionFact>builder()
+                .setBootstrapServers(bootstrapServers)
+                .setDeliveryGuarantee(DeliveryGuarantee.EXACTLY_ONCE)
+                .setTransactionalIdPrefix(transactionalIdPrefix)
+                .setKafkaProducerConfig(transactionProperties(transactionTimeoutMs))
+                .setRecordSerializer(
+                        KafkaRecordSerializationSchema.<DecisionFact>builder()
+                                .setTopic(topic)
+                                .setKeySerializationSchema(
+                                        fact ->
+                                                String.join(
+                                                                "|",
+                                                                fact.getTenantId(),
+                                                                fact.getWorkspaceId(),
+                                                                fact.getAppId(),
+                                                                fact.getEnvironment(),
+                                                                TenantSubjectKey.sha256(
+                                                                        fact.getSubjectId()))
+                                                        .getBytes(StandardCharsets.UTF_8))
+                                .setValueSerializationSchema(new JsonSerializationSchema<>())
+                                .build())
+                .build();
+    }
+
+    public static KafkaSink<EventEnvelope> createEventEnvelopeSink(
+            String bootstrapServers,
+            String topic,
+            String transactionalIdPrefix,
+            int transactionTimeoutMs) {
+        return KafkaSink.<EventEnvelope>builder()
+                .setBootstrapServers(bootstrapServers)
+                .setDeliveryGuarantee(DeliveryGuarantee.EXACTLY_ONCE)
+                .setTransactionalIdPrefix(transactionalIdPrefix)
+                .setKafkaProducerConfig(transactionProperties(transactionTimeoutMs))
+                .setRecordSerializer(
+                        KafkaRecordSerializationSchema.<EventEnvelope>builder()
+                                .setTopic(topic)
+                                .setKeySerializationSchema(
+                                        event ->
+                                                String.join(
+                                                                "|",
+                                                                event.getTenantId(),
+                                                                event.getWorkspaceId(),
+                                                                event.getAppId(),
+                                                                event.getEnvironment(),
+                                                                TenantSubjectKey.sha256(
+                                                                        event.getSubjectId()))
+                                                        .getBytes(StandardCharsets.UTF_8))
+                                .setValueSerializationSchema(new JsonSerializationSchema<>())
+                                .build())
+                .build();
+    }
+
+    private static Properties transactionProperties(int transactionTimeoutMs) {
+        if (transactionTimeoutMs <= 0) {
+            throw new IllegalArgumentException("transactionTimeoutMs must be positive");
+        }
+        Properties properties = new Properties();
+        properties.put(
+                ProducerConfig.TRANSACTION_TIMEOUT_CONFIG, Integer.toString(transactionTimeoutMs));
+        return properties;
+    }
 
     /**
      * 创建风险结果 KafkaSink
@@ -69,6 +141,21 @@ public class KafkaSinkFactory {
         @Override
         public void open(InitializationContext context) throws Exception {
             // no-op
+        }
+    }
+
+    private static final class JsonSerializationSchema<T> implements SerializationSchema<T> {
+        private static final long serialVersionUID = 1L;
+        private transient ObjectMapper mapper;
+
+        @Override
+        public byte[] serialize(T element) {
+            try {
+                if (mapper == null) mapper = new ObjectMapper();
+                return mapper.writeValueAsBytes(element);
+            } catch (Exception failure) {
+                throw new IllegalStateException("Failed to serialize Kafka value", failure);
+            }
         }
     }
 }

@@ -13,6 +13,7 @@ public class RuleVersionEntity {
 
     private String ruleId;
     private String tenantId;
+    private String workspaceId;
     private String appId;
     private String environmentId;
     private Long versionNo;
@@ -66,6 +67,14 @@ public class RuleVersionEntity {
 
     public void setTenantId(String v) {
         tenantId = v;
+    }
+
+    public String getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(String v) {
+        workspaceId = v;
     }
 
     public String getAppId() {

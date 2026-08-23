@@ -2,6 +2,7 @@ package com.qinyadan.risk.control.tenant.api;
 
 import com.qinyadan.risk.control.identity.api.RequirePermission;
 import com.qinyadan.risk.control.tenant.application.EnvironmentApplicationService;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +31,6 @@ public class EnvironmentController {
             @PathVariable String workspaceId,
             @PathVariable String appId,
             @RequestBody CreateEnvironmentRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -40,7 +40,7 @@ public class EnvironmentController {
                                 workspaceId,
                                 appId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }

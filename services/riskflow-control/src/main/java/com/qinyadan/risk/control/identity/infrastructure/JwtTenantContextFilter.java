@@ -1,6 +1,8 @@
 package com.qinyadan.risk.control.identity.infrastructure;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.qinyadan.risk.platform.context.PlatformContext;
+import com.qinyadan.risk.platform.context.PlatformContextHolder;
 import com.qinyadan.risk.platform.context.TenantContext;
 import com.qinyadan.risk.platform.context.TenantContextHolder;
 import jakarta.servlet.FilterChain;
@@ -56,15 +58,21 @@ public class JwtTenantContextFilter extends OncePerRequestFilter {
                 return;
             }
 
-            TenantContext context =
-                    TenantContext.fromTrustedClaims(
-                            token.tenantId(),
-                            token.workspaceId(),
-                            token.appId(),
-                            token.environment(),
-                            token.userId());
-            TenantContextHolder.set(context);
-            request.setAttribute(TenantContextHolder.REQUEST_ATTRIBUTE, context);
+            if (JwtTokenService.PLATFORM_ACTOR.equals(token.actorType())) {
+                PlatformContext context = PlatformContext.fromTrustedClaims(token.userId());
+                PlatformContextHolder.set(context);
+                request.setAttribute(PlatformContextHolder.REQUEST_ATTRIBUTE, context);
+            } else {
+                TenantContext context =
+                        TenantContext.fromTrustedClaims(
+                                token.tenantId(),
+                                token.workspaceId(),
+                                token.appId(),
+                                token.environment(),
+                                token.userId());
+                TenantContextHolder.set(context);
+                request.setAttribute(TenantContextHolder.REQUEST_ATTRIBUTE, context);
+            }
             request.setAttribute(
                     StepUpInterceptor.SESSION_ATTRIBUTE, session.getIdentitySessionId());
             LocalDateTime seenAt = LocalDateTime.now();
@@ -75,14 +83,23 @@ public class JwtTenantContextFilter extends OncePerRequestFilter {
             unauthorized(response, "access token is invalid");
         } finally {
             TenantContextHolder.clear();
+            PlatformContextHolder.clear();
         }
     }
 
     private static boolean sameSession(
             JwtTokenService.VerifiedToken token, IdentitySessionEntity session) {
-        return Objects.equals(token.userId(), session.getUserId())
-                && Objects.equals(token.memberId(), session.getMembershipId())
-                && Objects.equals(token.tenantId(), session.getTenantId());
+        boolean identityMatches =
+                Objects.equals(token.userId(), session.getUserId())
+                        && Objects.equals(token.memberId(), session.getMembershipId())
+                        && (JwtTokenService.PLATFORM_ACTOR.equals(token.actorType())
+                                == "PLATFORM_ADMIN".equals(session.getSessionPurpose()));
+        if (!identityMatches) return false;
+        if (JwtTokenService.PLATFORM_ACTOR.equals(token.actorType())) return true;
+        return Objects.equals(token.tenantId(), session.getTenantId())
+                && Objects.equals(token.workspaceId(), session.getWorkspaceId())
+                && Objects.equals(token.appId(), session.getAppId())
+                && Objects.equals(token.environment(), session.getEnvironmentId());
     }
 
     private static void unauthorized(HttpServletResponse response, String message)

@@ -284,7 +284,7 @@ CREATE TABLE IF NOT EXISTS `identity_session` (
   `tenant_id` CHAR(26) DEFAULT NULL COMMENT '当前租户ID',
   `membership_id` CHAR(26) DEFAULT NULL COMMENT '租户成员ID',
   `session_token_jti` VARCHAR(128) NOT NULL COMMENT '会话令牌JTI',
-  `session_purpose` ENUM('WEB','ADMIN_API','SUPPORT_TOOL','EMERGENCY_TOOL') NOT NULL DEFAULT 'WEB',
+  `session_purpose` ENUM('WEB','ADMIN_API','PLATFORM_ADMIN','SUPPORT_TOOL','EMERGENCY_TOOL') NOT NULL DEFAULT 'WEB',
   `device_id_hash` VARCHAR(128) DEFAULT NULL,
   `device_name` VARCHAR(128) DEFAULT NULL,
   `login_ip_hash` VARCHAR(64) DEFAULT NULL,
@@ -1087,6 +1087,16 @@ CREATE TABLE IF NOT EXISTS `config_release` (
   `execute_lock_owner` CHAR(26) DEFAULT NULL,
   `rollback_trigger_condition` JSON DEFAULT NULL,
   `status_comment` VARCHAR(255) DEFAULT NULL,
+  `deployment_stage` VARCHAR(32) DEFAULT NULL,
+  `deployment_attempt_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `max_deployment_attempts` INT UNSIGNED NOT NULL DEFAULT 3,
+  `ack_timeout_seconds` INT UNSIGNED NOT NULL DEFAULT 60,
+  `ack_deadline_at` DATETIME(6) DEFAULT NULL,
+  `auto_rollback` TINYINT(1) NOT NULL DEFAULT 1,
+  `rollback_of_release_id` CHAR(26) DEFAULT NULL,
+  `rollback_release_id` CHAR(26) DEFAULT NULL,
+  `failure_code` VARCHAR(64) DEFAULT NULL,
+  `failure_message` VARCHAR(255) DEFAULT NULL,
   `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `created_by` CHAR(26) DEFAULT NULL,
@@ -1100,7 +1110,8 @@ CREATE TABLE IF NOT EXISTS `config_release` (
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`release_id`),
   UNIQUE KEY `uk_release_no` (`tenant_id`, `release_no`),
-  INDEX `idx_release_status` (`tenant_id`, `release_status`, `created_at`)
+  INDEX `idx_release_status` (`tenant_id`, `release_status`, `created_at`),
+  INDEX `idx_release_ack_deadline` (`release_status`, `ack_deadline_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='策略发布单';
 
 CREATE TABLE IF NOT EXISTS `release_command` (
@@ -3053,7 +3064,7 @@ CREATE TABLE IF NOT EXISTS `audit_log` (
   `environment_id` CHAR(26) DEFAULT NULL,
   `actor_user_id` CHAR(26) DEFAULT NULL,
   `actor_membership_id` CHAR(26) DEFAULT NULL,
-  `actor_type` ENUM('USER','SYSTEM','TASK','WEBHOOK','JOB') NOT NULL DEFAULT 'USER',
+  `actor_type` ENUM('USER','PLATFORM','SYSTEM','TASK','WEBHOOK','JOB') NOT NULL DEFAULT 'USER',
   `support_session_id` CHAR(26) DEFAULT NULL,
   `resource_type` VARCHAR(64) NOT NULL,
   `resource_id` VARCHAR(128) DEFAULT NULL,

@@ -5,6 +5,7 @@ import com.qinyadan.risk.control.identity.application.SessionClientMetadata;
 import com.qinyadan.risk.control.identity.infrastructure.IdentitySecurityEventRecorder;
 import com.qinyadan.risk.control.identity.infrastructure.SessionClientMetadataFactory;
 import com.qinyadan.risk.control.identity.infrastructure.TrustedIdentityExchangeVerifier;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -74,10 +75,10 @@ public class IdentitySessionController {
     @RequirePermission("identity.session.revoke")
     public ResponseEntity<Void> revoke(
             @PathVariable String jti,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        identitySessionApplicationService.revoke(jti, operatorId, requestId, traceId);
+        identitySessionApplicationService.revoke(
+                jti, TenantContextHolder.require().getSubjectId(), requestId, traceId);
         return ResponseEntity.noContent().build();
     }
 }

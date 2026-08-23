@@ -32,6 +32,7 @@ import {
 } from 'antd';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import PublicLayout from '@/pages/public/PublicLayout';
 import { AuthProvider, useAuth } from './AuthContext';
 import { ScopeProvider } from './ScopeContext';
 import { ConsoleCommandPalette } from './ConsoleCommandPalette';
@@ -40,7 +41,16 @@ import type { ScopeSelection, ServerMenu } from '@/types/auth';
 import '@/App.css';
 import '@/styles/auth-shell.css';
 
-const Landing = lazy(() => import('@/pages/Landing'));
+// 官网公共门户页面（多页路由）
+const Home = lazy(() => import('@/pages/public/Home'));
+const Product = lazy(() => import('@/pages/public/Product'));
+const Solutions = lazy(() => import('@/pages/public/Solutions'));
+const Architecture = lazy(() => import('@/pages/public/Architecture'));
+const Pricing = lazy(() => import('@/pages/public/Pricing'));
+const Docs = lazy(() => import('@/pages/public/Docs'));
+const PublicSupport = lazy(() => import('@/pages/public/Support'));
+const Legal = lazy(() => import('@/pages/public/Legal'));
+const Trial = lazy(() => import('@/pages/public/Trial'));
 const LoginPage = lazy(() => import('@/pages/Auth/Login'));
 const Overview = lazy(() => import('@/pages/Overview'));
 const Strategies = lazy(() => import('@/pages/Strategies'));
@@ -65,7 +75,17 @@ export default function RootApp() {
       <AuthProvider>
         <Suspense fallback={<SessionSplash label="正在加载应用模块" />}>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/product" element={<Product />} />
+              <Route path="/solutions" element={<Solutions />} />
+              <Route path="/architecture" element={<Architecture />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/docs" element={<Docs />} />
+              <Route path="/support" element={<PublicSupport />} />
+              <Route path="/legal" element={<Legal />} />
+              <Route path="/trial" element={<Trial />} />
+            </Route>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/console/*" element={<ProtectedConsole />} />
             <Route path="*" element={<Navigate to="/" replace />} />

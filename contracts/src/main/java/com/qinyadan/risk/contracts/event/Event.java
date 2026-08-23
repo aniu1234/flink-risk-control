@@ -10,6 +10,13 @@ public abstract class Event implements Serializable {
 
     protected String userId; // 用户ID
     protected String eventId; // 事件ID
+    protected String tenantId;
+    protected String workspaceId;
+    protected String appId;
+    protected String environment;
+    protected String subjectType = "USER";
+    protected String requestId;
+    protected String traceId;
     protected long timestamp; // 时间戳
     protected String eventType; // 事件类型
     protected Map<String, Object> attributes; // 事件属性
@@ -40,6 +47,62 @@ public abstract class Event implements Serializable {
 
     public void setEventId(String eventId) {
         this.eventId = eventId;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
+    }
+
+    public String getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(String workspaceId) {
+        this.workspaceId = workspaceId;
+    }
+
+    public String getAppId() {
+        return appId;
+    }
+
+    public void setAppId(String appId) {
+        this.appId = appId;
+    }
+
+    public String getEnvironment() {
+        return environment;
+    }
+
+    public void setEnvironment(String environment) {
+        this.environment = environment;
+    }
+
+    public String getSubjectType() {
+        return subjectType;
+    }
+
+    public void setSubjectType(String subjectType) {
+        this.subjectType = subjectType;
+    }
+
+    public String getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(String requestId) {
+        this.requestId = requestId;
+    }
+
+    public String getTraceId() {
+        return traceId;
+    }
+
+    public void setTraceId(String traceId) {
+        this.traceId = traceId;
     }
 
     public long getTimestamp() {

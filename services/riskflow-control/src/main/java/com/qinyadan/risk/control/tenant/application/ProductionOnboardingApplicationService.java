@@ -183,7 +183,7 @@ public class ProductionOnboardingApplicationService {
             String comment,
             String requestId,
             String traceId) {
-        require(reviewerId, "X-Operator-Id");
+        require(reviewerId, "trusted reviewerId");
         OnboardingTaskEntity task = requireTask(tenantId, taskId);
         if ("IN_PROGRESS".equals(task.getStatus()) && reviewerId.equals(task.getReviewerUserId())) {
             return toView(task);
@@ -221,7 +221,7 @@ public class ProductionOnboardingApplicationService {
             String comment,
             String requestId,
             String traceId) {
-        require(reviewerId, "X-Operator-Id");
+        require(reviewerId, "trusted reviewerId");
         require(comment, "comment");
         OnboardingTaskEntity task = requireTask(tenantId, taskId);
         if (!"WAIT_REVIEW".equals(task.getStatus())) {

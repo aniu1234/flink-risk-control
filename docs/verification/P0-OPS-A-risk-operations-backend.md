@@ -9,7 +9,7 @@
 
 1. Every query includes tenant, workspace, app and environment scope where the source table supports it.
 2. Decision facts remain immutable; operational actions are written to disposition, feedback, case and tag tables.
-3. Write requests require `X-Request-Id` and `X-Operator-Id`.
+3. Write requests require `X-Request-Id`; the operator identity is derived from the verified tenant session. The API no longer accepts a client-supplied operator header.
 4. Disposition callbacks use `(tenantId, decisionId, idempotencyId)` for idempotency.
 5. Case transitions use optimistic locking and reject stale updates.
 6. Closed cases cannot be reopened; closing requires a final decision and reason.

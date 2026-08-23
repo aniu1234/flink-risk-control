@@ -56,6 +56,107 @@
 .connector-note {
   margin-bottom: 16px;
 }
+.scenario-guide-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid rgba(20, 25, 24, 0.12);
+  border-radius: 18px;
+  background: #151d1b;
+}
+.scenario-guide-strip > div {
+  min-height: 150px;
+  padding: 22px;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+.scenario-guide-strip > div:last-child {
+  border-right: 0;
+}
+.scenario-guide-strip span,
+.scenario-label,
+.scenario-meta-grid span {
+  display: block;
+  color: #d56a27;
+  font:
+    10px 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.scenario-guide-strip strong {
+  display: block;
+  margin: 18px 0 8px;
+  color: #f8f5ec;
+  font-size: 16px;
+}
+.scenario-guide-strip p {
+  margin: 0;
+  color: #9aaba4;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.scenario-card {
+  height: 100%;
+  border-color: rgba(20, 25, 24, 0.14) !important;
+  background: #fffdf8;
+}
+.scenario-card .ant-card-head {
+  border-bottom-color: rgba(20, 25, 24, 0.1);
+}
+.scenario-card .ant-card-head-title {
+  font-size: 18px;
+}
+.scenario-meta-grid {
+  display: grid;
+  grid-template-columns: 0.8fr 1.1fr 1.2fr;
+  gap: 1px;
+  margin: 18px 0;
+  overflow: hidden;
+  border: 1px solid rgba(20, 25, 24, 0.1);
+  border-radius: 12px;
+  background: rgba(20, 25, 24, 0.1);
+}
+.scenario-meta-grid > div {
+  min-width: 0;
+  padding: 13px;
+  background: #f6f3eb;
+}
+.scenario-meta-grid code,
+.scenario-meta-grid strong {
+  display: block;
+  margin-top: 7px;
+  overflow: hidden;
+  color: #24302d;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scenario-meta-grid code {
+  font-family: 'IBM Plex Mono', monospace;
+}
+.scenario-label {
+  margin: 16px 0 8px;
+}
+.scenario-tags {
+  min-height: 30px;
+}
+.scenario-rules {
+  min-height: 72px;
+  margin: 0;
+  padding-left: 18px;
+  color: #4f5c58;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.scenario-action-flow {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border-left: 3px solid #d56a27;
+  color: #31574c;
+  background: #edf2eb;
+  font-size: 12px;
+  line-height: 1.6;
+}
 .integration-center pre {
   min-height: 330px;
   margin: 0;
@@ -80,5 +181,28 @@
 @media (max-width: 900px) {
   .channel-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scenario-guide-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scenario-guide-strip > div:nth-child(2) {
+    border-right: 0;
+  }
+  .scenario-guide-strip > div:nth-child(-n + 2) {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
+@media (max-width: 560px) {
+  .scenario-guide-strip,
+  .scenario-meta-grid {
+    grid-template-columns: 1fr;
+  }
+  .scenario-guide-strip > div {
+    min-height: auto;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .scenario-guide-strip > div:last-child {
+    border-bottom: 0;
   }
 }

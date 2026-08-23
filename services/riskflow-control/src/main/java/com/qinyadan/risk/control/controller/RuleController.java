@@ -8,10 +8,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/rules")
+@ConditionalOnProperty(name = "riskflow.legacy-demo-api.enabled", havingValue = "true")
 public class RuleController {
 
     @Autowired private RuleService ruleService;

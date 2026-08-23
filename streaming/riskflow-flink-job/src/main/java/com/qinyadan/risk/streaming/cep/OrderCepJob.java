@@ -1,6 +1,7 @@
 package com.qinyadan.risk.streaming.cep;
 
 import com.qinyadan.risk.contracts.event.OrderEvent;
+import com.qinyadan.risk.streaming.key.TenantSubjectKey;
 import java.math.BigDecimal;
 import java.util.*;
 import org.apache.flink.cep.CEP;
@@ -13,12 +14,13 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 下单风控 CEP 处理任务（Flink 2.x 兼容） 只负责 CEP 模式匹配，输出 PatternMatchResult 中间结果 动态规则解析由下游
- * RuleEvaluationFunction（广播处理）完成
+ * ScopedStreamingDecisionFunction（按四级 Scope 广播处理）完成
  */
 public class OrderCepJob {
     private static final Logger logger = LoggerFactory.getLogger(OrderCepJob.class);
 
-    public static DataStream<PatternMatchResult> process(KeyedStream<OrderEvent, String> input) {
+    public static DataStream<PatternMatchResult> process(
+            KeyedStream<OrderEvent, TenantSubjectKey> input) {
 
         // 模式1: 频繁下单
         Pattern<OrderEvent, ?> frequentPattern = PatternFactory.createOrderFrequentPattern();
@@ -62,12 +64,9 @@ public class OrderCepJob {
                                         details.put("orderCount", allEvents.size());
                                         details.put("totalAmount", totalAmount);
 
+                                        OrderEvent latest = allEvents.get(allEvents.size() - 1);
                                         PatternMatchResult result =
-                                                new PatternMatchResult(
-                                                        firstEvent.getUserId(),
-                                                        "ORDER",
-                                                        "ORDER_FREQUENT");
-                                        result.setEventId(UUID.randomUUID().toString());
+                                                PatternMatchResult.from(latest, "ORDER_FREQUENT");
                                         result.setContext(context);
                                         result.setDetails(details);
 
@@ -118,11 +117,7 @@ public class OrderCepJob {
                                         details.put("secondOrderId", secondEvent.getOrderId());
 
                                         PatternMatchResult result =
-                                                new PatternMatchResult(
-                                                        firstEvent.getUserId(),
-                                                        "ORDER",
-                                                        "ORDER_RAPID");
-                                        result.setEventId(UUID.randomUUID().toString());
+                                                PatternMatchResult.from(secondEvent, "ORDER_RAPID");
                                         result.setContext(context);
                                         result.setDetails(details);
 

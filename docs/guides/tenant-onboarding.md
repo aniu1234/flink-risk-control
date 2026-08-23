@@ -13,20 +13,19 @@ tenant(PENDING)
 
 同时写入 `onboarding_task`，任务类型为 `TRIAL_SETUP`、状态为 `IN_PROGRESS`、完成度为 `40%`、当前步骤为 `BASE_SCOPE_READY`。
 
-`B5-02` 通过 `POST /api/v1/tenant-onboardings/{taskId}/complete` 续接首位管理员、Owner 角色、试用订阅、权益快照和一次性凭证，并在同一事务内将租户转为 `TRIAL`、任务转为 `DONE`。生产环境审批、规则自动发布和专属资源路由仍为 `B5-03` planned 能力；试用完成不代表允许生产流量。
+`B5-02` 通过 `POST /api/v1/platform/tenant-onboardings/{taskId}/complete` 续接首位管理员、Owner 角色、试用订阅、权益快照和一次性凭证，并在同一事务内将租户转为 `TRIAL`、任务转为 `DONE`。生产环境审批、规则自动发布和专属资源路由仍为 `B5-03` planned 能力；试用完成不代表允许生产流量。
 
 ## 2. 接口
 
-`POST /api/v1/tenant-onboardings`
+`POST /api/v1/platform/tenant-onboardings`
 
 请求头：
 
-| 请求头          |     必填 | 说明                                                                                        |
-| --------------- | -------: | ------------------------------------------------------------------------------------------- |
-| `X-Request-Id`  |       是 | 最长 64 字符的业务幂等键；一次入驻固定使用同一个值                                          |
-| `X-Operator-Id` |       否 | 平台操作人 ID，写入审计字段                                                                 |
-| `X-Trace-Id`    |       否 | 链路追踪 ID                                                                                 |
-| `Authorization` | 部署决定 | OpenAPI 定义为 Bearer JWT；本地直连尚未实现平台级管理员鉴权，生产必须由网关限制为平台管理员 |
+| 请求头          | 必填 | 说明                                                                               |
+| --------------- | ---: | ---------------------------------------------------------------------------------- |
+| `X-Request-Id`  |   是 | 最长 64 字符的业务幂等键；一次入驻固定使用同一个值                                 |
+| `X-Trace-Id`    |   否 | 链路追踪 ID                                                                        |
+| `Authorization` |   是 | 平台管理会话 Bearer JWT；服务端从可信 Token 派生审计操作人，不接受客户端声明操作人 |
 
 最小请求只需提供租户和应用。省略 `workspace` 时创建 `default / Default Workspace`；省略 `environments` 时创建一个 `sandbox` 同步决策环境。
 
@@ -90,16 +89,17 @@ tenant(PENDING)
 ```bash
 RISKFLOW_CONTROL_URL=http://127.0.0.1:8080 \
 RISKFLOW_ONBOARDING_REQUEST_ID=onboard-acme-demo-001 \
+RISKFLOW_ACCESS_TOKEN="$RISKFLOW_PLATFORM_ACCESS_TOKEN" \
 bash examples/tenant-onboarding/onboard.sh
 ```
 
 也可以直接调用：
 
 ```bash
-curl -i -X POST http://127.0.0.1:8080/api/v1/tenant-onboardings \
+curl -i -X POST http://127.0.0.1:8080/api/v1/platform/tenant-onboardings \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $RISKFLOW_PLATFORM_ACCESS_TOKEN" \
   -H 'X-Request-Id: onboard-acme-demo-001' \
-  -H 'X-Operator-Id: platform-admin-001' \
   -H 'X-Trace-Id: trace-onboard-acme-demo-001' \
   --data @examples/tenant-onboarding/request.json
 ```
@@ -112,10 +112,10 @@ curl -i -X POST http://127.0.0.1:8080/api/v1/tenant-onboardings \
 
 ```bash
 curl -i -X POST \
-  http://127.0.0.1:8080/api/v1/tenant-onboardings/onb_xxx/complete \
+  http://127.0.0.1:8080/api/v1/platform/tenant-onboardings/onb_xxx/complete \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $RISKFLOW_PLATFORM_ACCESS_TOKEN" \
   -H 'X-Request-Id: complete-acme-demo-001' \
-  -H 'X-Operator-Id: platform-admin-001' \
   -H 'X-Trace-Id: trace-complete-acme-demo-001' \
   --data '{
     "workspaceId": "wsp_xxx",

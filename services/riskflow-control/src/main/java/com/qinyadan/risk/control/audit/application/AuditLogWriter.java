@@ -10,6 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -37,12 +38,12 @@ public class AuditLogWriter {
     public void recordSuccess(AuditCommand command) {
         AuditLogEntity entity = new AuditLogEntity();
         entity.setAuditId(opaqueId("aud_", 22));
-        entity.setTenantId(command.context().getTenantId());
-        entity.setWorkspaceId(command.context().getWorkspaceId());
-        entity.setAppId(command.context().getAppId());
-        entity.setEnvironmentId(command.context().getEnvironment());
-        entity.setActorUserId(command.context().getSubjectId());
-        entity.setActorType("USER");
+        entity.setTenantId(command.tenantId());
+        entity.setWorkspaceId(command.workspaceId());
+        entity.setAppId(command.appId());
+        entity.setEnvironmentId(command.environmentId());
+        entity.setActorUserId(command.actorUserId());
+        entity.setActorType(command.actorType());
         entity.setResourceType(command.resourceType());
         entity.setResourceId(command.resourceId());
         entity.setOperation(command.operation());
@@ -55,13 +56,12 @@ public class AuditLogWriter {
         entity.setBeforeSnapshotHash(hashNullable(command.beforeState()));
         entity.setAfterSnapshotHash(hashNullable(command.afterState()));
         entity.setChangeFieldsJson(toJson(Map.of("reason", command.reason())));
-        entity.setResourceScopeJson(
-                toJson(
-                        Map.of(
-                                "tenantId", command.context().getTenantId(),
-                                "workspaceId", command.context().getWorkspaceId(),
-                                "appId", command.context().getAppId(),
-                                "environmentId", command.context().getEnvironment())));
+        Map<String, String> resourceScope = new LinkedHashMap<>();
+        putIfPresent(resourceScope, "tenantId", command.tenantId());
+        putIfPresent(resourceScope, "workspaceId", command.workspaceId());
+        putIfPresent(resourceScope, "appId", command.appId());
+        putIfPresent(resourceScope, "environmentId", command.environmentId());
+        entity.setResourceScopeJson(toJson(resourceScope));
         entity.setRequestId(command.requestId());
         entity.setTraceId(command.traceId());
         entity.setCreatedAt(LocalDateTime.now());
@@ -69,6 +69,10 @@ public class AuditLogWriter {
         if (auditLogMapper.insert(entity) != 1) {
             throw new IllegalStateException("audit log was not persisted");
         }
+    }
+
+    private static void putIfPresent(Map<String, String> target, String key, String value) {
+        if (value != null && !value.isBlank()) target.put(key, value);
     }
 
     private String toJson(Object value) {

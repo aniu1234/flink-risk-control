@@ -5,6 +5,7 @@ public record CreateRuleRequest(
         String ruleName,
         String ruleCategory,
         String ruleType,
+        String riskLevel,
         String actionRecommendation,
         Integer priority,
         Integer riskScoreWeight,

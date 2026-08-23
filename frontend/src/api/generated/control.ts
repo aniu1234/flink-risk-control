@@ -91,7 +91,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/tenant-onboardings": {
+    "/v1/platform/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the platform tenant directory */
+        get: operations["listPlatformTenants"];
+        put?: never;
+        /** Create a pending tenant from the platform console */
+        post: operations["createPlatformTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        /** Get a platform tenant detail */
+        get: operations["getPlatformTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants/{tenantId}/lifecycle-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause, suspend or resume a tenant through the lifecycle workflow */
+        post: operations["createPlatformTenantLifecycleTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenant-onboardings": {
         parameters: {
             query?: never;
             header?: never;
@@ -111,7 +167,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/tenant-onboardings/{taskId}/complete": {
+    "/v1/platform/tenant-onboardings/{taskId}/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -345,6 +401,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/experiments/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get: operations["listEvaluationDatasets"];
+        put?: never;
+        post: operations["createEvaluationDataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/experiments/simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runRuleSimulation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/experiments/replay-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createHistoricalReplayRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/experiments/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get: operations["listExperimentRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/experiments/runs/{experimentRunId}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+                experimentRunId: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listEvaluationFacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases": {
         parameters: {
             query?: never;
@@ -410,7 +572,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/ack": {
+    "/v1/tenants/{tenantId}/workspaces/{workspaceId}/apps/{appId}/environments/{environmentId}/releases/{releaseId}/rollback": {
         parameters: {
             query?: never;
             header?: never;
@@ -425,7 +587,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["acknowledgeReleaseRuntime"];
+        post: operations["rollbackRelease"];
         delete?: never;
         options?: never;
         head?: never;
@@ -671,6 +833,10 @@ export interface paths {
         };
         get: operations["listTenantLifecycleTasks"];
         put?: never;
+        /**
+         * Pause the current tenant or resume a tenant-initiated pause
+         * @description Forced suspension and recovery from SUSPENDED or RESTRICTED are platform-governed operations.
+         */
         post: operations["createTenantLifecycleTask"];
         delete?: never;
         options?: never;
@@ -817,7 +983,7 @@ export interface components {
         };
         CreateTenantLifecycleRequest: {
             /** @enum {string} */
-            operation: "PAUSE" | "SUSPEND" | "RESUME";
+            operation: "PAUSE" | "RESUME";
             reason: string;
         };
         TenantLifecycleStepView: {
@@ -900,6 +1066,49 @@ export interface components {
             workspace?: components["schemas"]["CreateWorkspaceRequest"];
             application: components["schemas"]["CreateApplicationRequest"];
             environments?: components["schemas"]["CreateEnvironmentRequest"][];
+        };
+        PlatformTenantPageView: {
+            items: components["schemas"]["PlatformTenantView"][];
+            /** Format: int64 */
+            total: number;
+            page: number;
+            pageSize: number;
+            statusCounts: {
+                [key: string]: number;
+            };
+        };
+        PlatformTenantView: components["schemas"]["TenantView"] & {
+            industry?: string | null;
+            contactPhone?: string | null;
+            /** Format: int64 */
+            workspaceCount?: number;
+            /** Format: int64 */
+            applicationCount?: number;
+            /** Format: int64 */
+            environmentCount?: number;
+            /** Format: int64 */
+            memberCount?: number;
+            /** Format: date-time */
+            trialEndAt?: string | null;
+            /** Format: date-time */
+            activatedAt?: string | null;
+        };
+        PlatformTenantLifecycleRequest: {
+            /** @enum {string} */
+            operation: "PAUSE" | "SUSPEND" | "RESUME";
+            reason: string;
+        };
+        PlatformTenantLifecycleView: {
+            taskId: string;
+            tenantId: string;
+            /** @enum {string} */
+            operation: "PAUSE" | "SUSPEND" | "RESUME";
+            sourceStatus: string;
+            targetStatus: string;
+            status: string;
+            currentStepCode: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         CreateTenantRequest: {
             tenantCode: string;
@@ -1269,11 +1478,14 @@ export interface components {
         };
         CreateSessionRequest: {
             memberId: string;
-            workspaceId: string;
-            appId: string;
-            environment: string;
+            /** @description Required for tenant sessions; omitted for PLATFORM_ADMIN */
+            workspaceId?: string | null;
+            /** @description Required for tenant sessions; omitted for PLATFORM_ADMIN */
+            appId?: string | null;
+            /** @description Required for tenant sessions; omitted for PLATFORM_ADMIN */
+            environment?: string | null;
             /** @enum {string|null} */
-            sessionPurpose?: "WEB" | "ADMIN_API" | "SUPPORT_TOOL" | "EMERGENCY_TOOL" | null;
+            sessionPurpose?: "WEB" | "ADMIN_API" | "PLATFORM_ADMIN" | "SUPPORT_TOOL" | "EMERGENCY_TOOL" | null;
             /** Format: int64 */
             expiresInSeconds?: number | null;
             identityProvider: string;
@@ -1292,12 +1504,14 @@ export interface components {
             expiresInSeconds: number;
             /** Format: int64 */
             refreshExpiresInSeconds: number;
+            /** @enum {string} */
+            actorType: "TENANT" | "PLATFORM";
             userId: string;
             memberId: string;
-            tenantId: string;
-            workspaceId: string;
-            appId: string;
-            environment: string;
+            tenantId?: string | null;
+            workspaceId?: string | null;
+            appId?: string | null;
+            environment?: string | null;
         };
         DecisionRequest: {
             requestId: string;
@@ -1366,8 +1580,11 @@ export interface components {
             ruleCode: string;
             ruleName: string;
             ruleCategory: string;
-            ruleType: string;
-            actionRecommendation: string;
+            /** @enum {string} */
+            ruleType: "EXPRESSION" | "THRESHOLD" | "CEP" | "LIST" | "MODEL";
+            riskLevel: components["schemas"]["RiskLevel"];
+            /** @enum {string} */
+            actionRecommendation: "ALLOW" | "WARN" | "VERIFY" | "REVIEW" | "LIMIT" | "DISABLE" | "BLOCK";
             priority?: number | null;
             riskScoreWeight?: number | null;
             description?: string | null;
@@ -1377,12 +1594,14 @@ export interface components {
             ruleId: string;
             ruleSetId: string;
             tenantId: string;
+            workspaceId: string;
             appId: string;
             environmentId: string;
             ruleCode: string;
             ruleName: string;
             ruleCategory: string;
             ruleType: string;
+            riskLevel: components["schemas"]["RiskLevel"];
             actionRecommendation: string;
             priority?: number | null;
             riskScoreWeight?: number | null;
@@ -1407,6 +1626,7 @@ export interface components {
             ruleVersionId: string;
             ruleId: string;
             tenantId: string;
+            workspaceId: string;
             appId: string;
             environmentId: string;
             /** Format: int64 */
@@ -1433,12 +1653,140 @@ export interface components {
             errorCode?: string | null;
             errorMessage?: string | null;
         };
+        CreateEvaluationDatasetRequest: {
+            datasetName: string;
+            eventType: string;
+            sourceType: string;
+            filter?: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: int64 */
+            sampleCount: number;
+            /** Format: int64 */
+            eventTimeFrom?: number | null;
+            /** Format: int64 */
+            eventTimeTo?: number | null;
+            featureSnapshotVersion?: string | null;
+            /** Format: int64 */
+            labelCutoffAt?: number | null;
+            contentUri: string;
+            contentSha256: string;
+        };
+        EvaluationDatasetView: {
+            datasetId: string;
+            tenantId: string;
+            workspaceId: string;
+            appId: string;
+            environmentId: string;
+            datasetName: string;
+            eventType: string;
+            sourceType: string;
+            filterJson?: string | null;
+            /** Format: int64 */
+            sampleCount: number;
+            /** Format: int64 */
+            eventTimeFrom?: number | null;
+            /** Format: int64 */
+            eventTimeTo?: number | null;
+            featureSnapshotVersion?: string | null;
+            /** Format: int64 */
+            labelCutoffAt?: number | null;
+            contentUri?: string | null;
+            contentSha256?: string | null;
+            status: string;
+            /** @enum {string} */
+            sideEffectMode: "SUPPRESSED";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RunSimulationRequest: {
+            runName: string;
+            datasetId: string;
+            sampleId: string;
+            runtimeProfileVersion: string;
+            ruleVersionIds: string[];
+            input: {
+                [key: string]: unknown;
+            };
+        };
+        CreateReplayRunRequest: {
+            runName: string;
+            datasetId: string;
+            runtimeProfileVersion: string;
+            ruleVersionIds: string[];
+        };
+        ExperimentRunView: {
+            experimentRunId: string;
+            datasetId: string;
+            tenantId: string;
+            workspaceId: string;
+            appId: string;
+            environmentId: string;
+            runName: string;
+            runMode: string;
+            runtimeProfileVersion: string;
+            candidateRuleVersionsJson?: string | null;
+            status: string;
+            /** @enum {string} */
+            sideEffectMode: "SUPPRESSED";
+            /** Format: int64 */
+            sampleCount: number;
+            /** Format: int64 */
+            processedCount: number;
+            /** Format: int64 */
+            matchedCount: number;
+            /** Format: int64 */
+            errorCount: number;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            finishedAt?: string | null;
+            failureCode?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        EvaluationFact: {
+            evaluationFactId: string;
+            experimentRunId: string;
+            datasetId: string;
+            tenantId: string;
+            workspaceId: string;
+            appId: string;
+            environment: string;
+            sourceEventId: string;
+            ruleVersionId: string;
+            ruleId: string;
+            evaluationStatus: string;
+            matched: boolean;
+            riskLevel: components["schemas"]["RiskLevel"];
+            riskScore: number;
+            action: string;
+            /** Format: int64 */
+            durationMicros: number;
+            inputChecksum: string;
+            explanationJson?: string | null;
+            /** @enum {string} */
+            sideEffectMode: "SUPPRESSED";
+            /** Format: int64 */
+            evaluatedAt: number;
+        };
+        SimulationView: {
+            run: components["schemas"]["ExperimentRunView"];
+            finalRiskLevel: components["schemas"]["RiskLevel"];
+            finalRiskScore: number;
+            finalAction: string;
+            facts: components["schemas"]["EvaluationFact"][];
+        };
         CreateReleaseRequest: {
             ruleSetId: string;
             /** @enum {string} */
             releaseType: "FULL" | "INCREMENTAL" | "ROLLBACK" | "HOT_FIX";
             releaseNote?: string | null;
             expectedRuntimeCount?: number | null;
+            ackTimeoutSeconds?: number | null;
+            maxDeploymentAttempts?: number | null;
+            /** @default true */
+            autoRollback: boolean | null;
         };
         ReleaseView: {
             releaseId: string;
@@ -1452,6 +1800,18 @@ export interface components {
             sourceRuntimeSnapshotId?: string | null;
             targetRuntimeSnapshotId?: string | null;
             rolloutPlanJson?: string | null;
+            /** @enum {string|null} */
+            deploymentStage?: "PREPARE" | "ACTIVATE" | "ROLLBACK" | null;
+            deploymentAttemptCount?: number | null;
+            maxDeploymentAttempts?: number | null;
+            ackTimeoutSeconds?: number | null;
+            /** Format: date-time */
+            ackDeadlineAt?: string | null;
+            autoRollback?: boolean | null;
+            rollbackOfReleaseId?: string | null;
+            rollbackReleaseId?: string | null;
+            failureCode?: string | null;
+            failureMessage?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1523,7 +1883,6 @@ export interface components {
     };
     parameters: {
         RequestId: string;
-        OperatorId: string;
         TraceId: string;
         TenantId: string;
         WorkspaceId: string;
@@ -1653,12 +2012,118 @@ export interface operations {
             default: components["responses"]["ErrorResponse"];
         };
     };
+    listPlatformTenants: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                status?: "PENDING" | "TRIAL" | "ACTIVE" | "PAUSED" | "SUSPENDED" | "RESTRICTED" | "CLOSED";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform tenant page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTenantPageView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createPlatformTenant: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description Tenant created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTenantView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    getPlatformTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform tenant detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTenantView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createPlatformTenantLifecycleTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": components["parameters"]["RequestId"];
+                "X-Trace-Id"?: components["parameters"]["TraceId"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformTenantLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description Lifecycle task accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTenantLifecycleView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
     onboardTrialTenant: {
         parameters: {
             query?: never;
             header: {
                 "X-Request-Id": components["parameters"]["RequestId"];
-                "X-Operator-Id"?: components["parameters"]["OperatorId"];
                 "X-Trace-Id"?: components["parameters"]["TraceId"];
             };
             path?: never;
@@ -1688,7 +2153,6 @@ export interface operations {
             query?: never;
             header: {
                 "X-Request-Id": components["parameters"]["RequestId"];
-                "X-Operator-Id"?: components["parameters"]["OperatorId"];
                 "X-Trace-Id"?: components["parameters"]["TraceId"];
             };
             path: {
@@ -2118,6 +2582,181 @@ export interface operations {
             default: components["responses"]["ErrorResponse"];
         };
     };
+    listEvaluationDatasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Evaluation datasets in the trusted scope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationDatasetView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createEvaluationDataset: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": string;
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEvaluationDatasetRequest"];
+            };
+        };
+        responses: {
+            /** @description Immutable dataset metadata created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationDatasetView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    runRuleSimulation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": string;
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Side-effect-free simulation result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    createHistoricalReplayRun: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Request-Id": string;
+            };
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReplayRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Historical replay run queued for a bounded worker */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunView"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listExperimentRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Experiment runs in the trusted scope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunView"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listEvaluationFacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+                workspaceId: components["parameters"]["WorkspaceId"];
+                appId: components["parameters"]["AppId"];
+                environmentId: components["parameters"]["EnvironmentId"];
+                experimentRunId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Immutable evaluation facts for a run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationFact"][];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
     listReleases: {
         parameters: {
             query?: never;
@@ -2228,7 +2867,7 @@ export interface operations {
             default: components["responses"]["ErrorResponse"];
         };
     };
-    acknowledgeReleaseRuntime: {
+    rollbackRelease: {
         parameters: {
             query?: never;
             header?: never;
@@ -2241,13 +2880,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReleaseAckRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Updated release */
+            /** @description Idempotently created or existing rollback release */
             200: {
                 headers: {
                     [name: string]: unknown;

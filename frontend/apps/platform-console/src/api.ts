@@ -1,9 +1,13 @@
 import type {
   CreateTenantInput,
+  CreatePlanVersionInput,
   PlatformLoginRequest,
+  PlatformPlanVersion,
   PlatformSession,
   PlatformTenant,
   PlatformTenantPage,
+  TenantEntitlementOverride,
+  UpsertEntitlementOverrideInput,
 } from './types';
 
 const SESSION_KEY = 'riskflow.platform.session';
@@ -11,7 +15,13 @@ const SESSION_KEY = 'riskflow.platform.session';
 export function readSession(): PlatformSession | null {
   try {
     const value = localStorage.getItem(SESSION_KEY);
-    return value ? (JSON.parse(value) as PlatformSession) : null;
+    if (!value) return null;
+    const session = JSON.parse(value) as PlatformSession;
+    if (session.actorType !== 'PLATFORM') {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return session;
   } catch {
     return null;
   }
@@ -55,16 +65,14 @@ export async function login(input: PlatformLoginRequest): Promise<PlatformSessio
     },
     body: JSON.stringify({
       memberId: input.memberId,
-      workspaceId: input.workspaceId,
-      appId: input.appId,
-      environment: input.environment,
       identityProvider: input.identityProvider,
       providerSubject: input.providerSubject,
-      sessionPurpose: 'ADMIN_API',
+      sessionPurpose: 'PLATFORM_ADMIN',
       expiresInSeconds: 900,
     }),
   });
   const session = await parse<PlatformSession>(response);
+  if (session.actorType !== 'PLATFORM') throw new Error('服务端未返回平台管理会话');
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
 }
@@ -96,4 +104,34 @@ export function changeTenantLifecycle(session: PlatformSession, tenantId: string
     headers: headers(session),
     body: JSON.stringify({ operation, reason }),
   }).then(parse<{ taskId: string }>);
+}
+
+export function listPlanVersions(session: PlatformSession) {
+  return fetch('/api/v1/platform/plans', { headers: headers(session) }).then(parse<PlatformPlanVersion[]>);
+}
+
+export function createPlanVersion(session: PlatformSession, input: CreatePlanVersionInput) {
+  return fetch('/api/v1/platform/plans/versions', {
+    method: 'POST',
+    headers: headers(session),
+    body: JSON.stringify(input),
+  }).then(parse<PlatformPlanVersion>);
+}
+
+export function listTenantEntitlementOverrides(session: PlatformSession, tenantId: string) {
+  return fetch(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/entitlement-overrides`, {
+    headers: headers(session),
+  }).then(parse<TenantEntitlementOverride[]>);
+}
+
+export function upsertTenantEntitlementOverride(
+  session: PlatformSession,
+  tenantId: string,
+  input: UpsertEntitlementOverrideInput,
+) {
+  return fetch(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/entitlement-overrides`, {
+    method: 'POST',
+    headers: headers(session),
+    body: JSON.stringify(input),
+  }).then(parse<TenantEntitlementOverride>);
 }

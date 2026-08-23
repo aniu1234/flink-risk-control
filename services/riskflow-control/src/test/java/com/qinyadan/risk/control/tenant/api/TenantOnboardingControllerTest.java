@@ -11,8 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.qinyadan.risk.control.tenant.application.TenantOnboardingApplicationService;
+import com.qinyadan.risk.platform.context.PlatformContext;
+import com.qinyadan.risk.platform.context.PlatformContextHolder;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
@@ -25,20 +28,26 @@ class TenantOnboardingControllerTest {
     private final MockMvc mockMvc =
             MockMvcBuilders.standaloneSetup(new TenantOnboardingController(service)).build();
 
+    @AfterEach
+    void clearContext() {
+        PlatformContextHolder.clear();
+    }
+
     @Test
     void postContractReturnsCreatedBaseScope() throws Exception {
+        PlatformContextHolder.set(PlatformContext.fromTrustedClaims("platform-user-1"));
         when(service.onboard(
                         any(TenantOnboardingRequest.class),
-                        eq("operator-1"),
+                        eq("platform-user-1"),
                         eq("request-1"),
                         eq("trace-1")))
                 .thenReturn(view());
 
         mockMvc.perform(
-                        post("/api/v1/tenant-onboardings")
+                        post("/api/v1/platform/tenant-onboardings")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("X-Request-Id", "request-1")
-                                .header("X-Operator-Id", "operator-1")
+                                .header("X-Operator-Id", "spoofed-operator")
                                 .header("X-Trace-Id", "trace-1")
                                 .content(
                                         """
@@ -64,7 +73,7 @@ class TenantOnboardingControllerTest {
         ArgumentCaptor<TenantOnboardingRequest> request =
                 ArgumentCaptor.forClass(TenantOnboardingRequest.class);
         verify(service)
-                .onboard(request.capture(), eq("operator-1"), eq("request-1"), eq("trace-1"));
+                .onboard(request.capture(), eq("platform-user-1"), eq("request-1"), eq("trace-1"));
         assertEquals("acme_demo", request.getValue().tenant().getTenantCode());
         assertEquals("checkout", request.getValue().application().appCode());
     }

@@ -10,9 +10,7 @@ public class TrustedIdentityExchangeVerifier {
     private final byte[] expectedAssertion;
 
     public TrustedIdentityExchangeVerifier(
-            @Value(
-                            "${riskflow.security.identity-exchange-secret:7H9kL2mX5nQ8vR3yW6bF1cG4pS0tZ9eA2}")
-                    String configuredSecret) {
+            @Value("${riskflow.security.identity-exchange-secret:}") String configuredSecret) {
         this.expectedAssertion =
                 configuredSecret == null
                         ? new byte[0]

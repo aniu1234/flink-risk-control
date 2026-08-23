@@ -2,6 +2,7 @@ package com.qinyadan.risk.control.tenant.api;
 
 import com.qinyadan.risk.control.identity.api.RequirePermission;
 import com.qinyadan.risk.control.tenant.application.ProductionOnboardingApplicationService;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,11 +22,16 @@ public class ProductionOnboardingController {
     public ResponseEntity<ProductionOnboardingView> create(
             @PathVariable String tenantId,
             @RequestBody CreateProductionOnboardingRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.create(tenantId, request, operatorId, requestId, traceId));
+                .body(
+                        service.create(
+                                tenantId,
+                                request,
+                                TenantContextHolder.require().getSubjectId(),
+                                requestId,
+                                traceId));
     }
 
     @GetMapping
@@ -47,13 +53,12 @@ public class ProductionOnboardingController {
             @PathVariable String tenantId,
             @PathVariable String taskId,
             @RequestBody(required = false) ProductionOnboardingDecisionRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return service.approve(
                 tenantId,
                 taskId,
-                operatorId,
+                TenantContextHolder.require().getSubjectId(),
                 request == null ? null : request.comment(),
                 requestId,
                 traceId);
@@ -65,13 +70,12 @@ public class ProductionOnboardingController {
             @PathVariable String tenantId,
             @PathVariable String taskId,
             @RequestBody ProductionOnboardingDecisionRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return service.reject(
                 tenantId,
                 taskId,
-                operatorId,
+                TenantContextHolder.require().getSubjectId(),
                 request == null ? null : request.comment(),
                 requestId,
                 traceId);

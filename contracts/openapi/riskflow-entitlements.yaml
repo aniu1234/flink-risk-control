@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: RiskFlow Plans and Entitlements API
-  version: 1.0.0
+  version: 1.1.0
+security: [{ bearerAuth: [] }]
 paths:
-  /api/v1/plans:
+  /api/v1/platform/plans:
     get:
       operationId: listPlanVersions
       responses:
@@ -11,7 +12,7 @@ paths:
           description: Immutable plan versions
           content:
             { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PlanVersion' } } } }
-  /api/v1/plans/versions:
+  /api/v1/platform/plans/versions:
     post:
       operationId: createPlanVersion
       parameters: [{ $ref: '#/components/parameters/RequestId' }]
@@ -40,7 +41,7 @@ paths:
             description: Effective runtime quota,
             content: { application/json: { schema: { $ref: '#/components/schemas/TenantQuota' } } },
           }
-  /api/v1/tenants/{tenantId}/entitlement-overrides:
+  /api/v1/platform/tenants/{tenantId}/entitlement-overrides:
     get:
       operationId: listTenantEntitlementOverrides
       parameters: [{ $ref: '#/components/parameters/TenantId' }]
@@ -84,6 +85,8 @@ paths:
             content: { application/json: { schema: { $ref: '#/components/schemas/UsageSummary' } } },
           }
 components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
     TenantId: { name: tenantId, in: path, required: true, schema: { type: string } }
     RequestId: { name: X-Request-Id, in: header, required: true, schema: { type: string } }

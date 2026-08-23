@@ -35,23 +35,30 @@ spec:
             capabilities: {drop: ["ALL"]}
           env:
             - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ .Values.externalServices.kafka.bootstrapServers | quote }}}
-            - {name: MYSQL_HOST, value: {{ .Values.externalServices.mysql.host | quote }}}
-            - {name: REDIS_HOST, value: {{ .Values.externalServices.redis.host | quote }}}
-            - name: MYSQL_USER
-              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" . }}, key: mysql-username}}
-            - name: MYSQL_PASSWORD
-              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" . }}, key: mysql-password}}
-            - name: REDIS_PASSWORD
-              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" . }}, key: redis-password}}
+            - name: RISKFLOW_INTERNAL_SERVICE_ASSERTION
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" . }}, key: internal-service-assertion}}
   job:
     jarURI: {{ .Values.flink.jarURI }}
     entryClass: {{ .Values.flink.entryClass }}
     parallelism: {{ .Values.flink.parallelism }}
     upgradeMode: {{ .Values.flink.upgradeMode }}
     state: {{ .Values.flink.state }}
-    {{- with .Values.flink.jobArgs }}
     args:
+      - --kafka.bootstrap.servers
+      - {{ .Values.externalServices.kafka.bootstrapServers | quote }}
+      - --event.topic
+      - {{ .Values.externalServices.kafka.eventTopic | quote }}
+      - --late-event.topic
+      - {{ .Values.externalServices.kafka.lateEventTopic | quote }}
+      - --decision-fact.topic
+      - {{ .Values.externalServices.kafka.decisionFactTopic | quote }}
+      - --runtime-command.topic
+      - {{ .Values.externalServices.kafka.configCommandTopic | quote }}
+      - --control.base-url
+      - {{ printf "http://%s-control:%v" (include "riskflow.fullname" .) .Values.services.control.service.port | quote }}
+      - --parallelism
+      - {{ .Values.flink.parallelism | quote }}
+      {{- with .Values.flink.jobArgs }}
       {{- toYaml . | nindent 6 }}
-    {{- end }}
+      {{- end }}
 {{- end }}
-

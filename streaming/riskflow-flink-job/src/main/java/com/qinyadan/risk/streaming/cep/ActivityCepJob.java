@@ -1,6 +1,7 @@
 package com.qinyadan.risk.streaming.cep;
 
 import com.qinyadan.risk.contracts.event.ActivityEvent;
+import com.qinyadan.risk.streaming.key.TenantSubjectKey;
 import java.util.*;
 import org.apache.flink.cep.CEP;
 import org.apache.flink.cep.PatternSelectFunction;
@@ -12,12 +13,13 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 活动风控 CEP 处理任务（Flink 2.x 兼容） 只负责 CEP 模式匹配，输出 PatternMatchResult 中间结果 动态规则解析由下游
- * RuleEvaluationFunction（广播处理）完成
+ * ScopedStreamingDecisionFunction（按四级 Scope 广播处理）完成
  */
 public class ActivityCepJob {
     private static final Logger logger = LoggerFactory.getLogger(ActivityCepJob.class);
 
-    public static DataStream<PatternMatchResult> process(KeyedStream<ActivityEvent, String> input) {
+    public static DataStream<PatternMatchResult> process(
+            KeyedStream<ActivityEvent, TenantSubjectKey> input) {
 
         // 模式1: 频繁参与活动
         Pattern<ActivityEvent, ?> frequentPattern = PatternFactory.createActivityFrequentPattern();
@@ -59,12 +61,10 @@ public class ActivityCepJob {
                                                 "reason",
                                                 "Abnormal participation pattern detected");
 
+                                        ActivityEvent latest = allEvents.get(allEvents.size() - 1);
                                         PatternMatchResult result =
-                                                new PatternMatchResult(
-                                                        firstEvent.getUserId(),
-                                                        "ACTIVITY",
-                                                        "ACTIVITY_FREQUENT");
-                                        result.setEventId(UUID.randomUUID().toString());
+                                                PatternMatchResult.from(
+                                                        latest, "ACTIVITY_FREQUENT");
                                         result.setContext(context);
                                         result.setDetails(details);
 
@@ -113,12 +113,9 @@ public class ActivityCepJob {
                                                     "couponCode", allEvents.get(0).getCouponCode());
                                         }
 
+                                        ActivityEvent latest = allEvents.get(allEvents.size() - 1);
                                         PatternMatchResult result =
-                                                new PatternMatchResult(
-                                                        firstEvent.getUserId(),
-                                                        "ACTIVITY",
-                                                        "COUPON_REPEAT");
-                                        result.setEventId(UUID.randomUUID().toString());
+                                                PatternMatchResult.from(latest, "COUPON_REPEAT");
                                         result.setContext(context);
                                         result.setDetails(details);
 

@@ -25,6 +25,12 @@ runtimeSecret:
     clickhouseUsername: ""
     clickhousePassword: ""
     jwtSecret: ""
+    # At least 32 random bytes shared only by internal RiskFlow services.
+    internalServiceAssertion: ""
+    # At least 32 random bytes used only by the trusted IdP exchange boundary.
+    identityExchangeSecret: ""
+    # Random service-to-service token used only on the cluster-internal analytics API.
+    analyticsInternalApiToken: ""
     # Base64-encoded 32-byte AES key. Never commit a real value.
     mfaEncryptionKey: ""
 
@@ -39,6 +45,8 @@ externalServices:
     database: 0
   kafka:
     bootstrapServers: kafka.messaging.svc.cluster.local:9092
+    eventTopic: risk.event.ingest.v1
+    lateEventTopic: risk.event.late.v1
     configCommandTopic: riskflow.config.commands
     decisionFactTopic: risk.decision.fact.v1
   clickhouse:
@@ -72,6 +80,12 @@ services:
       type: ClusterIP
       port: 8080
     outboxDispatcherEnabled: true
+    releaseReliability:
+      reconcilerEnabled: true
+      ackTimeoutSeconds: 60
+      maxDeploymentAttempts: 3
+      fixedDelayMs: 5000
+      batchSize: 100
     autoscaling:
       enabled: false
       minReplicas: 2
@@ -201,7 +215,6 @@ gateway:
   routes:
     controlPrefix: /api/control
     onlinePrefix: /api/decision
-    analyticsPrefix: /api/analytics
 
 networkPolicy:
   enabled: false

@@ -16,6 +16,7 @@ import com.qinyadan.risk.control.tenant.infrastructure.TenantEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.TenantLifecycleResourceSnapshotEntity;
 import com.qinyadan.risk.control.tenant.infrastructure.TenantLifecycleResourceSnapshotMapper;
 import com.qinyadan.risk.control.tenant.infrastructure.TenantMapper;
+import com.qinyadan.risk.platform.context.PlatformContext;
 import com.qinyadan.risk.platform.context.TenantContext;
 import com.qinyadan.risk.platform.id.RiskIds;
 import java.math.BigDecimal;
@@ -48,25 +49,26 @@ public class TenantLifecycleApplicationService {
             String requestId,
             String traceId) {
         requireScope(tenantId, context);
-        return createInternal(tenantId, request, context, requestId, traceId);
+        return createInternal(tenantId, request, context, null, requestId, traceId);
     }
 
     @Transactional
     public TenantLifecycleTaskView createForPlatform(
             String tenantId,
             CreateTenantLifecycleRequest request,
-            TenantContext actorContext,
+            PlatformContext actorContext,
             String requestId,
             String traceId) {
         if (actorContext == null)
             throw new IllegalArgumentException("trusted platform actor is required");
-        return createInternal(tenantId, request, actorContext, requestId, traceId);
+        return createInternal(tenantId, request, null, actorContext, requestId, traceId);
     }
 
     private TenantLifecycleTaskView createInternal(
             String tenantId,
             CreateTenantLifecycleRequest request,
-            TenantContext context,
+            TenantContext tenantContext,
+            PlatformContext platformContext,
             String requestId,
             String traceId) {
         String effectiveRequestId = required(requestId, "X-Request-ID");
@@ -90,7 +92,11 @@ public class TenantLifecycleApplicationService {
                                 .last("LIMIT 1"));
         if (tenant == null) throw new IllegalArgumentException("tenant not found: " + tenantId);
         String targetStatus =
-                TenantLifecycleStateMachine.requireTarget(operation, tenant.getStatus());
+                platformContext == null
+                        ? TenantLifecycleStateMachine.requireTenantTarget(
+                                operation, tenant.getStatus())
+                        : TenantLifecycleStateMachine.requirePlatformTarget(
+                                operation, tenant.getStatus());
         Long activeTasks =
                 taskMapper.selectCount(
                         new LambdaQueryWrapper<OnboardingTaskEntity>()
@@ -115,7 +121,10 @@ public class TenantLifecycleApplicationService {
             if (sourceTaskId == null)
                 throw new IllegalStateException("paused tenant has no lifecycle snapshot");
         }
-        String operatorId = context.getSubjectId();
+        String operatorId =
+                platformContext == null
+                        ? tenantContext.getSubjectId()
+                        : platformContext.subjectId();
         LocalDateTime now = LocalDateTime.now();
         OnboardingTaskEntity task = new OnboardingTaskEntity();
         task.setTaskId(RiskIds.onboardingTaskId());
@@ -170,20 +179,40 @@ public class TenantLifecycleApplicationService {
 
         auditLogWriter.requireNotProcessed(
                 tenantId, "TENANT_LIFECYCLE_" + operation, effectiveRequestId);
-        auditLogWriter.recordSuccess(
-                new AuditCommand(
-                        context,
-                        "TENANT",
-                        tenantId,
-                        "TENANT_LIFECYCLE_" + operation,
-                        "POST",
-                        "/api/v1/tenants/" + tenantId + "/lifecycle-tasks",
-                        202,
-                        reason,
-                        json(Map.of("status", tenant.getStatus())),
-                        json(Map.of("status", targetStatus, "taskId", task.getTaskId())),
-                        effectiveRequestId,
-                        traceId));
+        String operationCode = "TENANT_LIFECYCLE_" + operation;
+        String requestUri = "/api/v1/tenants/" + tenantId + "/lifecycle-tasks";
+        String beforeState = json(Map.of("status", tenant.getStatus()));
+        String afterState = json(Map.of("status", targetStatus, "taskId", task.getTaskId()));
+        AuditCommand auditCommand =
+                platformContext == null
+                        ? new AuditCommand(
+                                tenantContext,
+                                "TENANT",
+                                tenantId,
+                                operationCode,
+                                "POST",
+                                requestUri,
+                                202,
+                                reason,
+                                beforeState,
+                                afterState,
+                                effectiveRequestId,
+                                traceId)
+                        : AuditCommand.forPlatform(
+                                platformContext,
+                                tenantId,
+                                "TENANT",
+                                tenantId,
+                                operationCode,
+                                "POST",
+                                "/api/v1/platform/tenants/" + tenantId + "/lifecycle-tasks",
+                                202,
+                                reason,
+                                beforeState,
+                                afterState,
+                                effectiveRequestId,
+                                traceId);
+        auditLogWriter.recordSuccess(auditCommand);
         return view(task);
     }
 

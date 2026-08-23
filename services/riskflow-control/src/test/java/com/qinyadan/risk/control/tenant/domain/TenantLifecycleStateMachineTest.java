@@ -19,4 +19,21 @@ class TenantLifecycleStateMachineTest {
                 IllegalStateException.class,
                 () -> TenantLifecycleStateMachine.requireTarget("RESUME", "ACTIVE"));
     }
+
+    @Test
+    void keepsGovernanceTransitionsExclusiveToPlatformActors() {
+        assertEquals("PAUSED", TenantLifecycleStateMachine.requireTenantTarget("PAUSE", "ACTIVE"));
+        assertEquals("ACTIVE", TenantLifecycleStateMachine.requireTenantTarget("RESUME", "PAUSED"));
+        assertThrows(
+                IllegalStateException.class,
+                () -> TenantLifecycleStateMachine.requireTenantTarget("SUSPEND", "ACTIVE"));
+        assertThrows(
+                IllegalStateException.class,
+                () -> TenantLifecycleStateMachine.requireTenantTarget("RESUME", "SUSPENDED"));
+        assertEquals(
+                "SUSPENDED",
+                TenantLifecycleStateMachine.requirePlatformTarget("SUSPEND", "ACTIVE"));
+        assertEquals(
+                "ACTIVE", TenantLifecycleStateMachine.requirePlatformTarget("RESUME", "SUSPENDED"));
+    }
 }

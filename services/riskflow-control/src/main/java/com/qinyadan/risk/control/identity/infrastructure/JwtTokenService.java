@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class JwtTokenService {
     private static final String ISSUER = "riskflow-control";
+    public static final String TENANT_ACTOR = "TENANT";
+    public static final String PLATFORM_ACTOR = "PLATFORM";
 
     private final byte[] secret;
 
@@ -50,6 +52,7 @@ public class JwtTokenService {
                         .jwtID(jti)
                         .issueTime(Date.from(issuedAt))
                         .expirationTime(Date.from(expiresAt))
+                        .claim("actor_type", TENANT_ACTOR)
                         .claim("member_id", memberId)
                         .claim("tenant_id", tenantId)
                         .claim("workspace_id", workspaceId)
@@ -62,6 +65,29 @@ public class JwtTokenService {
             return new IssuedToken(jwt.serialize(), jti, issuedAt, expiresAt);
         } catch (JOSEException e) {
             throw new IllegalStateException("failed to sign access token", e);
+        }
+    }
+
+    public IssuedToken issuePlatform(String userId, String memberId, long expiresInSeconds) {
+        Instant issuedAt = Instant.now();
+        Instant expiresAt = issuedAt.plusSeconds(expiresInSeconds);
+        String jti = RiskIds.tokenJti();
+        JWTClaimsSet claims =
+                new JWTClaimsSet.Builder()
+                        .issuer(ISSUER)
+                        .subject(userId)
+                        .jwtID(jti)
+                        .issueTime(Date.from(issuedAt))
+                        .expirationTime(Date.from(expiresAt))
+                        .claim("actor_type", PLATFORM_ACTOR)
+                        .claim("member_id", memberId)
+                        .build();
+        try {
+            SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
+            jwt.sign(new MACSigner(secret));
+            return new IssuedToken(jwt.serialize(), jti, issuedAt, expiresAt);
+        } catch (JOSEException e) {
+            throw new IllegalStateException("failed to sign platform access token", e);
         }
     }
 
@@ -78,9 +104,14 @@ public class JwtTokenService {
                     || claims.getExpirationTime().before(new Date())) {
                 throw new IllegalArgumentException("access token is expired or issuer is invalid");
             }
+            String actorType = claims.getStringClaim("actor_type");
+            if (!TENANT_ACTOR.equals(actorType) && !PLATFORM_ACTOR.equals(actorType)) {
+                throw new IllegalArgumentException("access token actor type is invalid");
+            }
             return new VerifiedToken(
                     claims.getSubject(),
                     claims.getJWTID(),
+                    actorType,
                     claims.getStringClaim("member_id"),
                     claims.getStringClaim("tenant_id"),
                     claims.getStringClaim("workspace_id"),
@@ -147,6 +178,7 @@ public class JwtTokenService {
     public record VerifiedToken(
             String userId,
             String jti,
+            String actorType,
             String memberId,
             String tenantId,
             String workspaceId,

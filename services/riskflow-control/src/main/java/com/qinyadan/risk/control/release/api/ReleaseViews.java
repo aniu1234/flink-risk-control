@@ -17,6 +17,16 @@ public final class ReleaseViews {
             String sourceRuntimeSnapshotId,
             String targetRuntimeSnapshotId,
             String rolloutPlanJson,
+            String deploymentStage,
+            Integer deploymentAttemptCount,
+            Integer maxDeploymentAttempts,
+            Integer ackTimeoutSeconds,
+            LocalDateTime ackDeadlineAt,
+            Boolean autoRollback,
+            String rollbackOfReleaseId,
+            String rollbackReleaseId,
+            String failureCode,
+            String failureMessage,
             LocalDateTime createdAt,
             LocalDateTime updatedAt) {}
 

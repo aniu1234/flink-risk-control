@@ -1,6 +1,7 @@
 package com.qinyadan.risk.control.release.application;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qinyadan.risk.control.entitlement.application.QuotaEntitlementApplicationService;
@@ -37,6 +38,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +57,8 @@ public class ReleaseApplicationService {
     private final EnvironmentApplicationService environmentService;
     private final QuotaEntitlementApplicationService quotaEntitlementService;
     private final ObjectMapper objectMapper;
+    private final int defaultAckTimeoutSeconds;
+    private final int defaultMaxDeploymentAttempts;
 
     public ReleaseApplicationService(
             ConfigReleaseMapper releaseMapper,
@@ -69,7 +73,10 @@ public class ReleaseApplicationService {
             ApplicationApplicationService applicationService,
             EnvironmentApplicationService environmentService,
             QuotaEntitlementApplicationService quotaEntitlementService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            @Value("${riskflow.release.ack-timeout-seconds:60}") int defaultAckTimeoutSeconds,
+            @Value("${riskflow.release.max-deployment-attempts:3}")
+                    int defaultMaxDeploymentAttempts) {
         this.releaseMapper = releaseMapper;
         this.snapshotMapper = snapshotMapper;
         this.contentMapper = contentMapper;
@@ -83,6 +90,8 @@ public class ReleaseApplicationService {
         this.environmentService = environmentService;
         this.quotaEntitlementService = quotaEntitlementService;
         this.objectMapper = objectMapper;
+        this.defaultAckTimeoutSeconds = bounded(defaultAckTimeoutSeconds, 10, 3600);
+        this.defaultMaxDeploymentAttempts = bounded(defaultMaxDeploymentAttempts, 1, 10);
     }
 
     @Transactional
@@ -108,6 +117,20 @@ public class ReleaseApplicationService {
         int expected = request.expectedRuntimeCount() == null ? 1 : request.expectedRuntimeCount();
         if (expected <= 0)
             throw new IllegalArgumentException("expectedRuntimeCount must be positive");
+        int ackTimeoutSeconds =
+                bounded(
+                        request.ackTimeoutSeconds() == null
+                                ? defaultAckTimeoutSeconds
+                                : request.ackTimeoutSeconds(),
+                        10,
+                        3600);
+        int maxDeploymentAttempts =
+                bounded(
+                        request.maxDeploymentAttempts() == null
+                                ? defaultMaxDeploymentAttempts
+                                : request.maxDeploymentAttempts(),
+                        1,
+                        10);
 
         LocalDateTime now = LocalDateTime.now();
         ConfigReleaseEntity release = new ConfigReleaseEntity();
@@ -120,7 +143,11 @@ public class ReleaseApplicationService {
         release.setReleaseNo(release.getReleaseId());
         release.setReleaseType(releaseType);
         release.setReleaseStatus("DRAFT");
-        release.setRolloutPlanJson("{\"expectedRuntimeCount\":" + expected + "}");
+        release.setRolloutPlanJson(writeJson(Map.of("expectedRuntimeCount", expected)));
+        release.setDeploymentAttemptCount(0);
+        release.setMaxDeploymentAttempts(maxDeploymentAttempts);
+        release.setAckTimeoutSeconds(ackTimeoutSeconds);
+        release.setAutoRollback(request.autoRollback() == null || request.autoRollback());
         release.setApproveChannel("NATIVE");
         release.setReleaseNote(request.releaseNote());
         release.setRowStatus("ACTIVE");
@@ -160,6 +187,7 @@ public class ReleaseApplicationService {
                 ruleDefinitionMapper.selectList(
                         new LambdaQueryWrapper<RuleDefinitionEntity>()
                                 .eq(RuleDefinitionEntity::getTenantId, tenantId)
+                                .eq(RuleDefinitionEntity::getWorkspaceId, workspaceId)
                                 .eq(RuleDefinitionEntity::getAppId, appId)
                                 .eq(RuleDefinitionEntity::getEnvironmentId, environmentId)
                                 .eq(RuleDefinitionEntity::getRuleSetId, set.getRuleSetId())
@@ -176,6 +204,10 @@ public class ReleaseApplicationService {
             RuleVersionEntity version =
                     ruleVersionMapper.selectOne(
                             new LambdaQueryWrapper<RuleVersionEntity>()
+                                    .eq(RuleVersionEntity::getTenantId, tenantId)
+                                    .eq(RuleVersionEntity::getWorkspaceId, workspaceId)
+                                    .eq(RuleVersionEntity::getAppId, appId)
+                                    .eq(RuleVersionEntity::getEnvironmentId, environmentId)
                                     .eq(RuleVersionEntity::getRuleId, rule.getRuleId())
                                     .eq(RuleVersionEntity::getVersionNo, rule.getCurrentVersionNo())
                                     .eq(RuleVersionEntity::getStatus, "APPROVED")
@@ -190,6 +222,8 @@ public class ReleaseApplicationService {
             item.put("ruleType", rule.getRuleType());
             item.put("priority", rule.getPriority());
             item.put("actionRecommendation", rule.getActionRecommendation());
+            item.put("riskLevel", rule.getRiskLevel());
+            item.put("riskScoreWeight", rule.getRiskScoreWeight());
             item.put("versionNo", version.getVersionNo());
             item.put("dslLanguage", version.getDslLanguage());
             item.put("dslText", version.getDslText());
@@ -198,7 +232,7 @@ public class ReleaseApplicationService {
             snapshotRules.add(item);
         }
 
-        long snapshotVersion = nextSnapshotVersion(tenantId, appId, environmentId);
+        long snapshotVersion = nextSnapshotVersion(tenantId, workspaceId, appId, environmentId);
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("schemaVersion", "runtime-profile.v1");
         payload.put("snapshotVersion", snapshotVersion);
@@ -285,60 +319,26 @@ public class ReleaseApplicationService {
             throw new IllegalStateException("only APPROVED release can deploy");
         }
         RuntimeSnapshotEntity snapshot = requireSnapshot(release.getTargetRuntimeSnapshotId());
+        RuntimeSnapshotEntity activeSnapshot = findActiveSnapshot(release);
         snapshot.setSnapshotStatus("PUBLISHED");
         snapshot.setUpdatedAt(LocalDateTime.now());
         snapshot.setUpdatedBy(operatorId);
         snapshotMapper.updateById(snapshot);
         release.setReleaseStatus("DEPLOYING");
+        release.setSourceRuntimeSnapshotId(
+                activeSnapshot == null ? null : activeSnapshot.getSnapshotId());
+        release.setDeploymentStage("PREPARE");
+        release.setDeploymentAttemptCount(1);
+        release.setAckDeadlineAt(LocalDateTime.now().plusSeconds(ackTimeoutSeconds(release)));
+        release.setFailureCode(null);
+        release.setFailureMessage(null);
         release.setUpdatedAt(LocalDateTime.now());
         release.setUpdatedBy(operatorId);
         release.setRequestId(requestId);
         release.setTraceId(traceId);
         releaseMapper.updateById(release);
-        OutboxEventEntity event = new OutboxEventEntity();
-        event.setOutboxId(RiskIds.outboxId());
-        event.setTenantId(tenantId);
-        event.setAppId(appId);
-        event.setEnvironmentId(environmentId);
-        event.setAggregateType("CONFIG_RELEASE");
-        event.setAggregateId(releaseId);
-        event.setEventType("CONFIG_PREPARE_REQUESTED");
-        event.setEventKey(releaseId + ":PREPARE:" + snapshot.getSnapshotId());
-        event.setEventPayloadJson(
-                writeJson(
-                        Map.of(
-                                "eventType", "CONFIG_PREPARE_REQUESTED",
-                                "releaseId", releaseId,
-                                "snapshotId", snapshot.getSnapshotId(),
-                                "snapshotVersion", snapshot.getSnapshotVersion(),
-                                "contentUri", snapshot.getContentUri(),
-                                "contentSha256", snapshot.getContentSha256(),
-                                "contentJson",
-                                        contentMapper
-                                                .selectById(snapshot.getSnapshotId())
-                                                .getContentJson(),
-                                "scope",
-                                        Map.of(
-                                                "tenantId",
-                                                tenantId,
-                                                "workspaceId",
-                                                workspaceId,
-                                                "appId",
-                                                appId,
-                                                "environmentId",
-                                                environmentId))));
-        event.setStatus("READY");
-        event.setSendCount(0);
-        event.setMaxSendCount(10);
-        event.setNextSendAt(LocalDateTime.now());
-        event.setCreatedAt(LocalDateTime.now());
-        event.setCreatedBy(operatorId);
-        event.setUpdatedAt(event.getCreatedAt());
-        event.setUpdatedBy(operatorId);
-        event.setRowVersion(1L);
-        event.setRequestId(requestId);
-        event.setTraceId(traceId);
-        outboxEventMapper.insert(event);
+        enqueueRuntimeCommand(
+                release, snapshot, "CONFIG_PREPARE_REQUESTED", 1, operatorId, requestId, traceId);
         return toView(release);
     }
 
@@ -354,13 +354,15 @@ public class ReleaseApplicationService {
             String traceId) {
         ConfigReleaseEntity release =
                 requireRelease(tenantId, workspaceId, appId, environmentId, releaseId);
-        if (!"DEPLOYING".equals(release.getReleaseStatus())) {
-            throw new IllegalStateException("release is not waiting for runtime acknowledgement");
-        }
         require(request == null ? null : request.runtimeType(), "runtimeType");
         require(request == null ? null : request.instanceId(), "instanceId");
         require(request == null ? null : request.stage(), "stage");
         require(request == null ? null : request.status(), "status");
+        String stage = normalizeAckStage(request.stage());
+        String status = request.status().trim().toUpperCase();
+        if (!status.matches("READY|ACTIVE|FAILED")) {
+            throw new IllegalArgumentException("ACK status is invalid");
+        }
         if (request.workspaceId() != null
                 && !request.workspaceId().isBlank()
                 && !workspaceId.equals(request.workspaceId())) {
@@ -372,8 +374,12 @@ public class ReleaseApplicationService {
                                 .eq(ReleaseRuntimeAckEntity::getReleaseId, releaseId)
                                 .eq(ReleaseRuntimeAckEntity::getRuntimeType, request.runtimeType())
                                 .eq(ReleaseRuntimeAckEntity::getInstanceId, request.instanceId())
-                                .eq(ReleaseRuntimeAckEntity::getStage, request.stage())
+                                .eq(ReleaseRuntimeAckEntity::getStage, stage)
                                 .last("LIMIT 1"));
+        if (!"DEPLOYING".equals(release.getReleaseStatus())) {
+            if (ack != null && status.equalsIgnoreCase(ack.getStatus())) return toView(release);
+            throw new IllegalStateException("release is not waiting for runtime acknowledgement");
+        }
         LocalDateTime now = LocalDateTime.now();
         if (ack == null) {
             ack = new ReleaseRuntimeAckEntity();
@@ -382,13 +388,13 @@ public class ReleaseApplicationService {
             ack.setTenantId(tenantId);
             ack.setRuntimeType(request.runtimeType());
             ack.setInstanceId(request.instanceId());
-            ack.setStage(request.stage());
+            ack.setStage(stage);
             ack.setCreatedAt(now);
             ack.setCreatedBy(request.instanceId());
             ack.setRowVersion(1L);
             ack.setRowStatus("ACTIVE");
         }
-        ack.setStatus(request.status());
+        ack.setStatus(status);
         ack.setRuntimeVersion(request.runtimeVersion());
         ack.setMessage(request.message());
         ack.setReceivedAt(now);
@@ -399,10 +405,15 @@ public class ReleaseApplicationService {
         if (ack.getCreatedAt().equals(now)) ackMapper.insert(ack);
         else ackMapper.updateById(ack);
 
-        if ("FAILED".equalsIgnoreCase(request.status())) {
-            release.setReleaseStatus("FAILED");
-        } else if ("READY".equalsIgnoreCase(request.status())
-                && "READY".equalsIgnoreCase(request.stage())) {
+        if ("FAILED".equals(status)) {
+            handleAttemptFailure(
+                    release,
+                    "RUNTIME_" + stage + "_FAILED",
+                    request.message(),
+                    requestId,
+                    traceId,
+                    now);
+        } else if ("READY".equals(status) && "READY".equals(stage)) {
             int expected = expectedRuntimeCount(release.getRolloutPlanJson());
             long readyCount =
                     ackMapper.selectCount(
@@ -411,8 +422,7 @@ public class ReleaseApplicationService {
                                     .eq(ReleaseRuntimeAckEntity::getStage, "READY")
                                     .eq(ReleaseRuntimeAckEntity::getStatus, "READY"));
             if (readyCount >= expected) enqueueActivateCommand(release, requestId, traceId);
-        } else if ("ACTIVE".equalsIgnoreCase(request.status())
-                && "ACTIVE".equalsIgnoreCase(request.stage())) {
+        } else if ("ACTIVE".equals(status) && "ACTIVE".equals(stage)) {
             int expected = expectedRuntimeCount(release.getRolloutPlanJson());
             long activeCount =
                     ackMapper.selectCount(
@@ -426,6 +436,78 @@ public class ReleaseApplicationService {
         release.setRowVersion(release.getRowVersion() + 1L);
         releaseMapper.updateById(release);
         return toView(release);
+    }
+
+    @Transactional
+    public ReleaseView rollback(
+            String tenantId,
+            String workspaceId,
+            String appId,
+            String environmentId,
+            String releaseId,
+            String operatorId,
+            String requestId,
+            String traceId) {
+        ConfigReleaseEntity release =
+                requireRelease(tenantId, workspaceId, appId, environmentId, releaseId);
+        if (!List.of("ACTIVE", "FAILED").contains(release.getReleaseStatus())) {
+            throw new IllegalStateException(
+                    "release cannot roll back from status: " + release.getReleaseStatus());
+        }
+        if (release.getRollbackReleaseId() != null) {
+            return toView(requireReleaseById(release.getRollbackReleaseId()));
+        }
+        ConfigReleaseEntity rollback =
+                createRollbackRelease(release, operatorId, requestId, traceId, LocalDateTime.now());
+        return toView(rollback);
+    }
+
+    @Transactional
+    public int reconcileTimedOutReleases(String tenantId, LocalDateTime now, int batchSize) {
+        require(tenantId, "tenantId");
+        List<ConfigReleaseEntity> timedOut =
+                releaseMapper.selectList(
+                        new LambdaQueryWrapper<ConfigReleaseEntity>()
+                                .eq(ConfigReleaseEntity::getTenantId, tenantId)
+                                .eq(ConfigReleaseEntity::getReleaseStatus, "DEPLOYING")
+                                .eq(ConfigReleaseEntity::getRowStatus, "ACTIVE")
+                                .isNotNull(ConfigReleaseEntity::getAckDeadlineAt)
+                                .le(ConfigReleaseEntity::getAckDeadlineAt, now)
+                                .orderByAsc(ConfigReleaseEntity::getAckDeadlineAt)
+                                .last("LIMIT " + bounded(batchSize, 1, 500)));
+        int reconciled = 0;
+        for (ConfigReleaseEntity release : timedOut) {
+            long rowVersion = release.getRowVersion() == null ? 1L : release.getRowVersion();
+            int claimed =
+                    releaseMapper.update(
+                            null,
+                            new LambdaUpdateWrapper<ConfigReleaseEntity>()
+                                    .eq(ConfigReleaseEntity::getReleaseId, release.getReleaseId())
+                                    .eq(ConfigReleaseEntity::getTenantId, tenantId)
+                                    .eq(ConfigReleaseEntity::getReleaseStatus, "DEPLOYING")
+                                    .eq(ConfigReleaseEntity::getRowVersion, rowVersion)
+                                    .le(ConfigReleaseEntity::getAckDeadlineAt, now)
+                                    .set(ConfigReleaseEntity::getAckDeadlineAt, null)
+                                    .set(ConfigReleaseEntity::getUpdatedAt, now)
+                                    .set(ConfigReleaseEntity::getUpdatedBy, "release-reconciler")
+                                    .set(ConfigReleaseEntity::getRowVersion, rowVersion + 1));
+            if (claimed != 1) continue;
+            release.setRowVersion(rowVersion + 1);
+            release.setAckDeadlineAt(null);
+            release.setUpdatedBy("release-reconciler");
+            handleAttemptFailure(
+                    release,
+                    "ACK_TIMEOUT",
+                    "runtime acknowledgement deadline exceeded",
+                    "release-timeout:" + release.getReleaseId(),
+                    release.getTraceId(),
+                    now);
+            release.setUpdatedAt(now);
+            release.setRowVersion(release.getRowVersion() + 1L);
+            releaseMapper.updateById(release);
+            reconciled++;
+        }
+        return reconciled;
     }
 
     @Transactional(readOnly = true)
@@ -473,8 +555,9 @@ public class ReleaseApplicationService {
             String appId,
             String environmentId,
             String releaseId) {
-        requireRelease(tenantId, workspaceId, appId, environmentId, releaseId);
-        return toView(requireSnapshotByRelease(releaseId));
+        ConfigReleaseEntity release =
+                requireRelease(tenantId, workspaceId, appId, environmentId, releaseId);
+        return toView(requireSnapshot(release.getTargetRuntimeSnapshotId()));
     }
 
     private void activateSnapshot(ConfigReleaseEntity release, String operatorId) {
@@ -499,19 +582,158 @@ public class ReleaseApplicationService {
         target.setActivatedAt(LocalDateTime.now());
         target.setUpdatedBy(operatorId);
         snapshotMapper.updateById(target);
-        release.setReleaseStatus("ACTIVE");
+        release.setAckDeadlineAt(null);
+        release.setFailureCode(null);
+        release.setFailureMessage(null);
+        if ("ROLLBACK".equals(release.getReleaseType())) {
+            release.setReleaseStatus("ROLLED_BACK");
+            if (release.getRollbackOfReleaseId() != null) {
+                ConfigReleaseEntity original = requireReleaseById(release.getRollbackOfReleaseId());
+                original.setReleaseStatus("ROLLED_BACK");
+                original.setAckDeadlineAt(null);
+                original.setUpdatedAt(LocalDateTime.now());
+                original.setUpdatedBy(operatorId);
+                original.setRowVersion(original.getRowVersion() + 1L);
+                releaseMapper.updateById(original);
+            }
+        } else {
+            release.setReleaseStatus("ACTIVE");
+        }
     }
 
     private void enqueueActivateCommand(
             ConfigReleaseEntity release, String requestId, String traceId) {
         RuntimeSnapshotEntity snapshot = requireSnapshot(release.getTargetRuntimeSnapshotId());
-        RuntimeSnapshotContentEntity content = contentMapper.selectById(snapshot.getSnapshotId());
-        String eventKey = release.getReleaseId() + ":ACTIVATE:" + snapshot.getSnapshotId();
+        String eventType =
+                "ROLLBACK".equals(release.getReleaseType())
+                        ? "CONFIG_ROLLBACK_REQUESTED"
+                        : "CONFIG_ACTIVATE_REQUESTED";
+        String eventKey = release.getReleaseId() + ":" + eventType + ":1";
         if (outboxEventMapper.selectOne(
                         new LambdaQueryWrapper<OutboxEventEntity>()
                                 .eq(OutboxEventEntity::getEventKey, eventKey)
                                 .last("LIMIT 1"))
                 != null) return;
+        release.setDeploymentStage(
+                "ROLLBACK".equals(release.getReleaseType()) ? "ROLLBACK" : "ACTIVATE");
+        release.setDeploymentAttemptCount(1);
+        release.setAckDeadlineAt(LocalDateTime.now().plusSeconds(ackTimeoutSeconds(release)));
+        enqueueRuntimeCommand(
+                release, snapshot, eventType, 1, release.getUpdatedBy(), requestId, traceId);
+    }
+
+    private void handleAttemptFailure(
+            ConfigReleaseEntity release,
+            String failureCode,
+            String failureMessage,
+            String requestId,
+            String traceId,
+            LocalDateTime now) {
+        int attempts = value(release.getDeploymentAttemptCount(), 1);
+        int maxAttempts = value(release.getMaxDeploymentAttempts(), defaultMaxDeploymentAttempts);
+        release.setFailureCode(failureCode);
+        release.setFailureMessage(truncate(failureMessage, 255));
+        if (attempts < maxAttempts) {
+            int nextAttempt = attempts + 1;
+            String eventType = eventTypeForStage(release.getDeploymentStage());
+            release.setDeploymentAttemptCount(nextAttempt);
+            release.setAckDeadlineAt(
+                    now.plusSeconds(ackTimeoutSeconds(release) + retryBackoffSeconds(nextAttempt)));
+            enqueueRuntimeCommand(
+                    release,
+                    requireSnapshot(release.getTargetRuntimeSnapshotId()),
+                    eventType,
+                    nextAttempt,
+                    release.getUpdatedBy(),
+                    requestId,
+                    traceId);
+            return;
+        }
+        release.setReleaseStatus("FAILED");
+        release.setAckDeadlineAt(null);
+        if (Boolean.TRUE.equals(release.getAutoRollback())
+                && release.getSourceRuntimeSnapshotId() != null
+                && release.getRollbackReleaseId() == null) {
+            createRollbackRelease(release, "release-reconciler", requestId, traceId, now);
+        }
+    }
+
+    private ConfigReleaseEntity createRollbackRelease(
+            ConfigReleaseEntity original,
+            String operatorId,
+            String requestId,
+            String traceId,
+            LocalDateTime now) {
+        if (original.getSourceRuntimeSnapshotId() == null) {
+            throw new IllegalStateException(
+                    "release has no stable source snapshot to roll back to");
+        }
+        RuntimeSnapshotEntity stable = requireSnapshot(original.getSourceRuntimeSnapshotId());
+        ConfigReleaseEntity rollback = new ConfigReleaseEntity();
+        rollback.setReleaseId(RiskIds.releaseId());
+        rollback.setReleaseNo(rollback.getReleaseId());
+        rollback.setTenantId(original.getTenantId());
+        rollback.setWorkspaceId(original.getWorkspaceId());
+        rollback.setAppId(original.getAppId());
+        rollback.setEnvironmentId(original.getEnvironmentId());
+        rollback.setRuleSetId(original.getRuleSetId());
+        rollback.setReleaseType("ROLLBACK");
+        rollback.setReleaseStatus("DEPLOYING");
+        rollback.setSourceRuntimeSnapshotId(original.getTargetRuntimeSnapshotId());
+        rollback.setTargetRuntimeSnapshotId(stable.getSnapshotId());
+        rollback.setRolloutPlanJson(original.getRolloutPlanJson());
+        rollback.setApproveChannel("AUTO_ROLLBACK");
+        rollback.setReleaseNote("Rollback release " + original.getReleaseId());
+        rollback.setDeploymentStage("PREPARE");
+        rollback.setDeploymentAttemptCount(1);
+        rollback.setMaxDeploymentAttempts(
+                value(original.getMaxDeploymentAttempts(), defaultMaxDeploymentAttempts));
+        rollback.setAckTimeoutSeconds(ackTimeoutSeconds(original));
+        rollback.setAckDeadlineAt(now.plusSeconds(ackTimeoutSeconds(rollback)));
+        rollback.setAutoRollback(false);
+        rollback.setRollbackOfReleaseId(original.getReleaseId());
+        rollback.setRowStatus("ACTIVE");
+        rollback.setCreatedAt(now);
+        rollback.setCreatedBy(operatorId);
+        rollback.setUpdatedAt(now);
+        rollback.setUpdatedBy(operatorId);
+        rollback.setRowVersion(1L);
+        rollback.setRequestId(requestId);
+        rollback.setTraceId(traceId);
+        releaseMapper.insert(rollback);
+
+        original.setRollbackReleaseId(rollback.getReleaseId());
+        original.setReleaseStatus("FAILED");
+        original.setAckDeadlineAt(null);
+        original.setUpdatedAt(now);
+        original.setUpdatedBy(operatorId);
+        original.setRowVersion(original.getRowVersion() + 1L);
+        releaseMapper.updateById(original);
+
+        enqueueRuntimeCommand(
+                rollback, stable, "CONFIG_PREPARE_REQUESTED", 1, operatorId, requestId, traceId);
+        return rollback;
+    }
+
+    private void enqueueRuntimeCommand(
+            ConfigReleaseEntity release,
+            RuntimeSnapshotEntity snapshot,
+            String eventType,
+            int attempt,
+            String operatorId,
+            String requestId,
+            String traceId) {
+        String eventKey = release.getReleaseId() + ":" + eventType + ":" + attempt;
+        if (outboxEventMapper.selectOne(
+                        new LambdaQueryWrapper<OutboxEventEntity>()
+                                .eq(OutboxEventEntity::getEventKey, eventKey)
+                                .last("LIMIT 1"))
+                != null) return;
+        RuntimeSnapshotContentEntity content = contentMapper.selectById(snapshot.getSnapshotId());
+        if (content == null) {
+            throw new IllegalStateException(
+                    "runtime snapshot content not found: " + snapshot.getSnapshotId());
+        }
         OutboxEventEntity event = new OutboxEventEntity();
         event.setOutboxId(RiskIds.outboxId());
         event.setTenantId(release.getTenantId());
@@ -519,13 +741,15 @@ public class ReleaseApplicationService {
         event.setEnvironmentId(release.getEnvironmentId());
         event.setAggregateType("CONFIG_RELEASE");
         event.setAggregateId(release.getReleaseId());
-        event.setEventType("CONFIG_ACTIVATE_REQUESTED");
+        event.setEventType(eventType);
         event.setEventKey(eventKey);
         event.setEventPayloadJson(
                 writeJson(
                         Map.of(
-                                "eventType", "CONFIG_ACTIVATE_REQUESTED",
+                                "eventType", eventType,
                                 "releaseId", release.getReleaseId(),
+                                "releaseType", release.getReleaseType(),
+                                "deploymentAttempt", attempt,
                                 "snapshotId", snapshot.getSnapshotId(),
                                 "snapshotVersion", snapshot.getSnapshotVersion(),
                                 "contentUri", snapshot.getContentUri(),
@@ -546,23 +770,59 @@ public class ReleaseApplicationService {
         event.setMaxSendCount(10);
         event.setNextSendAt(LocalDateTime.now());
         event.setCreatedAt(LocalDateTime.now());
-        event.setCreatedBy(release.getUpdatedBy());
+        event.setCreatedBy(operatorId);
         event.setUpdatedAt(event.getCreatedAt());
-        event.setUpdatedBy(release.getUpdatedBy());
+        event.setUpdatedBy(operatorId);
         event.setRowVersion(1L);
         event.setRequestId(requestId);
         event.setTraceId(traceId);
         outboxEventMapper.insert(event);
     }
 
+    private RuntimeSnapshotEntity findActiveSnapshot(ConfigReleaseEntity release) {
+        return snapshotMapper.selectOne(
+                new LambdaQueryWrapper<RuntimeSnapshotEntity>()
+                        .eq(RuntimeSnapshotEntity::getTenantId, release.getTenantId())
+                        .eq(RuntimeSnapshotEntity::getWorkspaceId, release.getWorkspaceId())
+                        .eq(RuntimeSnapshotEntity::getAppId, release.getAppId())
+                        .eq(RuntimeSnapshotEntity::getEnvironmentId, release.getEnvironmentId())
+                        .eq(RuntimeSnapshotEntity::getSnapshotStatus, "ACTIVE")
+                        .eq(RuntimeSnapshotEntity::getRowStatus, "ACTIVE")
+                        .last("LIMIT 1"));
+    }
+
+    private static String eventTypeForStage(String stage) {
+        return switch (stage == null ? "PREPARE" : stage) {
+            case "PREPARE" -> "CONFIG_PREPARE_REQUESTED";
+            case "ACTIVATE" -> "CONFIG_ACTIVATE_REQUESTED";
+            case "ROLLBACK" -> "CONFIG_ROLLBACK_REQUESTED";
+            default -> throw new IllegalStateException("unsupported deployment stage: " + stage);
+        };
+    }
+
+    private static String normalizeAckStage(String stage) {
+        return switch (stage.trim().toUpperCase()) {
+            case "PREPARE", "READY" -> "READY";
+            case "ACTIVATE", "ROLLBACK", "ACTIVE" -> "ACTIVE";
+            default -> throw new IllegalArgumentException("ACK stage is invalid");
+        };
+    }
+
+    private int ackTimeoutSeconds(ConfigReleaseEntity release) {
+        return value(release.getAckTimeoutSeconds(), defaultAckTimeoutSeconds);
+    }
+
+    private static long retryBackoffSeconds(int attempt) {
+        return Math.min(30L, 1L << Math.min(attempt - 1, 5));
+    }
+
     private int expectedRuntimeCount(String rolloutPlanJson) {
         if (rolloutPlanJson == null) return 1;
-        int start = rolloutPlanJson.indexOf("expectedRuntimeCount\":") + 21;
-        int end = rolloutPlanJson.indexOf('}', start);
-        if (start < 21 || end < 0) return 1;
         try {
-            return Integer.parseInt(rolloutPlanJson.substring(start, end));
-        } catch (NumberFormatException ignored) {
+            return Math.max(
+                    1,
+                    objectMapper.readTree(rolloutPlanJson).path("expectedRuntimeCount").asInt(1));
+        } catch (JsonProcessingException ignored) {
             return 1;
         }
     }
@@ -571,11 +831,13 @@ public class ReleaseApplicationService {
         return release.getUpdatedBy();
     }
 
-    private long nextSnapshotVersion(String tenantId, String appId, String environmentId) {
+    private long nextSnapshotVersion(
+            String tenantId, String workspaceId, String appId, String environmentId) {
         RuntimeSnapshotEntity latest =
                 snapshotMapper.selectOne(
                         new LambdaQueryWrapper<RuntimeSnapshotEntity>()
                                 .eq(RuntimeSnapshotEntity::getTenantId, tenantId)
+                                .eq(RuntimeSnapshotEntity::getWorkspaceId, workspaceId)
                                 .eq(RuntimeSnapshotEntity::getAppId, appId)
                                 .eq(RuntimeSnapshotEntity::getEnvironmentId, environmentId)
                                 .orderByDesc(RuntimeSnapshotEntity::getSnapshotVersion)
@@ -636,21 +898,18 @@ public class ReleaseApplicationService {
         return release;
     }
 
+    private ConfigReleaseEntity requireReleaseById(String releaseId) {
+        ConfigReleaseEntity release = releaseMapper.selectById(releaseId);
+        if (release == null || !"ACTIVE".equals(release.getRowStatus())) {
+            throw new IllegalArgumentException("release not found: " + releaseId);
+        }
+        return release;
+    }
+
     private RuntimeSnapshotEntity requireSnapshot(String snapshotId) {
         RuntimeSnapshotEntity snapshot = snapshotMapper.selectById(snapshotId);
         if (snapshot == null)
             throw new IllegalArgumentException("runtime snapshot not found: " + snapshotId);
-        return snapshot;
-    }
-
-    private RuntimeSnapshotEntity requireSnapshotByRelease(String releaseId) {
-        RuntimeSnapshotEntity snapshot =
-                snapshotMapper.selectOne(
-                        new LambdaQueryWrapper<RuntimeSnapshotEntity>()
-                                .eq(RuntimeSnapshotEntity::getReleaseId, releaseId)
-                                .last("LIMIT 1"));
-        if (snapshot == null)
-            throw new IllegalArgumentException("runtime snapshot not found for release");
         return snapshot;
     }
 
@@ -691,6 +950,22 @@ public class ReleaseApplicationService {
             throw new IllegalArgumentException(field + " must not be blank");
     }
 
+    private static int bounded(int value, int min, int max) {
+        if (value < min || value > max) {
+            throw new IllegalArgumentException("value must be between " + min + " and " + max);
+        }
+        return value;
+    }
+
+    private static int value(Integer value, int fallback) {
+        return value == null ? fallback : value;
+    }
+
+    private static String truncate(String value, int maxLength) {
+        if (value == null || value.isBlank()) return null;
+        return value.substring(0, Math.min(value.length(), maxLength));
+    }
+
     private static ReleaseView toView(ConfigReleaseEntity value) {
         return new ReleaseView(
                 value.getReleaseId(),
@@ -704,6 +979,16 @@ public class ReleaseApplicationService {
                 value.getSourceRuntimeSnapshotId(),
                 value.getTargetRuntimeSnapshotId(),
                 value.getRolloutPlanJson(),
+                value.getDeploymentStage(),
+                value.getDeploymentAttemptCount(),
+                value.getMaxDeploymentAttempts(),
+                value.getAckTimeoutSeconds(),
+                value.getAckDeadlineAt(),
+                value.getAutoRollback(),
+                value.getRollbackOfReleaseId(),
+                value.getRollbackReleaseId(),
+                value.getFailureCode(),
+                value.getFailureMessage(),
                 value.getCreatedAt(),
                 value.getUpdatedAt());
     }

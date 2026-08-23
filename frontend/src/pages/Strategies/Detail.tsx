@@ -207,6 +207,10 @@ export default function StrategyDetail() {
                       <strong>{selected.ruleType}</strong>
                     </div>
                     <div>
+                      <small>风险等级</small>
+                      <strong>{selected.riskLevel}</strong>
+                    </div>
+                    <div>
                       <small>建议动作</small>
                       <strong>{selected.actionRecommendation}</strong>
                     </div>
@@ -264,8 +268,9 @@ export default function StrategyDetail() {
           form={ruleForm}
           layout="vertical"
           initialValues={{
-            ruleCategory: 'EXPRESSION',
-            ruleType: 'REALTIME',
+            ruleCategory: 'STANDARD',
+            ruleType: 'EXPRESSION',
+            riskLevel: 'HIGH',
             actionRecommendation: 'REVIEW',
             priority: 100,
             riskScoreWeight: 10,
@@ -286,10 +291,17 @@ export default function StrategyDetail() {
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item name="ruleType" label="规则类型">
-                <Select options={['REALTIME', 'CEP', 'VELOCITY'].map((value) => ({ value }))} />
+                <Select options={['EXPRESSION', 'THRESHOLD', 'CEP', 'LIST', 'MODEL'].map((value) => ({ value }))} />
               </Form.Item>
             </Col>
             <Col span={12}>
+              <Form.Item name="riskLevel" label="风险等级" rules={[{ required: true }]}>
+                <Select options={['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].map((value) => ({ value }))} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={12}>
+            <Col span={8}>
               <Form.Item name="actionRecommendation" label="建议动作">
                 <Select
                   options={['ALLOW', 'WARN', 'VERIFY', 'REVIEW', 'LIMIT', 'DISABLE', 'BLOCK'].map((value) => ({
@@ -298,16 +310,14 @@ export default function StrategyDetail() {
                 />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={12}>
-            <Col span={12}>
+            <Col span={8}>
               <Form.Item name="priority" label="优先级">
                 <InputNumber min={1} max={999} />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col span={8}>
               <Form.Item name="riskScoreWeight" label="风险权重">
-                <InputNumber min={0} max={100} />
+                <InputNumber min={1} max={100} />
               </Form.Item>
             </Col>
           </Row>

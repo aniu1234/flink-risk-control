@@ -309,7 +309,7 @@ public class RiskOperationApplicationService {
     }
 
     private static void requireWrite(String operatorId, String requestId) {
-        required(operatorId, "X-Operator-Id");
+        required(operatorId, "trusted operatorId");
         required(requestId, "X-Request-Id");
     }
 

@@ -11,6 +11,22 @@ import org.apache.ibatis.annotations.Update;
 public interface PlatformUserMapper extends BaseMapper<PlatformUserEntity> {
     @Select(
             """
+            SELECT COUNT(1)
+              FROM platform_user_role user_role
+              JOIN platform_role role_def
+                ON role_def.platform_role_id = user_role.platform_role_id
+               AND role_def.status = 'ACTIVE'
+               AND role_def.row_status = 'ACTIVE'
+             WHERE user_role.user_id = #{userId}
+               AND user_role.status = 'ACTIVE'
+               AND user_role.row_status = 'ACTIVE'
+               AND (user_role.effective_from IS NULL OR user_role.effective_from <= UTC_TIMESTAMP(6))
+               AND (user_role.effective_to IS NULL OR user_role.effective_to > UTC_TIMESTAMP(6))
+            """)
+    long countActivePlatformRoles(@Param("userId") String userId);
+
+    @Select(
+            """
             SELECT * FROM platform_user
              WHERE row_status = 'ACTIVE'
                AND status IN ('ACTIVE', 'LOCKED')

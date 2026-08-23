@@ -12,7 +12,7 @@ import com.qinyadan.risk.control.tenant.api.TenantLifecycleTaskView;
 import com.qinyadan.risk.control.tenant.api.TenantView;
 import com.qinyadan.risk.control.tenant.application.TenantApplicationService;
 import com.qinyadan.risk.control.tenant.application.TenantLifecycleApplicationService;
-import com.qinyadan.risk.platform.context.TenantContext;
+import com.qinyadan.risk.platform.context.PlatformContext;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -58,14 +58,11 @@ public class PlatformTenantApplicationService {
 
     @Transactional
     public PlatformTenantView create(
-            CreateTenantRequest request, TenantContext actor, String requestId, String traceId) {
+            CreateTenantRequest request, PlatformContext actor, String requestId, String traceId) {
         if (actor == null) throw new IllegalArgumentException("trusted platform actor is required");
         TenantView created =
                 tenantApplicationService.create(
-                        request,
-                        actor.getSubjectId(),
-                        required(requestId, "X-Request-Id"),
-                        traceId);
+                        request, actor.subjectId(), required(requestId, "X-Request-Id"), traceId);
         return get(created.getTenantId());
     }
 
@@ -73,7 +70,7 @@ public class PlatformTenantApplicationService {
     public PlatformTenantLifecycleView lifecycle(
             String tenantId,
             PlatformTenantLifecycleRequest request,
-            TenantContext actor,
+            PlatformContext actor,
             String requestId,
             String traceId) {
         if (request == null) throw new IllegalArgumentException("request must not be null");

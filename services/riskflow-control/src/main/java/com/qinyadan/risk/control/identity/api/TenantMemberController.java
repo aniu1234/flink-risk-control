@@ -1,6 +1,7 @@
 package com.qinyadan.risk.control.identity.api;
 
 import com.qinyadan.risk.control.identity.application.TenantMemberApplicationService;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,19 +22,24 @@ public class TenantMemberController {
     }
 
     @PostMapping
+    @RequirePermission("identity.member.write")
     public ResponseEntity<MemberView> create(
             @PathVariable String tenantId,
             @RequestBody CreateMemberRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(
                         tenantMemberApplicationService.create(
-                                tenantId, request, operatorId, requestId, traceId));
+                                tenantId,
+                                request,
+                                TenantContextHolder.require().getSubjectId(),
+                                requestId,
+                                traceId));
     }
 
     @GetMapping("/{memberId}")
+    @RequirePermission("identity.member.read")
     public MemberView get(@PathVariable String tenantId, @PathVariable String memberId) {
         return tenantMemberApplicationService.get(tenantId, memberId);
     }
@@ -43,10 +49,13 @@ public class TenantMemberController {
     public MemberView activate(
             @PathVariable String tenantId,
             @PathVariable String memberId,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return tenantMemberApplicationService.activate(
-                tenantId, memberId, operatorId, requestId, traceId);
+                tenantId,
+                memberId,
+                TenantContextHolder.require().getSubjectId(),
+                requestId,
+                traceId);
     }
 }

@@ -66,16 +66,32 @@ spec:
               valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: redis-password}}
             - name: RISKFLOW_JWT_SECRET
               valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: jwt-secret}}
+            - name: RISKFLOW_INTERNAL_SERVICE_ASSERTION
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: internal-service-assertion}}
+            - name: RISKFLOW_IDENTITY_EXCHANGE_SECRET
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: identity-exchange-secret}}
             - name: RISKFLOW_SECURITY_MFA_ENCRYPTION_KEY
               valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: mfa-encryption-key}}
             - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
             - {name: RISKFLOW_CONFIG_COMMAND_TOPIC, value: {{ $.Values.externalServices.kafka.configCommandTopic | quote }}}
             - {name: RISKFLOW_OUTBOX_DISPATCHER_ENABLED, value: {{ $service.outboxDispatcherEnabled | quote }}}
+            - {name: RISKFLOW_RELEASE_RECONCILER_ENABLED, value: {{ $service.releaseReliability.reconcilerEnabled | quote }}}
+            - {name: RISKFLOW_RELEASE_ACK_TIMEOUT_SECONDS, value: {{ $service.releaseReliability.ackTimeoutSeconds | quote }}}
+            - {name: RISKFLOW_RELEASE_MAX_DEPLOYMENT_ATTEMPTS, value: {{ $service.releaseReliability.maxDeploymentAttempts | quote }}}
+            - {name: RISKFLOW_RELEASE_RECONCILER_DELAY_MS, value: {{ $service.releaseReliability.fixedDelayMs | quote }}}
+            - {name: RISKFLOW_RELEASE_RECONCILER_BATCH_SIZE, value: {{ $service.releaseReliability.batchSize | quote }}}
             {{- else if eq $name "online" }}
             - {name: RISKFLOW_ONLINE_PORT, value: {{ $service.containerPort | quote }}}
             - {name: RISKFLOW_CONTROL_BASE_URL, value: {{ printf "http://%s-control:%v" (include "riskflow.fullname" $) $.Values.services.control.service.port | quote }}}
             - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
             - {name: RISKFLOW_CONFIG_COMMAND_TOPIC, value: {{ $.Values.externalServices.kafka.configCommandTopic | quote }}}
+            - {name: REDIS_HOST, value: {{ $.Values.externalServices.redis.host | quote }}}
+            - {name: REDIS_PORT, value: {{ $.Values.externalServices.redis.port | quote }}}
+            - {name: RISKFLOW_ONLINE_REDIS_DATABASE, value: {{ $.Values.externalServices.redis.database | quote }}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: redis-password}}
+            - name: RISKFLOW_INTERNAL_SERVICE_ASSERTION
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: internal-service-assertion}}
             - {name: RISKFLOW_RUNTIME_CONSUMER_ENABLED, value: {{ $service.runtimeConsumerEnabled | quote }}}
             - name: RISKFLOW_ONLINE_INSTANCE_ID
               valueFrom: {fieldRef: {fieldPath: metadata.name}}
@@ -95,6 +111,8 @@ spec:
               valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: clickhouse-username}}
             - name: CLICKHOUSE_PASSWORD
               valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: clickhouse-password}}
+            - name: ANALYTICS_INTERNAL_API_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ include "riskflow.runtimeSecretName" $ }}, key: analytics-internal-api-token}}
             - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $.Values.externalServices.kafka.bootstrapServers | quote }}}
             - {name: ANALYTICS_PROJECTION_ENABLED, value: {{ $service.projectionEnabled | quote }}}
             {{- end }}

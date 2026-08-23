@@ -2,10 +2,13 @@ package com.qinyadan.risk.streaming.kafka;
 
 import com.qinyadan.risk.contracts.event.ActivityEvent;
 import com.qinyadan.risk.contracts.event.Event;
+import com.qinyadan.risk.contracts.event.EventEnvelope;
 import com.qinyadan.risk.contracts.event.LoginEvent;
 import com.qinyadan.risk.contracts.event.OrderEvent;
+import com.qinyadan.risk.contracts.release.RuntimeCommand;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
+import org.apache.kafka.clients.consumer.OffsetResetStrategy;
 
 /**
  * KafkaSource 工厂类 - Flink 2.x 新 API
@@ -20,6 +23,30 @@ public class KafkaSourceFactory {
     private static final String ORDER_TOPIC = "order-events";
     private static final String ACTIVITY_TOPIC = "activity-events";
     private static final String GROUP_ID = "flink-risk-control-group";
+
+    public static KafkaSource<EventEnvelope> createEnvelopeSource(
+            String bootstrapServers, String topic, String groupId) {
+        return KafkaSource.<EventEnvelope>builder()
+                .setBootstrapServers(bootstrapServers)
+                .setTopics(topic)
+                .setGroupId(groupId)
+                .setValueOnlyDeserializer(new EventEnvelopeDeserializer())
+                .setStartingOffsets(
+                        OffsetsInitializer.committedOffsets(OffsetResetStrategy.EARLIEST))
+                .build();
+    }
+
+    public static KafkaSource<RuntimeCommand> createRuntimeCommandSource(
+            String bootstrapServers, String topic, String groupId) {
+        return KafkaSource.<RuntimeCommand>builder()
+                .setBootstrapServers(bootstrapServers)
+                .setTopics(topic)
+                .setGroupId(groupId)
+                .setDeserializer(new RuntimeCommandKafkaDeserializer())
+                .setStartingOffsets(
+                        OffsetsInitializer.committedOffsets(OffsetResetStrategy.EARLIEST))
+                .build();
+    }
 
     /** 创建登录事件 KafkaSource */
     public static KafkaSource<LoginEvent> createLoginSource(String bootstrapServers) {

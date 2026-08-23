@@ -12,6 +12,22 @@ public final class TenantLifecycleStateMachine {
 
     private TenantLifecycleStateMachine() {}
 
+    public static String requireTenantTarget(String operation, String sourceStatus) {
+        String normalizedOperation = require(operation, "operation").toUpperCase();
+        String normalizedSource = require(sourceStatus, "sourceStatus").toUpperCase();
+        if ("SUSPEND".equals(normalizedOperation)
+                || (("SUSPENDED".equals(normalizedSource) || "RESTRICTED".equals(normalizedSource))
+                        && "RESUME".equals(normalizedOperation))) {
+            throw new IllegalStateException(
+                    "tenant operation requires platform governance: " + normalizedOperation);
+        }
+        return requireTarget(normalizedOperation, normalizedSource);
+    }
+
+    public static String requirePlatformTarget(String operation, String sourceStatus) {
+        return requireTarget(operation, sourceStatus);
+    }
+
     public static String requireTarget(String operation, String sourceStatus) {
         String normalizedOperation = require(operation, "operation").toUpperCase();
         String normalizedSource = require(sourceStatus, "sourceStatus").toUpperCase();

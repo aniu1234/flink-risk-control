@@ -40,5 +40,7 @@ export const validateRelease = (scope: Scope, id: string) =>
   api.post<unknown, ReleaseView>(`${path(scope)}/releases/${id}/validate`);
 export const deployRelease = (scope: Scope, id: string) =>
   api.post<unknown, ReleaseView>(`${path(scope)}/releases/${id}/deploy`);
+export const rollbackRelease = (scope: Scope, id: string) =>
+  api.post<unknown, ReleaseView>(`${path(scope)}/releases/${id}/rollback`);
 export const listRuntimeAcks = (scope: Scope, id: string, signal?: AbortSignal) =>
   api.get<unknown, RuntimeAckView[]>(`${path(scope)}/releases/${id}/acks`, { signal });

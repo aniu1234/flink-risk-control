@@ -7,10 +7,12 @@ import com.qinyadan.risk.control.service.RiskResultService;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/risks")
+@ConditionalOnProperty(name = "riskflow.legacy-demo-api.enabled", havingValue = "true")
 public class RiskResultController {
 
     @Autowired private RiskResultService riskResultService;

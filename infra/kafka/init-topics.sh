@@ -7,6 +7,7 @@ replication_factor="${KAFKA_TOPIC_REPLICATION_FACTOR:-1}"
 
 topics=(
   risk.event.ingest.v1
+  risk.event.late.v1
   risk.decision.fact.v1
   risk.decision.fact.dlq.v1
   risk.analytics.projection.dlq.v1
@@ -28,4 +29,3 @@ for topic in "${topics[@]}"; do
 done
 
 echo "RiskFlow Kafka topics are ready."
-

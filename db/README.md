@@ -6,6 +6,7 @@
 - `init/00-riskflow-schema.sql`：新建本地数据库时首先执行。
 - `init/10-runtime-compatibility.sql`：将历史 Schema 对齐当前控制面字段。
 - `init/20-runtime-support.sql`：创建运行时快照内容和 ACK 表。
+- `init/70-release-reliability.sql`：补齐发布 ACK deadline、有限重试、自动回滚字段与权限。
 - `seed/demo-rule-config.sql`：可选 Demo 数据，不参与默认初始化。
 - `fixtures/`：按任务维护的验收数据，只能显式导入，不参与默认初始化。
 - `migrations/`：已有数据库升级脚本。

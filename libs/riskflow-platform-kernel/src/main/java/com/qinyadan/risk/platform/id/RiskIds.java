@@ -152,6 +152,18 @@ public final class RiskIds {
         return prefixed("use");
     }
 
+    public static String evaluationDatasetId() {
+        return prefixed("eds");
+    }
+
+    public static String experimentRunId() {
+        return prefixed("xrun");
+    }
+
+    public static String evaluationFactId() {
+        return prefixed("evf");
+    }
+
     private static String prefixed(String prefix) {
         UUID uuid = UUID.randomUUID();
         byte[] bytes =

@@ -1,0 +1,12 @@
+ARG FLINK_BASE_IMAGE=flink:2.2.1-java17
+FROM ${FLINK_BASE_IMAGE}
+
+USER root
+RUN mkdir -p /opt/flink/usrlib /opt/flink/state/checkpoints /opt/flink/state/savepoints \
+    && chown -R flink:flink /opt/flink/usrlib /opt/flink/state
+
+COPY --chown=flink:flink \
+    streaming/riskflow-flink-job/target/riskflow-flink-job-2.0.1-SNAPSHOT.jar \
+    /opt/flink/usrlib/riskflow-flink-job.jar
+
+USER flink

@@ -255,16 +255,18 @@ bash scripts/infra-smoke.sh
 
 ## 文档导航
 
-| 文档                                                  | 用途                                   |
-| ----------------------------------------------------- | -------------------------------------- |
-| [文档总入口](docs/README.md)                          | 文档目录和维护规则                     |
-| [产品 PRD](docs/product-prd/README.md)                | 产品目标、角色、能力和验收口径         |
-| [技术方案](docs/technical-design/README.md)           | 架构、领域、安全、发布、计量和演进方案 |
-| [研发执行计划](docs/DEVELOPMENT_PLAN.md)              | 任务 ID、状态、交付物和验收标准        |
-| [控制台使用指南](docs/guides/console-operations.md)   | 控制台模块、权限和操作说明             |
-| [开发者快速接入](docs/guides/developer-quickstart.md) | 入驻、凭证、事件和 Decision API 接入   |
-| [数据库说明](db/README.md)                            | 初始化、迁移、回滚和 fixture 约束      |
-| [基础设施说明](infra/README.md)                       | Compose、Kafka、ClickHouse 和 Helm     |
+| 文档                                                   | 用途                                     |
+| ------------------------------------------------------ | ---------------------------------------- |
+| [文档总入口](docs/README.md)                           | 文档目录和维护规则                       |
+| [产品 PRD](docs/product-prd/README.md)                 | 产品目标、角色、能力和验收口径           |
+| [技术方案](docs/technical-design/README.md)            | 架构、领域、安全、发布、计量和演进方案   |
+| [研发执行计划](docs/DEVELOPMENT_PLAN.md)               | 任务 ID、状态、交付物和验收标准          |
+| [控制台使用指南](docs/guides/console-operations.md)    | 控制台模块、权限和操作说明               |
+| [开发者快速接入](docs/guides/developer-quickstart.md)  | 入驻、凭证、事件和 Decision API 接入     |
+| [典型风控案例](docs/guides/typical-risk-scenarios.md)  | 登录、秒杀、营销、资金页面接入与动作映射 |
+| [秒杀风控接入](docs/guides/flash-sale-risk-control.md) | 秒杀下单前决策、幂等、超时与降级处理     |
+| [数据库说明](db/README.md)                             | 初始化、迁移、回滚和 fixture 约束        |
+| [基础设施说明](infra/README.md)                        | Compose、Kafka、ClickHouse 和 Helm       |
 
 ## 当前开发重点
 

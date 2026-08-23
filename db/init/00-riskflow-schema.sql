@@ -289,7 +289,7 @@ CREATE TABLE IF NOT EXISTS `identity_session` (
   `session_token_jti` VARCHAR(128) NOT NULL COMMENT '会话令牌JTI',
   `refresh_token_hash` CHAR(64) DEFAULT NULL COMMENT 'Refresh Token SHA-256',
   `refresh_expires_at` DATETIME(6) DEFAULT NULL COMMENT 'Refresh Token 过期时间',
-  `session_purpose` ENUM('WEB','ADMIN_API','SUPPORT_TOOL','EMERGENCY_TOOL') NOT NULL DEFAULT 'WEB',
+  `session_purpose` ENUM('WEB','ADMIN_API','PLATFORM_ADMIN','SUPPORT_TOOL','EMERGENCY_TOOL') NOT NULL DEFAULT 'WEB',
   `device_id_hash` VARCHAR(128) DEFAULT NULL,
   `device_name` VARCHAR(128) DEFAULT NULL,
   `login_ip_hash` VARCHAR(64) DEFAULT NULL,
@@ -947,7 +947,7 @@ CREATE TABLE IF NOT EXISTS `rule_set` (
   `trace_id` CHAR(64) DEFAULT NULL,
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`rule_set_id`),
-  UNIQUE KEY `uk_rule_set_code_scope` (`tenant_id`, `app_id`, `environment_id`, `rule_set_code`),
+  UNIQUE KEY `uk_rule_set_code_scope` (`tenant_id`, `workspace_id`, `app_id`, `environment_id`, `rule_set_code`),
   INDEX `idx_rule_set_status` (`tenant_id`, `status`, `scenario`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='策略集合';
 
@@ -962,6 +962,7 @@ CREATE TABLE IF NOT EXISTS `rule_definition` (
   `rule_name` VARCHAR(128) NOT NULL,
   `rule_category` VARCHAR(32) NOT NULL DEFAULT 'STANDARD',
   `rule_type` ENUM('EXPRESSION','THRESHOLD','CEP','LIST','MODEL') NOT NULL DEFAULT 'EXPRESSION',
+  `risk_level` ENUM('LOW','MEDIUM','HIGH','CRITICAL') NOT NULL DEFAULT 'HIGH',
   `action_recommendation` ENUM('ALLOW','WARN','VERIFY','REVIEW','LIMIT','DISABLE','BLOCK') NOT NULL DEFAULT 'REVIEW',
   `priority` INT UNSIGNED NOT NULL DEFAULT 100,
   `risk_score_weight` INT UNSIGNED NOT NULL DEFAULT 100,
@@ -986,7 +987,7 @@ CREATE TABLE IF NOT EXISTS `rule_definition` (
   `trace_id` CHAR(64) DEFAULT NULL,
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`rule_id`),
-  UNIQUE KEY `uk_rule_code_scope` (`tenant_id`, `app_id`, `environment_id`, `rule_set_id`, `rule_code`),
+  UNIQUE KEY `uk_rule_code_scope` (`tenant_id`, `workspace_id`, `app_id`, `environment_id`, `rule_set_id`, `rule_code`),
   INDEX `idx_rule_status` (`tenant_id`, `status`, `rule_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='规则定义';
 
@@ -1093,6 +1094,16 @@ CREATE TABLE IF NOT EXISTS `config_release` (
   `execute_lock_owner` CHAR(26) DEFAULT NULL,
   `rollback_trigger_condition` JSON DEFAULT NULL,
   `status_comment` VARCHAR(255) DEFAULT NULL,
+  `deployment_stage` VARCHAR(32) DEFAULT NULL,
+  `deployment_attempt_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `max_deployment_attempts` INT UNSIGNED NOT NULL DEFAULT 3,
+  `ack_timeout_seconds` INT UNSIGNED NOT NULL DEFAULT 60,
+  `ack_deadline_at` DATETIME(6) DEFAULT NULL,
+  `auto_rollback` TINYINT(1) NOT NULL DEFAULT 1,
+  `rollback_of_release_id` CHAR(26) DEFAULT NULL,
+  `rollback_release_id` CHAR(26) DEFAULT NULL,
+  `failure_code` VARCHAR(64) DEFAULT NULL,
+  `failure_message` VARCHAR(255) DEFAULT NULL,
   `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `created_by` CHAR(26) DEFAULT NULL,
@@ -1106,7 +1117,8 @@ CREATE TABLE IF NOT EXISTS `config_release` (
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`release_id`),
   UNIQUE KEY `uk_release_no` (`tenant_id`, `release_no`),
-  INDEX `idx_release_status` (`tenant_id`, `release_status`, `created_at`)
+  INDEX `idx_release_status` (`tenant_id`, `release_status`, `created_at`),
+  INDEX `idx_release_ack_deadline` (`release_status`, `ack_deadline_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='策略发布单';
 
 CREATE TABLE IF NOT EXISTS `release_command` (
@@ -1184,6 +1196,7 @@ CREATE TABLE IF NOT EXISTS `release_command_ack` (
 CREATE TABLE IF NOT EXISTS `runtime_snapshot` (
   `snapshot_id` CHAR(26) NOT NULL COMMENT '快照ID',
   `tenant_id` CHAR(26) NOT NULL,
+  `workspace_id` CHAR(26) NOT NULL,
   `app_id` CHAR(26) NOT NULL,
   `environment_id` CHAR(26) NOT NULL,
   `release_id` CHAR(26) DEFAULT NULL,
@@ -1215,8 +1228,8 @@ CREATE TABLE IF NOT EXISTS `runtime_snapshot` (
   `trace_id` CHAR(64) DEFAULT NULL,
   `source_request_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`snapshot_id`),
-  UNIQUE KEY `uk_snapshot_version_scope` (`tenant_id`, `app_id`, `environment_id`, `snapshot_version`),
-  INDEX `idx_snapshot_status` (`tenant_id`, `app_id`, `environment_id`, `snapshot_status`, `created_at`)
+  UNIQUE KEY `uk_snapshot_version_scope` (`tenant_id`, `workspace_id`, `app_id`, `environment_id`, `snapshot_version`),
+  INDEX `idx_snapshot_status` (`tenant_id`, `workspace_id`, `app_id`, `environment_id`, `snapshot_status`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='运行时快照';
 
 CREATE TABLE IF NOT EXISTS `tenant_runtime_profile` (
@@ -1257,7 +1270,7 @@ CREATE TABLE IF NOT EXISTS `tenant_runtime_profile` (
   `request_id` CHAR(64) DEFAULT NULL,
   `trace_id` CHAR(64) DEFAULT NULL,
   PRIMARY KEY (`runtime_profile_id`),
-  UNIQUE KEY `uk_runtime_profile_scope_version` (`tenant_id`, `app_id`, `environment_id`, `profile_version`),
+  UNIQUE KEY `uk_runtime_profile_scope_version` (`tenant_id`, `workspace_id`, `app_id`, `environment_id`, `profile_version`),
   INDEX `idx_runtime_profile_status` (`tenant_id`, `status`, `activated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='租户运行时编译画像';
 
@@ -3102,7 +3115,7 @@ CREATE TABLE IF NOT EXISTS `audit_log` (
   `environment_id` CHAR(26) DEFAULT NULL,
   `actor_user_id` CHAR(26) DEFAULT NULL,
   `actor_membership_id` CHAR(26) DEFAULT NULL,
-  `actor_type` ENUM('USER','SYSTEM','TASK','WEBHOOK','JOB') NOT NULL DEFAULT 'USER',
+  `actor_type` ENUM('USER','PLATFORM','SYSTEM','TASK','WEBHOOK','JOB') NOT NULL DEFAULT 'USER',
   `support_session_id` CHAR(26) DEFAULT NULL,
   `resource_type` VARCHAR(64) NOT NULL,
   `resource_id` VARCHAR(128) DEFAULT NULL,
@@ -3290,3 +3303,106 @@ CREATE TABLE IF NOT EXISTS `account_recovery_code` (
   UNIQUE KEY `uk_account_recovery_code_hash` (`code_hash`),
   INDEX `idx_account_recovery_user` (`user_id`, `row_status`, `expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='账户离线一次性恢复码';
+
+-- =============================================
+-- 9. 策略实验与评估域
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS `evaluation_dataset` (
+  `dataset_id` CHAR(26) NOT NULL,
+  `tenant_id` CHAR(26) NOT NULL,
+  `workspace_id` CHAR(26) NOT NULL,
+  `app_id` CHAR(26) NOT NULL,
+  `environment_id` CHAR(26) NOT NULL,
+  `dataset_name` VARCHAR(128) NOT NULL,
+  `event_type` VARCHAR(64) NOT NULL,
+  `source_type` ENUM('INLINE','EVENT_INGEST','OBJECT_STORAGE') NOT NULL,
+  `filter_json` JSON NOT NULL,
+  `sample_count` BIGINT UNSIGNED NOT NULL,
+  `event_time_from` DATETIME(6) DEFAULT NULL,
+  `event_time_to` DATETIME(6) DEFAULT NULL,
+  `feature_snapshot_version` VARCHAR(64) DEFAULT NULL,
+  `label_cutoff_at` DATETIME(6) DEFAULT NULL,
+  `content_uri` VARCHAR(1024) DEFAULT NULL,
+  `content_sha256` CHAR(64) DEFAULT NULL,
+  `status` ENUM('DRAFT','READY','ARCHIVED') NOT NULL DEFAULT 'READY',
+  `side_effect_mode` ENUM('SUPPRESSED') NOT NULL DEFAULT 'SUPPRESSED',
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` VARCHAR(64) NOT NULL,
+  `trace_id` VARCHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`dataset_id`),
+  UNIQUE KEY `uk_eval_dataset_request` (`tenant_id`,`workspace_id`,`app_id`,`environment_id`,`request_id`),
+  INDEX `idx_eval_dataset_scope_time` (`tenant_id`,`workspace_id`,`app_id`,`environment_id`,`created_at`),
+  INDEX `idx_eval_dataset_event_status` (`tenant_id`,`event_type`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='实验评估数据集快照';
+
+CREATE TABLE IF NOT EXISTS `experiment_run` (
+  `experiment_run_id` CHAR(26) NOT NULL,
+  `dataset_id` CHAR(26) NOT NULL,
+  `tenant_id` CHAR(26) NOT NULL,
+  `workspace_id` CHAR(26) NOT NULL,
+  `app_id` CHAR(26) NOT NULL,
+  `environment_id` CHAR(26) NOT NULL,
+  `run_name` VARCHAR(128) NOT NULL,
+  `run_mode` ENUM('SIMULATION','HISTORICAL_REPLAY','SHADOW') NOT NULL,
+  `runtime_profile_version` VARCHAR(64) NOT NULL,
+  `candidate_rule_versions_json` JSON NOT NULL,
+  `status` ENUM('CREATED','QUEUED','RUNNING','SUCCEEDED','PARTIAL','FAILED','CANCELLED') NOT NULL,
+  `side_effect_mode` ENUM('SUPPRESSED') NOT NULL DEFAULT 'SUPPRESSED',
+  `sample_count` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `processed_count` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `matched_count` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `error_count` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `started_at` DATETIME(6) DEFAULT NULL,
+  `finished_at` DATETIME(6) DEFAULT NULL,
+  `failure_code` VARCHAR(64) DEFAULT NULL,
+  `failure_message` VARCHAR(255) DEFAULT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` CHAR(26) DEFAULT NULL,
+  `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `request_id` VARCHAR(64) NOT NULL,
+  `trace_id` VARCHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`experiment_run_id`),
+  UNIQUE KEY `uk_experiment_run_request` (`tenant_id`,`workspace_id`,`app_id`,`environment_id`,`request_id`),
+  INDEX `idx_experiment_run_scope_status` (`tenant_id`,`workspace_id`,`app_id`,`environment_id`,`status`,`created_at`),
+  INDEX `idx_experiment_run_dataset` (`tenant_id`,`dataset_id`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='规则仿真和历史回放运行';
+
+CREATE TABLE IF NOT EXISTS `evaluation_fact` (
+  `evaluation_fact_id` CHAR(26) NOT NULL,
+  `experiment_run_id` CHAR(26) NOT NULL,
+  `dataset_id` CHAR(26) NOT NULL,
+  `tenant_id` CHAR(26) NOT NULL,
+  `workspace_id` CHAR(26) NOT NULL,
+  `app_id` CHAR(26) NOT NULL,
+  `environment_id` CHAR(26) NOT NULL,
+  `source_event_id` VARCHAR(64) NOT NULL,
+  `rule_version_id` CHAR(26) NOT NULL,
+  `rule_id` CHAR(26) NOT NULL,
+  `evaluation_status` ENUM('OK','ERROR') NOT NULL,
+  `matched` TINYINT(1) NOT NULL DEFAULT 0,
+  `risk_level` ENUM('LOW','MEDIUM','HIGH','CRITICAL') NOT NULL,
+  `risk_score` SMALLINT UNSIGNED NOT NULL,
+  `action` ENUM('ALLOW','WARN','VERIFY','REVIEW','LIMIT','DISABLE','BLOCK') NOT NULL,
+  `duration_micros` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `input_checksum` CHAR(64) NOT NULL,
+  `explanation_json` JSON DEFAULT NULL,
+  `side_effect_mode` ENUM('SUPPRESSED') NOT NULL DEFAULT 'SUPPRESSED',
+  `evaluated_at` DATETIME(6) NOT NULL,
+  `row_status` ENUM('ACTIVE','ARCHIVED','DELETED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` CHAR(26) DEFAULT NULL,
+  `trace_id` VARCHAR(64) DEFAULT NULL,
+  PRIMARY KEY (`evaluation_fact_id`),
+  UNIQUE KEY `uk_eval_fact_run_sample_rule` (`tenant_id`,`experiment_run_id`,`source_event_id`,`rule_version_id`),
+  INDEX `idx_eval_fact_scope_run` (`tenant_id`,`workspace_id`,`app_id`,`environment_id`,`experiment_run_id`,`created_at`),
+  INDEX `idx_eval_fact_rule_result` (`tenant_id`,`rule_version_id`,`matched`,`evaluated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='无副作用实验评估事实';

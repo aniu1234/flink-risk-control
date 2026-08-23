@@ -12,12 +12,14 @@ public class RuleDefinitionEntity {
 
     private String ruleSetId;
     private String tenantId;
+    private String workspaceId;
     private String appId;
     private String environmentId;
     private String ruleCode;
     private String ruleName;
     private String ruleCategory;
     private String ruleType;
+    private String riskLevel;
     private String actionRecommendation;
     private Integer priority;
     private Integer riskScoreWeight;
@@ -61,6 +63,14 @@ public class RuleDefinitionEntity {
 
     public void setTenantId(String v) {
         tenantId = v;
+    }
+
+    public String getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(String v) {
+        workspaceId = v;
     }
 
     public String getAppId() {
@@ -109,6 +119,14 @@ public class RuleDefinitionEntity {
 
     public void setRuleType(String v) {
         ruleType = v;
+    }
+
+    public String getRiskLevel() {
+        return riskLevel;
+    }
+
+    public void setRiskLevel(String v) {
+        riskLevel = v;
     }
 
     public String getActionRecommendation() {

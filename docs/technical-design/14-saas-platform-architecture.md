@@ -80,6 +80,8 @@ stateDiagram-v2
 
 生命周期转换必须产生审计事件、变更原因、变更人和追踪 ID。
 
+权限边界补充：租户可自助 `PAUSE`，并仅可从 `PAUSED` 恢复；`SUSPEND` 以及从 `SUSPENDED/RESTRICTED` 恢复属于平台治理命令。平台命令使用独立 `PlatformContext`，目标租户作为资源参数进入授权与审计，禁止构造伪租户上下文。`RESTRICT` 和 `CLOSE` 在环境白名单、归档/清理、法务保留及双人复核完成前保持 planned。
+
 ### 3.2 租户自助开通“最短链路”
 
 1. 注册与企业认证。

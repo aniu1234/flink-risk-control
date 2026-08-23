@@ -1,6 +1,7 @@
 package com.qinyadan.risk.control.identity.api;
 
 import com.qinyadan.risk.control.identity.application.InvitationApplicationService;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,13 +24,17 @@ public class InvitationController {
             @PathVariable String tenantId,
             @PathVariable String memberId,
             @RequestBody(required = false) CreateInvitationRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(
                         invitationApplicationService.create(
-                                tenantId, memberId, request, operatorId, requestId, traceId));
+                                tenantId,
+                                memberId,
+                                request,
+                                TenantContextHolder.require().getSubjectId(),
+                                requestId,
+                                traceId));
     }
 
     @PostMapping("/api/v1/auth/invitations/accept")

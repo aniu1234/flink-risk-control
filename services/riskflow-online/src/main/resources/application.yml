@@ -34,5 +34,7 @@ riskflow:
   decision-fact:
     service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
     timeout-ms: ${RISKFLOW_DECISION_FACT_TIMEOUT_MS:1000}
+  runtime-ack:
+    service-assertion: ${RISKFLOW_INTERNAL_SERVICE_ASSERTION:}
   features:
     max-age-ms: ${RISKFLOW_FEATURE_MAX_AGE_MS:300000}

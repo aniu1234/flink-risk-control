@@ -8,32 +8,32 @@
 ## 0. 当前执行基线
 
 > 盘点日期：2026-08-19
-> 当前阶段：`P0-OPS-B` 开发中，当前切片为风险运营前端工作台
+> 当前阶段：`P0-RELEASE-A` 开发中，当前切片为发布超时、有限重试与自动回滚闭环
 > 状态口径：仅代表代码和文档存在情况；尚未执行的构建、测试、迁移和联调不得标记为完成
 
 ### 0.1 已实现能力矩阵
 
-| 模块或领域     | 状态      | 当前已实现                                                                                          | 主要缺口                                                                   |
-| -------------- | --------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 工程约束与目录 | `DONE`    | Agent 约束、Maven 多模块、contracts/libs/services/streaming/frontend/infra/db 分层                  | CI 目录边界检查和依赖规则自动化                                            |
-| 契约           | `PARTIAL` | DecisionFact JSON Schema、EventEnvelope、AsyncAPI、部分 OpenAPI                                     | 当前新增 API 尚未全部回写 OpenAPI；兼容性检查未接入 CI                     |
-| 数据库         | `PARTIAL` | 完整 Schema、顺序初始化、增量迁移、runtime compatibility、回滚说明                                  | 未接入 Flyway/Liquibase；未完成空库与存量库迁移演练                        |
-| 本地基础设施   | `PARTIAL` | MySQL、Redis、Kafka KRaft、ClickHouse、Kafka UI、Adminer Compose                                    | 应用服务未纳入 Compose；OTel、Prometheus、staging 配置未实现               |
-| 平台内核       | `PARTIAL` | ID、TenantContext、Redisson Adapter、有限重试边界                                                   | 统一时钟、Topic/Redis Key 构造器、观测上下文仍需补齐                       |
-| 决策内核       | `PARTIAL` | Aviator 编译、无状态规则执行、解释模型                                                              | 执行资源上限、超时、CEL PoC、规则兼容矩阵未完成                            |
-| SaaS 控制面    | `PARTIAL` | 试用入驻、首位管理员、Owner 角色、试用权益与凭证、生产入驻、JWT、RBAC、策略、发布、Outbox           | 跨租户平台运营、成员目录、计量账单、工单与支持会话未收口                   |
-| 配置分发       | `PARTIAL` | Kafka 命令消费、手动提交、PREPARE/ACTIVATE ACK                                                      | 消费幂等表、乱序测试、数据库租约、多实例协调未完成                         |
-| 在线决策       | `PARTIAL` | 可信凭证 Scope、请求幂等、Redis 热特征、事实发布、超时降级、两阶段激活和版本 fencing                | 生产性能、容量、故障与多租户压测仍需完成                                   |
-| Flink 数据面   | `PARTIAL` | Flink 2.2.1 模块、Kafka/CEP/规则运行基础代码                                                        | 与新快照协议联调、TenantSubjectKey 隔离证明、Savepoint/乱序/迟到验收未完成 |
-| 异步 Worker    | `PARTIAL` | DecisionFact 消费、Inbox 去重、事实与用量事务落库、有界重试和 DLQ                                   | 通知/Webhook、DLQ 人工重放、Temporal、完整消费者测试未完成                 |
-| Analytics      | `PARTIAL` | ClickHouse 投影、租户范围汇总 API、逻辑去重                                                         | 前端看板接入、冷热分层、Paimon/S3、对账和查询限额未完成                    |
-| 租户工作台前端 | `PARTIAL` | 真实会话与 Scope、权限菜单、总览、租户应用、有效 RBAC、凭证、策略发布、开发者中心和当前租户生产入驻 | 风险运营 UI、成员角色编排、分析、用量账单、通知工单和独立平台端未完成      |
-| 测试与交付     | `PARTIAL` | Maven 聚合、前端构建/Lint、OpenAPI 类型漂移、路由拆分及有限重试/幂等/Scope 单测                     | 隔离、消息乱序/DLQ、端到端与前端关键路径自动化仍有缺口                     |
+| 模块或领域     | 状态      | 当前已实现                                                                                          | 主要缺口                                                                |
+| -------------- | --------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 工程约束与目录 | `DONE`    | Agent 约束、Maven 多模块、contracts/libs/services/streaming/frontend/infra/db 分层                  | CI 目录边界检查和依赖规则自动化                                         |
+| 契约           | `PARTIAL` | DecisionFact JSON Schema、EventEnvelope、AsyncAPI、部分 OpenAPI                                     | 当前新增 API 尚未全部回写 OpenAPI；兼容性检查未接入 CI                  |
+| 数据库         | `PARTIAL` | 完整 Schema、顺序初始化、增量迁移、runtime compatibility、回滚说明                                  | 未接入 Flyway/Liquibase；未完成空库与存量库迁移演练                     |
+| 本地基础设施   | `PARTIAL` | MySQL、Redis、Kafka KRaft、ClickHouse、Kafka UI、Adminer Compose                                    | 应用服务未纳入 Compose；OTel、Prometheus、staging 配置未实现            |
+| 平台内核       | `PARTIAL` | ID、TenantContext、Redisson Adapter、有限重试边界                                                   | 统一时钟、Topic/Redis Key 构造器、观测上下文仍需补齐                    |
+| 决策内核       | `PARTIAL` | Aviator 编译、无状态规则执行、解释模型                                                              | 执行资源上限、超时、CEL PoC、规则兼容矩阵未完成                         |
+| SaaS 控制面    | `PARTIAL` | 试用入驻、首位管理员、Owner 角色、试用权益与凭证、生产入驻、JWT、RBAC、策略、发布、Outbox           | 跨租户平台运营、成员目录、计量账单、工单与支持会话未收口                |
+| 配置分发       | `PARTIAL` | Kafka 命令消费、手动提交、PREPARE/ACTIVATE ACK                                                      | 消费幂等表、乱序测试、数据库租约、多实例协调未完成                      |
+| 在线决策       | `PARTIAL` | 可信凭证 Scope、请求幂等、Redis 热特征、事实发布、超时降级、两阶段激活和版本 fencing                | 生产性能、容量、故障与多租户压测仍需完成                                |
+| Flink 数据面   | `PARTIAL` | EventEnvelope、TenantSubjectKey、Scope 去重、迟到分流、双阶段动态快照、DecisionFact 和 Runtime ACK  | 真实 Kafka/Flink 联调、Savepoint 恢复、故障与容量验收未完成             |
+| 异步 Worker    | `PARTIAL` | DecisionFact 消费、Inbox 去重、事实与用量事务落库、有界重试和 DLQ                                   | 通知/Webhook、DLQ 人工重放、Temporal、完整消费者测试未完成              |
+| Analytics      | `PARTIAL` | ClickHouse 投影、四级 Scope 内部汇总 API、内部 Token 与 Scope Header 双校验、逻辑去重               | 控制面授权代理、前端看板接入、冷热分层、Paimon/S3、对账和查询限额未完成 |
+| 租户工作台前端 | `PARTIAL` | 真实会话与 Scope、权限菜单、总览、租户应用、有效 RBAC、凭证、策略发布、开发者中心和当前租户生产入驻 | 风险运营 UI、成员角色编排、分析、用量账单、通知工单和独立平台端未完成   |
+| 测试与交付     | `PARTIAL` | Maven 聚合、前端构建/Lint、OpenAPI 类型漂移、路由拆分及有限重试/幂等/Scope 单测                     | 隔离、消息乱序/DLQ、端到端与前端关键路径自动化仍有缺口                  |
 
 ### 0.2 当前关键判断
 
 1. `B0`、`B1`、`B2` 和试用/生产入驻切片已有验收记录；后续状态仍以任务级验收为准，不能按页面存在推断整个里程碑完成。
-2. 发布主链已经具备 `DRAFT -> APPROVED -> DEPLOYING -> READY -> ACTIVATE -> ACTIVE`，但缺少超时、失败重试和回滚，因此暂不能用于生产。
+2. 发布主链已经具备 ACK 截止时间、阶段级有限重试和显式回滚发布单；真实 Kafka/Online/Flink 故障注入与恢复演练通过前仍不能标记为生产就绪。
 3. DecisionFact 到 Worker/Analytics 已具备 Phase 1 事实链；通知、Webhook、账单对账和冷热分层仍未形成完整运营闭环。
 4. 前端已经由真实登录会话、四级 Scope 和服务端权限菜单驱动；当前最大功能缺口是 Risk Operations UI 与后续商业化页面的数据接口。
 5. 旧 Demo 页面和兼容代码仍存在；只有新主链稳定后才能按迁移计划删除。
@@ -85,28 +85,32 @@
 
 #### B1 身份与租户任务
 
-| 任务 ID    | 优先级 | 状态          | 任务                    | 主要产物                                                                                                                                                                                         | 验收标准                                                                                                        |
-| ---------- | ------ | ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `B1-01`    | P0     | `DONE`        | 会话生命周期            | 受信身份交换、Access/Refresh Token 轮换、当前会话退出、OpenAPI、迁移、单测及 `db/verification/B1-01-identity-session-lifecycle.md`                                                               | 旧 Refresh Token 不可重放；退出后 Access/Refresh Token 均失效                                                   |
-| `B1-02`    | P0     | `DONE`        | 可用 Scope 查询         | `GET /api/v1/me/scopes`、层级 Scope DTO、OpenAPI 1.3 与越界 workspace 隔离单测；2026-08-18 聚合测试 13/13 通过                                                                                   | 用户只能看到有效成员关系覆盖的 Scope                                                                            |
-| `B1-03`    | P0     | `DONE`        | 有效权限与服务端菜单    | `GET /api/v1/me/access`、批量权限聚合、拒绝优先、服务端菜单目录、OpenAPI 1.4、权限唯一键迁移及 `db/verification/B1-03-permission-access.md`                                                      | 菜单可见性与接口授权结果一致；2026-08-18 聚合测试 14/14 通过，拒绝规则覆盖允许规则                              |
-| `B1-04`    | P0     | `DONE`        | 应用凭证与审计          | Scope 隔离的凭证创建/查询/轮换/吊销、Secret 哈希存储、一次展示、请求幂等、敏感操作审计、OpenAPI 1.5 及 `db/verification/B1-04-credential-audit.md`                                               | 密钥仅创建和轮换响应可见；2026-08-18 聚合测试 18/18 通过，重复请求被拒绝，轮换和吊销可追溯                      |
-| `B1-05`    | P0     | `DONE`        | 前端身份与 Scope        | 受信身份登录、Refresh Token 单飞轮换、退出、Scope 换发会话、服务端权限菜单、旧请求丢弃与缓存隔离、响应式控制台壳及 `docs/verification/B1-05-frontend-auth-scope.md`                              | 2026-08-18 生产构建通过；桌面与 390px 移动视口验收通过，未登录控制台正确回跳登录页                              |
-| `B1-06`    | P0     | `DONE`        | B1 主链验收             | 全局路径 Scope 拦截、跨租户隐藏、无会话拒绝、B1 MySQL 夹具、身份到菜单 API Runner、[契约与端到端记录](verification/B1-06-mainline-acceptance.md)                                                 | 登录到权限菜单主链通过，AC-T01/AC-T03/AC-T09 与 B1 退出条件满足（2026-08-18）                                   |
-| `B2-01`    | P0     | `DONE`        | 同步决策请求幂等        | Redisson 有界锁、租户全 Scope Redis Key、首次决策 TTL 缓存、重复请求单测及 [验收记录](verification/B2-01-decision-idempotency.md)                                                                | 2026-08-18 Reactor 测试 10/10；8 并发调用仅执行一次；租户与环境缓存隔离通过                                     |
-| `B2-02`    | P0     | `DONE`        | Decision API 可信 Scope | 应用凭证内部解析契约、服务端 Scope 注入、请求体 Scope 防伪、Redisson 短 TTL 缓存、OpenAPI 1.0、[验收记录](verification/B2-02-trusted-scope.md)                                                   | 2026-08-18 Reactor 测试 28/28；Control/Online 真实链路 7 个场景通过，越权默认拒绝，缓存键不含明文 Secret        |
-| `B2-03`    | P0     | `DONE`        | 事件接入与校验          | 可信事件信封、v1 Schema/语义校验、`event_ingest` 权威记录、重复状态、坏数据查询与修正重放、Outbox/Kafka 投递、OpenAPI 1.1 / AsyncAPI 1.2                                                         | Reactor 38/38；MySQL 8.4、Redis 7.4、Kafka KRaft 真实链路验收通过，见 `docs/verification/B2-03-event-ingest.md` |
-| `B2-04`    | P0     | `DONE`        | 决策事实发布            | `decision_request`、DecisionFact 事件、Outbox/Kafka SDK、消费幂等、[验收记录](verification/B2-04-decision-fact.md)                                                                               | 2026-08-18 Reactor 测试 48/48；MySQL 8.4、Redis 7.4、Kafka KRaft 真实链路、补偿、消费幂等及敏感日志门禁通过     |
-| `B2-05`    | P0     | `DONE`        | 在线特征与降级          | Redisson 特征 Adapter、总超时预算、环境级 fail policy、降级响应与事实字段、[技术设计](technical-design/26-online-features-and-degradation.md)、[验收记录](verification/B2-05-online-features.md) | 2026-08-18 Reactor 52/52；Redis 热特征及三种降级策略、MySQL/Kafka 事实链和敏感日志门禁通过                      |
-| `B2-06`    | P0     | `DONE`        | B2 主链验收             | 幂等并发、Scope 隔离、事实链、故障降级、P95 基准记录及 [验收记录](verification/B2-06-mainline-acceptance.md)                                                                                     | 2026-08-18 完成 16 并发幂等、Scope 隔离、事实链和故障降级验收；100 请求本地 P95 为 2.440ms                      |
-| `B5-01`    | P1     | `DONE`        | 试用入驻基础 Scope      | 原子创建 PENDING 租户/默认工作空间/应用/环境，IN_PROGRESS 入驻任务、OpenAPI 1.6、幂等迁移、开发指南、调用示例和 5 个专项测试                                                                     | 2026-08-18 Reactor 40/40；2026-08-19 MySQL 8.4.10 真实 HTTP 创建、重放和 Scope 隔离验收通过                     |
-| `B5-02`    | P1     | `DONE`        | 试用入驻完成闭环        | 管理员与 Owner 角色、试用订阅、权益快照、一次性凭证、租户 TRIAL、任务 DONE、OpenAPI 1.7、初始化 SQL、Scope 白名单及 [验收记录](verification/B5-02-trial-onboarding-acceptance.md)                | 2026-08-19 Reactor 31/31、MySQL 8.4.10 正常链路、重放、Scope 越权和七类副作用事务回滚验收通过                   |
-| `B5-03`    | P1     | `DONE`        | 生产上线编排            | 申请、审批/驳回、任务步骤持久化、Temporal Worker、资源路由、运行时画像、初始发布、ACK 门禁、开放流量及逆序补偿，详见 [验收记录](verification/B5-03-production-onboarding-saga.md)                | 仅发布状态达到 ACTIVE 后开放生产流量；失败 Saga 不删除共享资源并保留完整步骤状态                                |
-| `B6-01`    | P1     | `DONE`        | 前端数据访问基线        | TanStack Query、Scope Query Key、请求取消、缓存失效、发布轮询、路由与 vendor 拆包及 [验收记录](verification/B6-01-frontend-query-baseline.md)                                                    | 生产构建与 ESLint 已通过，缓存严格按四级 Scope 隔离                                                             |
-| `B6-02`    | P1     | `DONE`        | OpenAPI 前端类型收口    | `openapi-typescript` 生成 Control 与 Risk Operations 类型、主链 DTO、CI 契约漂移门禁及 [验收记录](verification/B6-02-openapi-type-drift-gate.md)                                                 | 2026-08-19 干净生成、漂移探针、恢复生成、ESLint 和生产构建全部通过                                              |
-| `B6-03`    | P1     | `DONE`        | 控制台能力面            | 九个业务模块页面、分组导航、全局搜索、真实空态/错误态、凭证与当前租户生产入驻接口及 [验收记录](verification/B6-03-console-capability-surface.md)                                                 | 前端构建、Lint、契约漂移和菜单 DENY 优先回归通过；planned 页面无伪实时数据                                      |
-| `P0-OPS-A` | P0     | `DONE`        | 风险运营后端闭环        | 决策检索/详情、命中解释、案件状态机、人工反馈、业务处置回传、标签、关系迁移和独立 OpenAPI，详见 [阶段记录](verification/P0-OPS-A-risk-operations-backend.md)                                     | 决策事实不可变；写操作幂等并显式租户过滤；案件流转采用乐观锁                                                    |
-| `P0-OPS-B` | P0     | `IN_PROGRESS` | 风险运营前端            | 风险列表、命中解释、人工反馈、业务回传、案件列表、状态流转、标签与决策/案件双向钻取                                                                                                              | 使用生成类型，缓存按四级 Scope 隔离；写操作同步失效列表及当前详情缓存                                           |
+| 任务 ID         | 优先级 | 状态          | 任务                    | 主要产物                                                                                                                                                                                         | 验收标准                                                                                                        |
+| --------------- | ------ | ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `B1-01`         | P0     | `DONE`        | 会话生命周期            | 受信身份交换、Access/Refresh Token 轮换、当前会话退出、OpenAPI、迁移、单测及 `db/verification/B1-01-identity-session-lifecycle.md`                                                               | 旧 Refresh Token 不可重放；退出后 Access/Refresh Token 均失效                                                   |
+| `B1-02`         | P0     | `DONE`        | 可用 Scope 查询         | `GET /api/v1/me/scopes`、层级 Scope DTO、OpenAPI 1.3 与越界 workspace 隔离单测；2026-08-18 聚合测试 13/13 通过                                                                                   | 用户只能看到有效成员关系覆盖的 Scope                                                                            |
+| `B1-03`         | P0     | `DONE`        | 有效权限与服务端菜单    | `GET /api/v1/me/access`、批量权限聚合、拒绝优先、服务端菜单目录、OpenAPI 1.4、权限唯一键迁移及 `db/verification/B1-03-permission-access.md`                                                      | 菜单可见性与接口授权结果一致；2026-08-18 聚合测试 14/14 通过，拒绝规则覆盖允许规则                              |
+| `B1-04`         | P0     | `DONE`        | 应用凭证与审计          | Scope 隔离的凭证创建/查询/轮换/吊销、Secret 哈希存储、一次展示、请求幂等、敏感操作审计、OpenAPI 1.5 及 `db/verification/B1-04-credential-audit.md`                                               | 密钥仅创建和轮换响应可见；2026-08-18 聚合测试 18/18 通过，重复请求被拒绝，轮换和吊销可追溯                      |
+| `B1-05`         | P0     | `DONE`        | 前端身份与 Scope        | 受信身份登录、Refresh Token 单飞轮换、退出、Scope 换发会话、服务端权限菜单、旧请求丢弃与缓存隔离、响应式控制台壳及 `docs/verification/B1-05-frontend-auth-scope.md`                              | 2026-08-18 生产构建通过；桌面与 390px 移动视口验收通过，未登录控制台正确回跳登录页                              |
+| `B1-06`         | P0     | `DONE`        | B1 主链验收             | 全局路径 Scope 拦截、跨租户隐藏、无会话拒绝、B1 MySQL 夹具、身份到菜单 API Runner、[契约与端到端记录](verification/B1-06-mainline-acceptance.md)                                                 | 登录到权限菜单主链通过，AC-T01/AC-T03/AC-T09 与 B1 退出条件满足（2026-08-18）                                   |
+| `B2-01`         | P0     | `DONE`        | 同步决策请求幂等        | Redisson 有界锁、租户全 Scope Redis Key、首次决策 TTL 缓存、重复请求单测及 [验收记录](verification/B2-01-decision-idempotency.md)                                                                | 2026-08-18 Reactor 测试 10/10；8 并发调用仅执行一次；租户与环境缓存隔离通过                                     |
+| `B2-02`         | P0     | `DONE`        | Decision API 可信 Scope | 应用凭证内部解析契约、服务端 Scope 注入、请求体 Scope 防伪、Redisson 短 TTL 缓存、OpenAPI 1.0、[验收记录](verification/B2-02-trusted-scope.md)                                                   | 2026-08-18 Reactor 测试 28/28；Control/Online 真实链路 7 个场景通过，越权默认拒绝，缓存键不含明文 Secret        |
+| `B2-03`         | P0     | `DONE`        | 事件接入与校验          | 可信事件信封、v1 Schema/语义校验、`event_ingest` 权威记录、重复状态、坏数据查询与修正重放、Outbox/Kafka 投递、OpenAPI 1.1 / AsyncAPI 1.2                                                         | Reactor 38/38；MySQL 8.4、Redis 7.4、Kafka KRaft 真实链路验收通过，见 `docs/verification/B2-03-event-ingest.md` |
+| `B2-04`         | P0     | `DONE`        | 决策事实发布            | `decision_request`、DecisionFact 事件、Outbox/Kafka SDK、消费幂等、[验收记录](verification/B2-04-decision-fact.md)                                                                               | 2026-08-18 Reactor 测试 48/48；MySQL 8.4、Redis 7.4、Kafka KRaft 真实链路、补偿、消费幂等及敏感日志门禁通过     |
+| `B2-05`         | P0     | `DONE`        | 在线特征与降级          | Redisson 特征 Adapter、总超时预算、环境级 fail policy、降级响应与事实字段、[技术设计](technical-design/26-online-features-and-degradation.md)、[验收记录](verification/B2-05-online-features.md) | 2026-08-18 Reactor 52/52；Redis 热特征及三种降级策略、MySQL/Kafka 事实链和敏感日志门禁通过                      |
+| `B2-06`         | P0     | `DONE`        | B2 主链验收             | 幂等并发、Scope 隔离、事实链、故障降级、P95 基准记录及 [验收记录](verification/B2-06-mainline-acceptance.md)                                                                                     | 2026-08-18 完成 16 并发幂等、Scope 隔离、事实链和故障降级验收；100 请求本地 P95 为 2.440ms                      |
+| `B5-01`         | P1     | `DONE`        | 试用入驻基础 Scope      | 原子创建 PENDING 租户/默认工作空间/应用/环境，IN_PROGRESS 入驻任务、OpenAPI 1.6、幂等迁移、开发指南、调用示例和 5 个专项测试                                                                     | 2026-08-18 Reactor 40/40；2026-08-19 MySQL 8.4.10 真实 HTTP 创建、重放和 Scope 隔离验收通过                     |
+| `B5-02`         | P1     | `DONE`        | 试用入驻完成闭环        | 管理员与 Owner 角色、试用订阅、权益快照、一次性凭证、租户 TRIAL、任务 DONE、OpenAPI 1.7、初始化 SQL、Scope 白名单及 [验收记录](verification/B5-02-trial-onboarding-acceptance.md)                | 2026-08-19 Reactor 31/31、MySQL 8.4.10 正常链路、重放、Scope 越权和七类副作用事务回滚验收通过                   |
+| `B5-03`         | P1     | `DONE`        | 生产上线编排            | 申请、审批/驳回、任务步骤持久化、Temporal Worker、资源路由、运行时画像、初始发布、ACK 门禁、开放流量及逆序补偿，详见 [验收记录](verification/B5-03-production-onboarding-saga.md)                | 仅发布状态达到 ACTIVE 后开放生产流量；失败 Saga 不删除共享资源并保留完整步骤状态                                |
+| `B6-01`         | P1     | `DONE`        | 前端数据访问基线        | TanStack Query、Scope Query Key、请求取消、缓存失效、发布轮询、路由与 vendor 拆包及 [验收记录](verification/B6-01-frontend-query-baseline.md)                                                    | 生产构建与 ESLint 已通过，缓存严格按四级 Scope 隔离                                                             |
+| `B6-02`         | P1     | `DONE`        | OpenAPI 前端类型收口    | `openapi-typescript` 生成 Control 与 Risk Operations 类型、主链 DTO、CI 契约漂移门禁及 [验收记录](verification/B6-02-openapi-type-drift-gate.md)                                                 | 2026-08-19 干净生成、漂移探针、恢复生成、ESLint 和生产构建全部通过                                              |
+| `B6-03`         | P1     | `DONE`        | 控制台能力面            | 九个业务模块页面、分组导航、全局搜索、真实空态/错误态、凭证与当前租户生产入驻接口及 [验收记录](verification/B6-03-console-capability-surface.md)                                                 | 前端构建、Lint、契约漂移和菜单 DENY 优先回归通过；planned 页面无伪实时数据                                      |
+| `P0-OPS-A`      | P0     | `DONE`        | 风险运营后端闭环        | 决策检索/详情、命中解释、案件状态机、人工反馈、业务处置回传、标签、关系迁移和独立 OpenAPI，详见 [阶段记录](verification/P0-OPS-A-risk-operations-backend.md)                                     | 决策事实不可变；写操作幂等并显式租户过滤；案件流转采用乐观锁                                                    |
+| `P0-OPS-B`      | P0     | `IN_PROGRESS` | 风险运营前端            | 风险列表、命中解释、人工反馈、业务回传、案件列表、状态流转、标签与决策/案件双向钻取                                                                                                              | 使用生成类型，缓存按四级 Scope 隔离；写操作同步失效列表及当前详情缓存                                           |
+| `P0-FLINK-A`    | P0     | `IN_PROGRESS` | Flink SaaS 动态判定主链 | EventEnvelope、TenantSubjectKey、去重/迟到、六类 CEP、Scope Runtime Snapshot、Streaming ACK、DecisionFact；详见 [阶段记录](verification/P0-FLINK-A-dynamic-streaming.md)                         | 静态编译与单元测试完成；真实 Kafka/Flink、Savepoint、故障和容量门禁待验收                                       |
+| `P0-PLATFORM-A` | P0     | `IN_PROGRESS` | 平台与租户身份边界      | 独立 PlatformContext、PLATFORM_ADMIN 会话、平台/租户路径互斥门禁、生命周期治理权限、平台审计与迁移；详见 [阶段记录](verification/P0-PLATFORM-A-tenant-boundary.md)                               | 专项单测与前端构建通过后，仍需 MySQL 迁移及平台/租户双 Token HTTP 越权矩阵验收                                  |
+| `P0-SECURITY-A` | P0     | `IN_PROGRESS` | SaaS 授权边界收口       | 成员/RBAC 显式权限、可信 Token 操作人、平台套餐权限域、内部 Analytics/Runtime ACK 认证、Legacy Demo 默认关闭；详见 [阶段记录](verification/P0-SECURITY-A-authorization-boundary.md)              | 代码、契约、前端和专项测试通过；仍需 MySQL 迁移、真实双 Token 越权矩阵与内部回调联调                            |
+| `P0-RELEASE-A`  | P0     | `IN_PROGRESS` | 发布可靠性与回滚闭环    | ACK deadline、PREPARE/ACTIVATE 阶段有限重试、失败原因、自动/人工回滚、Online/Flink 降版本 fencing、控制台进度；详见 [阶段记录](verification/P0-RELEASE-A-release-reliability.md)                 | 静态编译、专项单测与契约生成完成后，仍需 MySQL 迁移及真实 Kafka/Online/Flink 超时和回滚演练                     |
 
 ### 0.6 计划维护规则
 
@@ -134,6 +138,23 @@
 ### 1.2 明确后置
 
 机器学习训练平台、可视化 CEP 编排、复杂案件调查、在线支付、自动开票、跨地域双活和自助专属集群不进入本计划主路径。
+
+### 1.3 R1 智能风控增强路线（V1.1+）
+
+下列任务不阻塞当前 B1-B6 和 P0 上线主链。所有状态初始化为 `PLANNED`，只有完成契约、迁移、实现和验收后才能变更状态。产品定义见[智能风控增强平台](product-prd/17-advanced-risk-platform.md)，技术方案见[智能风控增强平台技术架构](technical-design/31-advanced-risk-intelligence-platform.md)。
+
+| 任务 ID | 优先级 | 状态      | 交付范围                                                                  | 前置依赖                                            | 退出条件                                      |
+| ------- | ------ | --------- | ------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------- |
+| `R1-01` | P1     | `PLANNED` | 规则仿真、历史数据集、回放任务、EvaluationFact、影子执行                  | DecisionFact、不可变 Runtime Snapshot、历史事件归档 | 同数据同版本结果可复现；实验零生产副作用      |
+| `R1-02` | P1     | `PLANNED` | Champion/Challenger、稳定分桶、规则效果、误报率、精确率、召回率和版本对比 | `R1-01`、OutcomeLabel 契约                          | 指标含标签覆盖和成熟窗口；动作迁移可钻取      |
+| `R1-03` | P1     | `PLANNED` | 特征注册、版本、血缘、新鲜度、质量和在线/离线一致性                       | 在线特征 Adapter、对象存储/Paimon、ClickHouse       | 特征可追溯、可告警、可降级、可版本回滚        |
+| `R1-04` | P1     | `PLANNED` | 黑白灰名单、导入校验、审批、不可变版本和命中解释                          | 对象存储、Runtime Snapshot 发布链                   | 导入无部分生效；名单原子切换且解释可追溯      |
+| `R1-05` | P2     | `PLANNED` | IP、设备、账号、地址、支付工具图投影与调查页面                            | 稳定实体契约、`R1-03`、风险案件与标签               | 三跳查询受限；重复/乱序幂等；跨租户关系为零   |
+| `R1-06` | P2     | `PLANNED` | 模型注册、ONNX/远程推理 Adapter、模型版本、漂移和人工标签闭环             | `R1-02`、`R1-03`、OutcomeLabel                      | 模型可 PREPARE/ACTIVATE、降级、灰度和回滚     |
+| `R1-07` | P1     | `PLANNED` | 秒杀、登录、支付、营销、防刷、账户接管六类模板包                          | `R1-01`、`R1-03`、`R1-04`，模型依赖可选             | DEV 安装、参数化、回放、升级和卸载通过        |
+| `R1-08` | P1/P2  | `PLANNED` | 专属 Topic、Flink、Redis、DB 的审批、编排、迁移、切流和回滚               | ResourceRoute、Temporal、Helm/Kubernetes 基线       | 不丢事件、不重复计量；共享/专属双向迁移可回滚 |
+
+推荐执行顺序：`R1-01 → R1-02`，`R1-03` 与 `R1-04` 可并行；随后推进 `R1-05 / R1-06`，成熟能力封装到 `R1-07`。`R1-08` 可先完成 Topic 与 Flink 专属计算，再扩展 Redis/DB 全专属交付。
 
 ## 2. 开发原则
 

@@ -1,5 +1,6 @@
 package com.qinyadan.risk.streaming.cep;
 
+import com.qinyadan.risk.contracts.event.Event;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,6 +13,14 @@ public class PatternMatchResult implements Serializable {
     private String eventId;
     private String eventType;
     private String patternType;
+    private String tenantId;
+    private String workspaceId;
+    private String appId;
+    private String environment;
+    private String subjectType;
+    private String requestId;
+    private String traceId;
+    private long occurredAt;
     private Map<String, Object> context;
     private Map<String, Object> details;
 
@@ -25,6 +34,21 @@ public class PatternMatchResult implements Serializable {
         this.userId = userId;
         this.eventType = eventType;
         this.patternType = patternType;
+    }
+
+    public static PatternMatchResult from(Event event, String patternType) {
+        PatternMatchResult result =
+                new PatternMatchResult(event.getUserId(), event.getEventType(), patternType);
+        result.setTenantId(event.getTenantId());
+        result.setWorkspaceId(event.getWorkspaceId());
+        result.setAppId(event.getAppId());
+        result.setEnvironment(event.getEnvironment());
+        result.setSubjectType(event.getSubjectType());
+        result.setRequestId(event.getRequestId());
+        result.setTraceId(event.getTraceId());
+        result.setOccurredAt(event.getTimestamp());
+        result.setEventId(event.getEventId());
+        return result;
     }
 
     public String getUserId() {
@@ -57,6 +81,70 @@ public class PatternMatchResult implements Serializable {
 
     public void setPatternType(String patternType) {
         this.patternType = patternType;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
+    }
+
+    public String getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(String workspaceId) {
+        this.workspaceId = workspaceId;
+    }
+
+    public String getAppId() {
+        return appId;
+    }
+
+    public void setAppId(String appId) {
+        this.appId = appId;
+    }
+
+    public String getEnvironment() {
+        return environment;
+    }
+
+    public void setEnvironment(String environment) {
+        this.environment = environment;
+    }
+
+    public String getSubjectType() {
+        return subjectType;
+    }
+
+    public void setSubjectType(String subjectType) {
+        this.subjectType = subjectType;
+    }
+
+    public String getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(String requestId) {
+        this.requestId = requestId;
+    }
+
+    public String getTraceId() {
+        return traceId;
+    }
+
+    public void setTraceId(String traceId) {
+        this.traceId = traceId;
+    }
+
+    public long getOccurredAt() {
+        return occurredAt;
+    }
+
+    public void setOccurredAt(long occurredAt) {
+        this.occurredAt = occurredAt;
     }
 
     public Map<String, Object> getContext() {

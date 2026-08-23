@@ -5,6 +5,7 @@ import com.qinyadan.risk.control.release.api.ReleaseViews.ReleaseView;
 import com.qinyadan.risk.control.release.api.ReleaseViews.RuntimeAckView;
 import com.qinyadan.risk.control.release.api.ReleaseViews.SnapshotView;
 import com.qinyadan.risk.control.release.application.ReleaseApplicationService;
+import com.qinyadan.risk.platform.context.TenantContextHolder;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,7 +39,6 @@ public class ReleaseController {
             @PathVariable String appId,
             @PathVariable String environmentId,
             @RequestBody CreateReleaseRequest request,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -49,7 +49,7 @@ public class ReleaseController {
                                 appId,
                                 environmentId,
                                 request,
-                                operatorId,
+                                TenantContextHolder.require().getSubjectId(),
                                 requestId,
                                 traceId));
     }
@@ -62,7 +62,6 @@ public class ReleaseController {
             @PathVariable String appId,
             @PathVariable String environmentId,
             @PathVariable String releaseId,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return releaseService.validate(
@@ -71,7 +70,7 @@ public class ReleaseController {
                 appId,
                 environmentId,
                 releaseId,
-                operatorId,
+                TenantContextHolder.require().getSubjectId(),
                 requestId,
                 traceId);
     }
@@ -84,7 +83,6 @@ public class ReleaseController {
             @PathVariable String appId,
             @PathVariable String environmentId,
             @PathVariable String releaseId,
-            @RequestHeader(value = "X-Operator-Id", required = false) String operatorId,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
         return releaseService.deploy(
@@ -93,28 +91,28 @@ public class ReleaseController {
                 appId,
                 environmentId,
                 releaseId,
-                operatorId,
+                TenantContextHolder.require().getSubjectId(),
                 requestId,
                 traceId);
     }
 
-    @PostMapping("/{releaseId}/ack")
-    public ReleaseView acknowledge(
+    @PostMapping("/{releaseId}/rollback")
+    @RequirePermission("release.rollback")
+    public ReleaseView rollback(
             @PathVariable String tenantId,
             @PathVariable String workspaceId,
             @PathVariable String appId,
             @PathVariable String environmentId,
             @PathVariable String releaseId,
-            @RequestBody ReleaseAckRequest request,
             @RequestHeader(value = "X-Request-Id", required = false) String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return releaseService.acknowledge(
+        return releaseService.rollback(
                 tenantId,
                 workspaceId,
                 appId,
                 environmentId,
                 releaseId,
-                request,
+                TenantContextHolder.require().getSubjectId(),
                 requestId,
                 traceId);
     }

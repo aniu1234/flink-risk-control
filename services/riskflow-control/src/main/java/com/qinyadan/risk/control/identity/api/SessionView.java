@@ -7,6 +7,7 @@ public record SessionView(
         String jti,
         long expiresInSeconds,
         long refreshExpiresInSeconds,
+        String actorType,
         String userId,
         String memberId,
         String tenantId,

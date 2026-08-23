@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riskflow.example.com/schema/runtime-command.v1.json",
+  "title": "RiskFlow Runtime Snapshot Command v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["eventType", "releaseId", "snapshotId", "snapshotVersion", "contentSha256", "contentJson", "scope"],
+  "properties": {
+    "eventType": {
+      "type": "string",
+      "enum": ["CONFIG_PREPARE_REQUESTED", "CONFIG_ACTIVATE_REQUESTED"]
+    },
+    "releaseId": { "type": "string", "minLength": 1 },
+    "snapshotId": { "type": "string", "minLength": 1 },
+    "snapshotVersion": { "type": "integer", "format": "int64", "minimum": 1 },
+    "contentUri": { "type": ["string", "null"] },
+    "contentSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "contentJson": { "type": "string", "minLength": 2 },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenantId", "workspaceId", "appId", "environmentId"],
+      "properties": {
+        "tenantId": { "type": "string", "minLength": 1 },
+        "workspaceId": { "type": "string", "minLength": 1 },
+        "appId": { "type": "string", "minLength": 1 },
+        "environmentId": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

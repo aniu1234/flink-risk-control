@@ -1,0 +1,257 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskflow-flink-jobmanager
+  labels:
+    app.kubernetes.io/name: riskflow-flink
+    app.kubernetes.io/component: jobmanager
+spec:
+  selector:
+    app.kubernetes.io/name: riskflow-flink
+    app.kubernetes.io/component: jobmanager
+  ports:
+    - name: rpc
+      port: 6123
+      targetPort: rpc
+    - name: blob
+      port: 6124
+      targetPort: blob
+    - name: rest
+      port: 8081
+      targetPort: rest
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskflow-flink-web
+  labels:
+    app.kubernetes.io/name: riskflow-flink
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: riskflow-flink
+    app.kubernetes.io/component: jobmanager
+  ports:
+    - name: rest
+      port: 8081
+      targetPort: rest
+      nodePort: 30081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: riskflow-flink-jobmanager
+  labels:
+    app.kubernetes.io/name: riskflow-flink
+    app.kubernetes.io/component: jobmanager
+spec:
+  strategy:
+    type: Recreate
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: riskflow-flink
+      app.kubernetes.io/component: jobmanager
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: riskflow-flink
+        app.kubernetes.io/component: jobmanager
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: s2
+      initContainers:
+        - name: prepare-state-directory
+          image: riskflow/flink-job:2.0.1-k8s.1
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args: ["chown -R 9999:9999 /opt/flink/state"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: state
+              mountPath: /opt/flink/state
+      containers:
+        - name: jobmanager
+          image: riskflow/flink-job:2.0.1-k8s.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - standalone-job
+            - --job-classname
+            - com.qinyadan.risk.streaming.RiskControlApplication
+            - --kafka.bootstrap.servers
+            - riskflow-kafka:9092
+            - --event.topic
+            - risk.event.ingest.v1
+            - --late-event.topic
+            - risk.event.late.v1
+            - --decision-fact.topic
+            - risk.decision.fact.v1
+            - --runtime-command.topic
+            - riskflow.config.commands
+            - --event.group-id
+            - riskflow-streaming-events-v1
+            - --runtime-command.group-id
+            - riskflow-streaming-runtime-v1
+            - --transactional-id-prefix
+            - riskflow-streaming-k8s-v1
+            - --runtime-instance-prefix
+            - flink-k8s
+            - --control.base-url
+            - http://riskflow-riskflow-control:8080
+            - --parallelism
+            - "2"
+            - --checkpoint.interval.ms
+            - "60000"
+            - --kafka.transaction.timeout.ms
+            - "600000"
+          ports:
+            - name: rpc
+              containerPort: 6123
+            - name: blob
+              containerPort: 6124
+            - name: rest
+              containerPort: 8081
+          env:
+            - name: RISKFLOW_INTERNAL_SERVICE_ASSERTION
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: internal-service-assertion
+            - name: FLINK_PROPERTIES
+              value: |
+                jobmanager.rpc.address: riskflow-flink-jobmanager
+                jobmanager.bind-host: 0.0.0.0
+                rest.address: 0.0.0.0
+                rest.bind-address: 0.0.0.0
+                blob.server.port: 6124
+                query.server.port: 6125
+                jobmanager.memory.process.size: 768m
+                taskmanager.memory.process.size: 1024m
+                taskmanager.numberOfTaskSlots: 2
+                parallelism.default: 2
+                execution.checkpointing.dir: file:///opt/flink/state/checkpoints
+                execution.checkpointing.savepoint-dir: file:///opt/flink/state/savepoints
+                execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+          startupProbe:
+            httpGet:
+              path: /overview
+              port: rest
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /overview
+              port: rest
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /overview
+              port: rest
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: state
+              mountPath: /opt/flink/state
+      volumes:
+        - name: state
+          hostPath:
+            path: /var/lib/riskflow/flink-state
+            type: DirectoryOrCreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: riskflow-flink-taskmanager
+  labels:
+    app.kubernetes.io/name: riskflow-flink
+    app.kubernetes.io/component: taskmanager
+spec:
+  strategy:
+    type: Recreate
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: riskflow-flink
+      app.kubernetes.io/component: taskmanager
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: riskflow-flink
+        app.kubernetes.io/component: taskmanager
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: s2
+      initContainers:
+        - name: prepare-state-directory
+          image: riskflow/flink-job:2.0.1-k8s.1
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args: ["chown -R 9999:9999 /opt/flink/state"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: state
+              mountPath: /opt/flink/state
+      containers:
+        - name: taskmanager
+          image: riskflow/flink-job:2.0.1-k8s.1
+          imagePullPolicy: IfNotPresent
+          args: ["taskmanager"]
+          ports:
+            - name: data
+              containerPort: 6122
+          env:
+            - name: RISKFLOW_INTERNAL_SERVICE_ASSERTION
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: internal-service-assertion
+            - name: FLINK_PROPERTIES
+              value: |
+                jobmanager.rpc.address: riskflow-flink-jobmanager
+                jobmanager.bind-host: 0.0.0.0
+                taskmanager.bind-host: 0.0.0.0
+                taskmanager.data.port: 6122
+                blob.server.port: 6124
+                query.server.port: 6125
+                jobmanager.memory.process.size: 768m
+                taskmanager.memory.process.size: 1024m
+                taskmanager.numberOfTaskSlots: 2
+                parallelism.default: 2
+                execution.checkpointing.dir: file:///opt/flink/state/checkpoints
+                execution.checkpointing.savepoint-dir: file:///opt/flink/state/savepoints
+                execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+          readinessProbe:
+            tcpSocket:
+              port: data
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: data
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 768Mi
+            limits:
+              cpu: "1500m"
+              memory: 1408Mi
+          volumeMounts:
+            - name: state
+              mountPath: /opt/flink/state
+      volumes:
+        - name: state
+          hostPath:
+            path: /var/lib/riskflow/flink-state
+            type: DirectoryOrCreate

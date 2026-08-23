@@ -6,6 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.qinyadan.risk.platform.context.PlatformContext;
+import com.qinyadan.risk.platform.context.PlatformContextHolder;
 import com.qinyadan.risk.platform.context.TenantContext;
 import com.qinyadan.risk.platform.context.TenantContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +23,7 @@ class TrustedScopeInterceptorTest {
     @AfterEach
     void clearContext() {
         TenantContextHolder.clear();
+        PlatformContextHolder.clear();
     }
 
     @Test
@@ -62,6 +65,28 @@ class TrustedScopeInterceptorTest {
     }
 
     @Test
+    void delegatesPlatformPathsToPlatformAuthorization() throws Exception {
+        HttpServletRequest request = request(Map.of("tenantId", "tenant-2"));
+        when(request.getRequestURI()).thenReturn("/api/v1/platform/tenants/tenant-2");
+        PlatformContextHolder.set(PlatformContext.fromTrustedClaims("platform-user-1"));
+
+        assertTrue(interceptor.preHandle(request, mock(HttpServletResponse.class), new Object()));
+    }
+
+    @Test
+    void rejectsPlatformPathWithoutPlatformIdentity() throws Exception {
+        HttpServletRequest request = request(Map.of("tenantId", "tenant-2"));
+        when(request.getRequestURI()).thenReturn("/api/v1/platform/tenants/tenant-2");
+        HttpServletResponse response = mock(HttpServletResponse.class);
+
+        assertFalse(interceptor.preHandle(request, response, new Object()));
+        verify(response)
+                .sendError(
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        "trusted platform identity is required");
+    }
+
+    @Test
     void leavesPublicAndPreflightRequestsUntouched() throws Exception {
         HttpServletRequest publicRequest = request(Map.of());
         assertTrue(
@@ -70,6 +95,26 @@ class TrustedScopeInterceptorTest {
         HttpServletRequest preflight = request(Map.of("tenantId", "tenant-1"));
         when(preflight.getMethod()).thenReturn("OPTIONS");
         assertTrue(interceptor.preHandle(preflight, mock(HttpServletResponse.class), new Object()));
+    }
+
+    @Test
+    void rejectsUnscopedTenantApiWithoutTrustedIdentity() throws Exception {
+        HttpServletRequest request = request(Map.of());
+        when(request.getRequestURI()).thenReturn("/api/v1/me/access");
+        HttpServletResponse response = mock(HttpServletResponse.class);
+
+        assertFalse(interceptor.preHandle(request, response, new Object()));
+        verify(response)
+                .sendError(
+                        HttpServletResponse.SC_UNAUTHORIZED, "trusted tenant context is required");
+    }
+
+    @Test
+    void allowsPublicAuthenticationApiWithoutTenantIdentity() throws Exception {
+        HttpServletRequest request = request(Map.of());
+        when(request.getRequestURI()).thenReturn("/api/v1/auth/sessions");
+
+        assertTrue(interceptor.preHandle(request, mock(HttpServletResponse.class), new Object()));
     }
 
     private static HttpServletRequest request(Map<String, String> variables) {

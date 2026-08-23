@@ -1,0 +1,384 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskflow-mysql
+spec:
+  selector:
+    app.kubernetes.io/name: riskflow-mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: riskflow-mysql
+spec:
+  serviceName: riskflow-mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: riskflow-mysql
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: riskflow-mysql
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: s1
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          imagePullPolicy: IfNotPresent
+          args:
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_0900_ai_ci
+          ports:
+            - name: mysql
+              containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              value: riskflow_saas
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: mysql-username
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: mysql-password
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-dependency-secrets
+                  key: mysql-root-password
+            - name: TZ
+              value: UTC
+          startupProbe:
+            tcpSocket:
+              port: mysql
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: mysql
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mysql
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/riskflow/mysql
+            type: DirectoryOrCreate
+        - name: init
+          configMap:
+            name: riskflow-mysql-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskflow-redis
+spec:
+  selector:
+    app.kubernetes.io/name: riskflow-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: riskflow-redis
+spec:
+  serviceName: riskflow-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: riskflow-redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: riskflow-redis
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: s1
+      containers:
+        - name: redis
+          image: redis:8.2-alpine
+          imagePullPolicy: IfNotPresent
+          command: ['/bin/sh', '-ec']
+          args:
+            - exec redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"
+          ports:
+            - name: redis
+              containerPort: 6379
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: redis-password
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: redis-password
+          readinessProbe:
+            exec:
+              command: ['redis-cli', 'ping']
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/riskflow/redis
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskflow-kafka-headless
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: riskflow-kafka
+  ports:
+    - name: broker
+      port: 9092
+    - name: controller
+      port: 9093
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskflow-kafka
+spec:
+  selector:
+    app.kubernetes.io/name: riskflow-kafka
+  ports:
+    - name: broker
+      port: 9092
+      targetPort: broker
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: riskflow-kafka
+spec:
+  serviceName: riskflow-kafka-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: riskflow-kafka
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: riskflow-kafka
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: s2
+      securityContext:
+        fsGroup: 1000
+      initContainers:
+        - name: prepare-data-directory
+          image: confluentinc/cp-kafka:8.1.4
+          imagePullPolicy: IfNotPresent
+          command: ['/bin/sh', '-ec']
+          args: ['chown -R 1000:1000 /var/lib/kafka/data']
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+      containers:
+        - name: kafka
+          image: confluentinc/cp-kafka:8.1.4
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: broker
+              containerPort: 9092
+            - name: controller
+              containerPort: 9093
+          env:
+            - name: CLUSTER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-dependency-secrets
+                  key: kafka-cluster-id
+            - name: KAFKA_NODE_ID
+              value: '1'
+            - name: KAFKA_PROCESS_ROLES
+              value: broker,controller
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: CONTROLLER
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: 1@riskflow-kafka-0.riskflow-kafka-headless.riskflow.svc.cluster.local:9093
+            - name: KAFKA_LISTENERS
+              value: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: PLAINTEXT://riskflow-kafka.riskflow.svc.cluster.local:9092
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: PLAINTEXT
+            - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+              value: '1'
+            - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
+              value: '1'
+            - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
+              value: '1'
+            - name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS
+              value: '0'
+            - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+              value: 'true'
+          startupProbe:
+            tcpSocket:
+              port: broker
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: broker
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: broker
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/riskflow/kafka
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskflow-clickhouse
+spec:
+  selector:
+    app.kubernetes.io/name: riskflow-clickhouse
+  ports:
+    - name: http
+      port: 8123
+      targetPort: http
+    - name: native
+      port: 9000
+      targetPort: native
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: riskflow-clickhouse
+spec:
+  serviceName: riskflow-clickhouse
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: riskflow-clickhouse
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: riskflow-clickhouse
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: s2
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:26.3-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8123
+            - name: native
+              containerPort: 9000
+          env:
+            - name: CLICKHOUSE_DB
+              value: riskflow
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: clickhouse-username
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: riskflow-runtime-secrets
+                  key: clickhouse-password
+            - name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT
+              value: '1'
+          startupProbe:
+            tcpSocket:
+              port: http
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/clickhouse
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/riskflow/clickhouse
+            type: DirectoryOrCreate
+        - name: init
+          configMap:
+            name: riskflow-clickhouse-init

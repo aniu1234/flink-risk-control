@@ -2,8 +2,8 @@ package com.qinyadan.risk.control.platform.infrastructure;
 
 import com.qinyadan.risk.control.platform.api.RequirePlatformPermission;
 import com.qinyadan.risk.control.platform.application.PlatformPermissionAuthorizer;
-import com.qinyadan.risk.platform.context.TenantContext;
-import com.qinyadan.risk.platform.context.TenantContextHolder;
+import com.qinyadan.risk.platform.context.PlatformContext;
+import com.qinyadan.risk.platform.context.PlatformContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
@@ -26,7 +26,7 @@ public class PlatformPermissionInterceptor implements HandlerInterceptor {
         if (required == null)
             required = method.getBeanType().getAnnotation(RequirePlatformPermission.class);
         if (required == null) return true;
-        TenantContext context = TenantContextHolder.get();
+        PlatformContext context = PlatformContextHolder.get();
         if (context == null) {
             response.sendError(
                     HttpServletResponse.SC_UNAUTHORIZED, "trusted platform identity is required");

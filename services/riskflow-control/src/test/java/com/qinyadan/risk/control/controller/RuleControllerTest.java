@@ -23,7 +23,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(
         classes = RiskControlApplication.class,
-        properties = "riskflow.security.jwt-secret=riskflow-test-secret-at-least-32-bytes")
+        properties = {
+            "riskflow.security.jwt-secret=riskflow-test-secret-at-least-32-bytes",
+            "riskflow.legacy-demo-api.enabled=true"
+        })
 @AutoConfigureMockMvc
 public class RuleControllerTest {
 

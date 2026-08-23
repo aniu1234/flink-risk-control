@@ -2,7 +2,7 @@ package com.qinyadan.risk.control.platform.api;
 
 import com.qinyadan.risk.control.platform.application.PlatformTenantApplicationService;
 import com.qinyadan.risk.control.tenant.api.CreateTenantRequest;
-import com.qinyadan.risk.platform.context.TenantContextHolder;
+import com.qinyadan.risk.platform.context.PlatformContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,7 +44,7 @@ public class PlatformTenantController {
             @RequestBody CreateTenantRequest request,
             @RequestHeader("X-Request-Id") String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return service.create(request, TenantContextHolder.get(), requestId, traceId);
+        return service.create(request, PlatformContextHolder.require(), requestId, traceId);
     }
 
     @PostMapping("/{tenantId}/lifecycle-tasks")
@@ -55,6 +55,7 @@ public class PlatformTenantController {
             @RequestBody PlatformTenantLifecycleRequest request,
             @RequestHeader("X-Request-Id") String requestId,
             @RequestHeader(value = "X-Trace-Id", required = false) String traceId) {
-        return service.lifecycle(tenantId, request, TenantContextHolder.get(), requestId, traceId);
+        return service.lifecycle(
+                tenantId, request, PlatformContextHolder.require(), requestId, traceId);
     }
 }

@@ -19,46 +19,61 @@ SubjectScope = TenantScope + subjectType + subjectId
 
 任何 CEP、在线特征、幂等、缓存和风险查询不得只使用 userId 或 eventId。
 
-## 2. TenantContext
+## 2. 请求身份与资源作用域
+
+平台身份和租户作用域是两种互斥的请求上下文，不能通过给平台用户拼接一个租户 ID 来模拟跨租户操作。
+
+### 2.1 TenantContext
 
 ```text
-TenantContext
+TenantContext（租户控制台）
 - tenantId
 - workspaceId
 - appId
 - environment
-- actorType: USER | SERVICE | PLATFORM_SUPPORT
-- actorId
-- membershipId
-- roles[]
-- dataScopes[]
-- credentialId
-- requestId
-- supportSessionId?
-- issuedAt / expiresAt
+- subjectId
 ```
 
-### 2.1 上下文生成
+```text
+PlatformContext（平台控制台）
+- subjectId
+```
 
-| 入口         | 可信来源                       | 处理方式                                   |
-| ------------ | ------------------------------ | ------------------------------------------ |
-| 租户 Web     | 登录令牌中的 tenant/membership | 网关校验后注入                             |
-| 平台 Web     | 平台令牌中的 platform roles    | 生成 PlatformContext，不伪造 TenantContext |
-| Decision API | API Key/OAuth Client 绑定关系  | 服务端解析 tenant/app/env                  |
-| Kafka 接入   | SASL Principal/接入凭证        | 接入网关生成可信事件信封                   |
-| 异步任务     | 持久化任务记录                 | 调度器恢复作用域，不继承线程残留           |
-| Webhook 重试 | delivery 记录                  | 使用原始租户作用域和 endpoint 绑定         |
-| 支持会话     | 平台身份 + 租户授权票据        | 生成限时、只读、全审计上下文               |
+平台目标租户是受权限保护的资源参数，不是平台操作者的身份作用域。`PLATFORM_ADMIN` Access Token 只携带 `actor_type=PLATFORM`、用户和会话标识，不携带 tenant/workspace/app/environment。过滤器在单个请求中只生成一种 Context，并在请求结束后同时清理两个 Holder。
+
+### 2.2 上下文生成
+
+| 入口         | 可信来源                        | 处理方式                                   |
+| ------------ | ------------------------------- | ------------------------------------------ |
+| 租户 Web     | 登录令牌中的 tenant/membership  | 网关校验后注入                             |
+| 平台 Web     | `PLATFORM_ADMIN` 令牌与平台角色 | 生成 PlatformContext，不伪造 TenantContext |
+| Decision API | API Key/OAuth Client 绑定关系   | 服务端解析 tenant/app/env                  |
+| Kafka 接入   | SASL Principal/接入凭证         | 接入网关生成可信事件信封                   |
+| 异步任务     | 持久化任务记录                  | 调度器恢复作用域，不继承线程残留           |
+| Webhook 重试 | delivery 记录                   | 使用原始租户作用域和 endpoint 绑定         |
+| 支持会话     | 平台身份 + 租户授权票据         | 生成限时、只读、全审计上下文               |
 
 请求 Body 中的 tenantId 只用于一致性校验，不能覆盖凭证绑定值。
 
-### 2.2 传播方式
+### 2.3 传播方式
 
 - HTTP：内部请求头携带签名后的上下文摘要；外部客户端不能直接设置内部头。
 - Kafka：EventEnvelope/DecisionFact 的 header 和 payload 都包含 scope，消费者校验一致性。
 - 异步线程：使用显式参数或任务对象，不依赖 ThreadLocal 跨线程传播。
 - 数据访问：Repository 方法必须接收 Scope，或从已校验上下文获取。
 - 日志追踪：记录 tenantId 哈希/受控标识、appId、environment、requestId，不记录 Secret。
+
+### 2.4 平台与租户授权门禁
+
+| 入口                  | 必需上下文      | 权限命名空间 | 目标租户处理                               |
+| --------------------- | --------------- | ------------ | ------------------------------------------ |
+| `/api/v1/tenants/**`  | TenantContext   | `tenant.*`   | 必须与 Token 四级 Scope 一致               |
+| `/api/v1/platform/**` | PlatformContext | `platform.*` | 作为资源参数逐次鉴权，不写入操作者 Context |
+
+- 租户令牌访问平台路径返回 401；平台令牌访问租户路径同样返回 401。
+- 平台路径即使遗漏方法级注解，也先经过 PlatformContext 门禁；具体接口继续执行 `platform.*` 权限判定，显式 DENY 优先。
+- 平台创建、暂停、停用、恢复租户时，审计 `actor_type=PLATFORM`，目标 tenantId 只写入审计资源范围。
+- 当前平台登录暂以已绑定成员作为身份引导，再校验有效平台角色；该成员关系不会进入平台 Token 作用域。独立平台 IdP/人员目录仍为后续演进项。
 
 ## 3. 分层隔离策略
 
@@ -206,6 +221,18 @@ TenantSubjectKey {
 6. 页面持续显示支持模式。
 7. 每次请求写 supportSessionId 和审计日志。
 8. 租户可随时撤销，超时自动失效。
+
+平台租户目录和生命周期治理不等同于“支持访问”：前者只能调用平台域聚合接口，不能借此读取规则表达式、成员敏感字段等租户域数据。需要进入租户域时仍必须建立独立的限时支持会话。
+
+### 8.1 生命周期操作归属
+
+| 操作                                 | 租户自助 | 平台治理 | 说明                                                    |
+| ------------------------------------ | -------- | -------- | ------------------------------------------------------- |
+| `PAUSE`                              | 允许     | 允许     | 主动休眠或运营暂停                                      |
+| `RESUME` from `PAUSED`               | 允许     | 允许     | 恢复主动暂停                                            |
+| `SUSPEND`                            | 禁止     | 允许     | 安全、合规、严重欠费管控                                |
+| `RESUME` from `SUSPENDED/RESTRICTED` | 禁止     | 允许     | 解除平台管控必须由平台角色执行                          |
+| `RESTRICT/CLOSE`                     | 未实现   | 规划中   | 需补环境白名单、归档/清理和双人复核，当前不伪装为已完成 |
 
 ## 9. 防越权测试矩阵
 
